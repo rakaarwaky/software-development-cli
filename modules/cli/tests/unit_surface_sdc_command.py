@@ -137,7 +137,7 @@ def test_host_cleanup_all_success_exits_zero():
 
 def test_memory_path_prints_path():
     cap = MagicMock()
-    cap.execute.return_value = MemoryResult(path="/home/raka/.agents/memory/sdc.json")
+    cap.execute.return_value = MemoryResult(path="$HOME/.agents/memory/sdc.json")
     _wire(cap_memory=cap)
     out = StringIO()
     old_out = sys.stdout
@@ -147,7 +147,7 @@ def test_memory_path_prints_path():
     finally:
         sys.stdout = old_out
     assert code == 0
-    assert out.getvalue().strip() == "/home/raka/.agents/memory/sdc.json"
+    assert out.getvalue().strip() == "$HOME/.agents/memory/sdc.json"
 
 
 def test_memory_read_ends_with_newline():

@@ -12,8 +12,7 @@ import uuid
 from pathlib import Path
 
 from shared.src.common.taxonomy_sdc_constant import (
-    DEVELOP_ROOT_DIRNAME,
-    DEVELOP_ROOT_SUBDIR,
+    DEVELOP_ROOT_HOME,
     GIT_TIMEOUT_SECONDS,
 )
 from shared.src.common.taxonomy_sdc_error import HostError
@@ -34,7 +33,7 @@ def resolve_subdir(subdir: str) -> str:
 
 
 def develop_root() -> Path:
-    return Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR
+    return Path.home() / DEVELOP_ROOT_HOME
 
 
 def repo_slug() -> str:

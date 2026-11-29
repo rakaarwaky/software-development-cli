@@ -19,7 +19,7 @@ class IHostSetupProtocol(ABC):
 
     @abstractmethod
     def setup(self, subdir: SkillSubdir) -> HostResult:
-        """Create ~/.agents/develop/<repo>/<subdir>/ and return setup info."""
+        """Create ~/develop/<repo>/<subdir>/ and return setup info."""
         ...
 
 

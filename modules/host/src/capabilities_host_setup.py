@@ -1,7 +1,7 @@
 """Host setup capability (AES capabilities layer).
 
 Implements IHostSetupProtocol: creates the per-repo artifact root under
-~/.agents/develop/<repo>/<subdir>/ and returns setup info.
+~/develop/<repo>/<subdir>/ and returns setup info.
 """
 
 from __future__ import annotations

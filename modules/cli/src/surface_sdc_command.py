@@ -63,7 +63,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--subdir",
         required=True,
         choices=["implement", "plan", "planner", "execute", "execute-plan", "grill"],
-        help="Per-skill artifact subdir under ~/.agents/develop/<reponame>/ (skill-name aliases accepted).",
+        help="Per-skill artifact subdir under ~/develop/<reponame>/ (skill-name aliases accepted).",
     )
     host_cleanup = host_sub.add_parser("cleanup", help="Unlink files; missing paths are ok.")
     host_cleanup.add_argument("paths", nargs="+", help="Files to unlink.")

@@ -12,9 +12,8 @@ from typing import Final
 
 # ─── Artifact root ─────────────────────────────────────────────────────
 
-#: Base directory under the user's home where per-repo artifact roots live.
-DEVELOP_ROOT_DIRNAME: Final = ".agents"
-DEVELOP_ROOT_SUBDIR: Final = "develop"
+#: Directory name under the user's home where per-repo artifact roots live.
+DEVELOP_ROOT_HOME: Final = "develop"
 
 #: Per-skill artifact subdirectories under ``<develop_root>/<subdir>/``.
 SKILL_SUBDIR_IMPLEMENT: Final = "implement"
@@ -24,12 +23,12 @@ SKILL_SUBDIR_EXECUTE: Final = "execute"
 #: The set of valid per-skill artifact subdirs (setup accepts only these).
 VALID_SKILL_SUBDIRS: Final = (SKILL_SUBDIR_IMPLEMENT, SKILL_SUBDIR_PLAN, SKILL_SUBDIR_EXECUTE)
 
-#: Artifact root prefix relative to the user's home (``<DEVELOP_ROOT_DIRNAME>/<DEVELOP_ROOT_SUBDIR>``).
-ARTIFACT_ROOT_PREFIX: Final = f"{DEVELOP_ROOT_DIRNAME}/{DEVELOP_ROOT_SUBDIR}"
+#: Artifact root prefix relative to the user's home (``<DEVELOP_ROOT_HOME>``).
+ARTIFACT_ROOT_PREFIX: Final = DEVELOP_ROOT_HOME
 
 # ─── Memory file ───────────────────────────────────────────────────────
 
-#: Memory subdir under ``~/.agents/develop/memory/`` that holds the
+#: Memory subdir under ``~/develop/memory/`` that holds the
 #: memory file and its lock sibling (cross-session, no run ID).
 MEMORY_SUBDIR: Final = "memory"
 

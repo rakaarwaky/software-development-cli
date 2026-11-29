@@ -1,7 +1,7 @@
 """Memory path resolver capability (AES capabilities layer).
 
 Implements IMemoryPathProtocol: resolves file and lock paths for the
-active repository under ~/.agents/develop/<repo>/memory/.
+active repository under ~/develop/<repo>/memory/.
 """
 
 from __future__ import annotations

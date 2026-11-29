@@ -87,7 +87,7 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 #### Proposed Solution
 
 `sdc host setup --subdir <implement|plan|execute>` creates
-`~/.agents/develop/<subdir>/{run_id}/` and prints JSON
+`~/develop/<subdir>/{run_id}/` and prints JSON
 `{python, scratch_dir, run_id}`. `sdc host cleanup <paths...>` unlinks each
 given path and skips missing ones.
 
@@ -108,7 +108,7 @@ given path and skips missing ones.
 #### Proposed Solution
 
 `sdc memory path|read|update|top` manages a per-repo memory file under
-`~/.agents/develop/<reponame>/memory/`. `update` merges a JSON spec from stdin
+`~/develop/<reponame>/memory/`. `update` merges a JSON spec from stdin
 (or `--file`) into the file under an exclusive lock, skipping lines that
 already exist.
 

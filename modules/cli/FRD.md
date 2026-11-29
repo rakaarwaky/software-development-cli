@@ -51,7 +51,7 @@ contract aggregates, and renders JSON output to stdout.
 
 #### Business Logic
 - Validate `subdir` is one of `implement`, `plan`, `execute`; reject unknown values with `HostError`.
-- Create `~/.agents/develop/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call.
+- Create `~/develop/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call.
 - Unlink each cleanup path independently, skipping missing paths silently.
 
 #### Edge Cases
@@ -72,7 +72,7 @@ contract aggregates, and renders JSON output to stdout.
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside git repo with origin remote | `sdc host setup --subdir implement` | Directory created at `~/.agents/develop/<repo>/implement/`, JSON printed |
+| Inside git repo with origin remote | `sdc host setup --subdir implement` | Directory created at `~/develop/<repo>/implement/`, JSON printed |
 | Inside git repo without origin remote | `sdc host setup --subdir plan` | Slug derived from toplevel dir name, directory created |
 | Not inside a git repository | `sdc host setup --subdir implement` | Error to stderr, no directory created |
 | Unknown subdir value | `sdc host setup --subdir foo` | Error to stderr, no directory created |
@@ -88,7 +88,7 @@ contract aggregates, and renders JSON output to stdout.
 **Description:** Manage per-repo memory files: resolve path, read content, read top-N patterns, or update under exclusive lock.
 
 #### Business Logic
-- Resolve `~/.agents/develop/<slug>/memory/<workspace-id>.md` for path/read/top/update.
+- Resolve `~/develop/<slug>/memory/<workspace-id>.md` for path/read/top/update.
 - Return empty string for missing memory file on read; exit 0.
 - Return the top-N common issue patterns (count-desc, optional category filter) as JSON via `top`; never raises on a missing file.
 - Merge run specs under exclusive flock (30s/0.2s) with atomic write at mode `0o600`.

@@ -102,6 +102,30 @@ The shared kernel provides taxonomy constants, error types, value objects, and s
 | Content | `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError` |
 | Consumers | All worktree modules, `cli` surface |
 
+### DT-GIT-001: Git Contracts
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `contract_git_aggregate.py`, `contract_git_protocol.py` |
+| Content | `IGitAggregate` ABC; `IGitWatchlistProtocol`, `IGitGhChecksProtocol`, `IGitGhGateProtocol` |
+| Consumers | `git` module (AgentGit), `cli` surface |
+
+### DT-GIT-002: Git Taxonomy
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `taxonomy_git_request.py`, `taxonomy_git_constant.py` |
+| Content | `GitWatchlistRequest/Result`, `GitChecksRequest/Result`, `GitGateRequest/Result`; watchlist/check constants |
+| Consumers | `git` module, `cli` surface |
+
+### DT-GIT-003: Git Utilities
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `utility_git_helper.py` |
+| Content | `gh_run`, `strip_ansi`, `load_watchlist`, `save_watchlist`, `watchlist_path` |
+| Consumers | `git` capabilities |
+
 ## Reference
 
 - [PRD.md](../../PRD.md)

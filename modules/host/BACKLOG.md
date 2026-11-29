@@ -2,7 +2,7 @@
 
 ## Progress Overview
 
-The host helper feature is complete: per-run artifact roots under `~/.agents/develop/<subdir>/{run_id}/` are set up and cleaned for the implement, planner, and execute-plan skills.
+The host helper feature is complete: per-run artifact roots under `~/develop/<subdir>/{run_id}/` are set up and cleaned for the implement, planner, and execute-plan skills.
 
 ## Backlog Status
 
@@ -11,7 +11,7 @@ The host helper feature is complete: per-run artifact roots under `~/.agents/dev
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `capabilities_host_setup.py` creates per-repo artifact root `~/.agents/develop/<reponame>/<subdir>/` with mode `0o700` |
+| Done         | `capabilities_host_setup.py` creates per-repo artifact root `~/develop/<reponame>/<subdir>/` with mode `0o700` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
 | Updated      | 2026-11-18                                   |

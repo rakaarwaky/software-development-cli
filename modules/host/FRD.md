@@ -10,7 +10,7 @@
 [HostCleanup] --> [IHostCleanupProtocol] (contract)
 ```
 
-The **Host Helper** feature provides per-repository artifact management for the implement, planner, and execute-plan skills. It creates isolated per-skill artifact directories under `~/.agents/develop/<repo-slug>/<subdir>/` and unlinks temporary files when those skills complete. The feature exposes two caller-observable behaviours: creating a fresh artifact root with a setup result, and cleaning up a list of file paths with a per-file failure count.
+The **Host Helper** feature provides per-repository artifact management for the implement, planner, and execute-plan skills. It creates isolated per-skill artifact directories under `~/develop/<repo-slug>/<subdir>/` and unlinks temporary files when those skills complete. The feature exposes two caller-observable behaviours: creating a fresh artifact root with a setup result, and cleaning up a list of file paths with a per-file failure count.
 
 Capabilities are injected into the agent via `HostAgent.create()` constructor injection: `HostAgent.create(setup_cap=..., cleanup_cap=...)` wires the setup and cleanup capabilities into the orchestrator at construction time.
 
@@ -19,7 +19,7 @@ Capabilities are injected into the agent via `HostAgent.create()` constructor in
 ### FR-HOST-001: Setup artifact root
 
 **Description:**
-The feature shall create the per-repo, per-skill artifact root directory `~/.agents/develop/<reponame>/<subdir>/` (mode `0o700`) and return the Python interpreter path, the absolute scratch directory, and a short run id to the caller. The repository slug is resolved from the git origin remote, falling back to the git toplevel directory name when no remote is configured.
+The feature shall create the per-repo, per-skill artifact root directory `~/develop/<reponame>/<subdir>/` (mode `0o700`) and return the Python interpreter path, the absolute scratch directory, and a short run id to the caller. The repository slug is resolved from the git origin remote, falling back to the git toplevel directory name when no remote is configured.
 
 #### Business Logic
 - The repository slug must be derived from `git remote get-url origin`, with the `.git` suffix and path components stripped so `https://github.com/user/my-repo.git` yields `my-repo`.
@@ -48,8 +48,8 @@ The feature shall create the per-repo, per-skill artifact root directory `~/.age
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/.agents/develop/implement/{run_id}/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
-| Inside a git repository without an origin remote | Call setup with subdir `plan` | A directory is created at `~/.agents/develop/plan/{run_id}/`; JSON is printed |
+| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/develop/implement/{run_id}/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
+| Inside a git repository without an origin remote | Call setup with subdir `plan` | A directory is created at `~/develop/plan/{run_id}/`; JSON is printed |
 | Not inside a git repository | Call setup with any subdir | An error is returned to stderr and no directory is created |
 | Unknown subdir value | Call setup with subdir `foo` | An error is returned to stderr and no directory is created |
 
@@ -69,7 +69,7 @@ The setup latency p95 is asserted at **< 100ms** using a `time.perf_counter()` l
 ### FR-HOST-002: Cleanup paths
 
 **Description:**
-The feature shall unlink each file path passed by the caller independently, and remove each directory path (including all of its contents) under the managed ``~/.agents/develop`` root. Missing paths are skipped silently. The caller receives an exit code indicating whether any removal failed, so partial failures are visible without halting remaining operations.
+The feature shall unlink each file path passed by the caller independently, and remove each directory path (including all of its contents) under the managed ``~/develop`` root. Missing paths are skipped silently. The caller receives an exit code indicating whether any removal failed, so partial failures are visible without halting remaining operations.
 
 #### Business Logic
 - Each path shall be removed independently; one failure shall not prevent the remaining paths from being processed.
@@ -82,7 +82,7 @@ The feature shall unlink each file path passed by the caller independently, and 
 - If none of the provided paths exist, the feature shall return exit code `0` with no output.
 - If file permissions prevent removal, the failure shall be reported to stderr and the exit code shall be `1`.
 - If zero paths are provided, the CLI surface shall reject the invocation before dispatch.
-- A path outside the managed ``~/.agents/develop`` root is refused and reported to stderr.
+- A path outside the managed ``~/develop`` root is refused and reported to stderr.
 
 #### Technical Specification
 | Aspect | Detail |

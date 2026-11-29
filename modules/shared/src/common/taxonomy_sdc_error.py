@@ -104,3 +104,29 @@ class PoolNotWiredError(SdcError):
     """Raised when the pool capability has not been wired into the surface."""
 
     exit_code = 1
+
+
+class IssueError(SdcError):
+    """Raised when the issue capability hits a classified runtime failure."""
+
+    exit_code = 1
+
+
+class IssueUsageError(SdcError):
+    """Raised when the issue capability receives an unknown action or flag."""
+
+    exit_code = 2
+
+
+class IssueNotWiredError(SdcError):
+    """Raised when the issue capability has not been wired into the surface."""
+
+    exit_code = 1
+
+
+class GhRateLimited(Exception):
+    """gh returned 403/429 with a retryable rate-limit header."""
+
+
+class GhAuthError(Exception):
+    """gh returned a permanent auth failure (401, bad token)."""

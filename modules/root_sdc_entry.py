@@ -17,7 +17,7 @@ _TOOLS_ROOT = _MODULES_ROOT.parent
 if str(_TOOLS_ROOT) not in sys.path:
     sys.path.append(str(_TOOLS_ROOT))
 
-for _m in ("shared", "cli", "planner", "memory", "host", "pool"):
+for _m in ("shared", "cli", "planner", "memory", "host", "pool", "issue"):
     _src = _MODULES_ROOT / _m / "src"
     if _src.is_dir():
         _p = str(_src)
@@ -36,6 +36,7 @@ def _wire_capabilities() -> None:
     inject them into the surface."""
     from cli.src.surface_sdc_command import set_capabilities
     from host.src.root_host_container import create_host_feature
+    from issue.src.root_issue_container import create_issue_feature
     from memory.src.root_memory_container import create_memory_feature
     from planner.src.root_planner_container import create_planner_feature
     from pool.src.root_pool_container import create_pool_feature
@@ -45,6 +46,7 @@ def _wire_capabilities() -> None:
         memory=create_memory_feature(),
         planner=create_planner_feature(),
         pool=create_pool_feature(),
+        issue=create_issue_feature(),
     )
 
 

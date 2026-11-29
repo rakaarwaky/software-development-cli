@@ -29,6 +29,8 @@ import sys
 
 from shared.src.common.taxonomy_sdc_error import (
     HostError,
+    IssueNotWiredError,
+    IssueUsageError,
     LockTimeoutError,
     MemoryHelperError,
     MemoryUsageError,
@@ -43,6 +45,7 @@ from shared.src.common.taxonomy_sdc_error import (
     WorkspaceIdError,
 )
 from shared.src.host.taxonomy_host_request import HostRequest, HostResult
+from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
 from shared.src.memory.taxonomy_memory_request import MemoryRequest, MemoryResult
 from shared.src.planner.taxonomy_planner_request import PlanRequest, PlanResult
 from shared.src.pool.taxonomy_pool_request import PoolRequest, PoolResult
@@ -159,6 +162,60 @@ def _build_parser() -> argparse.ArgumentParser:
         default="",
         help="Orca CLI executable (default: $ORCA_CLI_COMMAND, else orca-ide/orca on PATH).",
     )
+
+    # sdc issue <scan|classify|run|validate|verify|cache|ledger>
+    issue = sub.add_parser(
+        "issue",
+        help="Issue-worker pipeline (spec docs -> GitHub issues).",
+    )
+    issue_sub = issue.add_subparsers(dest="issue_cmd", required=True, metavar="<command>")
+
+    def _add_common_issue_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
+        p.add_argument("--discovery", default="", help="Discovery JSON (feature_schema).")
+        p.add_argument("--out", default="", help="Write JSON here; default: stdout.")
+
+    issue_scan = issue_sub.add_parser("scan", help="Parse AES spec docs into ScanOutput JSON.")
+    _add_common_issue_args(issue_scan)
+    issue_scan.add_argument("--features", nargs="*", default=None, help="Feature names to scan (default: all).")
+
+    issue_classify = issue_sub.add_parser("classify", help="Classify ScanOutput rows deterministically.")
+    _add_common_issue_args(issue_classify)
+    issue_classify.add_argument("--scan-out", required=True, help="scan output JSON.")
+    issue_classify.add_argument("--classify-out", default="", help="Write classified JSON here.")
+    issue_classify.add_argument("--trust-mode", choices=["no-trust", "trust"], default="no-trust")
+    issue_classify.add_argument("--today", default="", help="YYYY-MM-DD staleness reference date (tests).")
+
+    issue_run = issue_sub.add_parser("run", help="Drive scan -> classify -> issues -> ledger + report -> validate.")
+    _add_common_issue_args(issue_run)
+    issue_run.add_argument("trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust")
+    issue_run.add_argument("--dry-run", action="store_true", help="Print would-be issues without calling gh.")
+    issue_run.add_argument("--scan-out", default="", help=argparse.SUPPRESS)
+    issue_run.add_argument("--classify-out", default="", help=argparse.SUPPRESS)
+    issue_run.add_argument("--ledger", default="", help=argparse.SUPPRESS)
+    issue_run.add_argument("--report", default="", help=argparse.SUPPRESS)
+
+    issue_validate = issue_sub.add_parser("validate", help="Run post-run invariant checks over ledger + report.")
+    issue_validate.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
+    issue_validate.add_argument("--ledger", default="", help="Path to the ledger JSONL.")
+    issue_validate.add_argument("--report", default="", help="Run-report JSON artifact.")
+    issue_validate.add_argument("--gh", action="store_true", help="Enable the network liveness check.")
+    issue_validate.add_argument("--out", default="", help="Write the validate report JSON here.")
+
+    issue_verify = issue_sub.add_parser("verify", help="Zero-trust Done-row verification.")
+    issue_verify.add_argument("--repo-root", default="", help="Absolute path to the AES repo.")
+    issue_verify.add_argument("--scan-out", required=True, help="scan output JSON.")
+    issue_verify.add_argument("--classify-out", default="", help="classify output JSON to merge verdicts into.")
+    issue_verify.add_argument("--out", default="", help="Write the verdict JSON here; default: stdout.")
+
+    issue_cache = issue_sub.add_parser("cache", help="Compute the extended feature_schema with per-doc cache flags.")
+    _add_common_issue_args(issue_cache)
+    issue_cache.add_argument("--refresh", action="store_true", help="Rewrite the cache and emit.")
+
+    issue_ledger = issue_sub.add_parser("ledger", help="Read the ledger back and run the invariant engine.")
+    issue_ledger.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
+    issue_ledger.add_argument("--ledger", required=True, help="Path to the ledger JSONL.")
+    issue_ledger.add_argument("--out", default="", help="Write the ledger report JSON here.")
 
     return parser
 
@@ -345,6 +402,78 @@ def _dispatch_pool(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dispatch_issue(args: argparse.Namespace) -> int:
+    if args.issue_cmd == "scan":
+        request = IssueRequest(
+            action="scan",
+            repo_root=args.repo_root,
+            discovery=args.discovery,
+            features=args.features or [],
+            out=args.out,
+        )
+    elif args.issue_cmd == "classify":
+        request = IssueRequest(
+            action="classify",
+            scan_out=args.scan_out,
+            classify_out=args.classify_out,
+            trust_mode=args.trust_mode,
+            today=args.today,
+            out=args.out,
+        )
+    elif args.issue_cmd == "run":
+        request = IssueRequest(
+            action="run",
+            repo_root=args.repo_root,
+            discovery=args.discovery,
+            scan_out=args.scan_out,
+            classify_out=args.classify_out,
+            trust_mode=args.trust_mode,
+            dry_run=args.dry_run,
+            ledger=args.ledger,
+            report=args.report,
+        )
+    elif args.issue_cmd == "validate":
+        request = IssueRequest(
+            action="validate",
+            repo_root=args.repo_root,
+            ledger=args.ledger,
+            report=args.report,
+            gh=args.gh,
+            out=args.out,
+        )
+    elif args.issue_cmd == "verify":
+        request = IssueRequest(
+            action="verify",
+            repo_root=args.repo_root,
+            scan_out=args.scan_out,
+            classify_out=args.classify_out,
+            out=args.out,
+        )
+    elif args.issue_cmd == "cache":
+        request = IssueRequest(
+            action="cache",
+            repo_root=args.repo_root,
+            discovery=args.discovery,
+            out=args.out,
+            refresh=args.refresh,
+        )
+    elif args.issue_cmd == "ledger":
+        request = IssueRequest(
+            action="ledger",
+            repo_root=args.repo_root,
+            ledger=args.ledger,
+            out=args.out,
+        )
+    else:
+        return 2
+
+    result = _call_issue(request)
+    if result.payload:
+        json.dump(result.payload, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    return result.exit_code
+
+
 def _read_update_spec(args: argparse.Namespace) -> dict:
     """Read the update JSON spec from ``--file`` or stdin."""
     source = args.file if args.file else "stdin"
@@ -371,6 +500,7 @@ _HOST_AGENT: object | None = None
 _MEMORY_CAPABILITY: object | None = None
 _PLANNER_CAPABILITY: object | None = None
 _POOL_AGENT: object | None = None
+_ISSUE_AGENT: object | None = None
 
 
 def set_capabilities(
@@ -378,22 +508,25 @@ def set_capabilities(
     memory: object,
     planner: object,
     pool: object | None = None,
+    issue: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
     _POOL_AGENT = pool
+    _ISSUE_AGENT = issue
 
 
 def reset_capabilities() -> None:
     """Clear injected capability instances. Enables isolated test wiring."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
     _POOL_AGENT = None
+    _ISSUE_AGENT = None
 
 
 def _call_host(request: HostRequest) -> HostResult:
@@ -425,6 +558,14 @@ def _call_pool(request: PoolRequest) -> PoolResult:
     return _POOL_AGENT.execute(request)
 
 
+def _call_issue(request: IssueRequest) -> IssueResult:
+    if _ISSUE_AGENT is None:
+        raise IssueNotWiredError(
+            "issue agent not wired; call set_capabilities first"
+        )
+    return _ISSUE_AGENT.execute(request)
+
+
 def cmd_sdc(argv: list[str]) -> int:
     """Entry point for ``sdc <subcommand> [flags]``.
 
@@ -443,6 +584,8 @@ def cmd_sdc(argv: list[str]) -> int:
             return _dispatch_validate_plan(args)
         if args.subcommand == "pool":
             return _dispatch_pool(args)
+        if args.subcommand == "issue":
+            return _dispatch_issue(args)
         return 2
     except (
         HostError,
@@ -454,6 +597,8 @@ def cmd_sdc(argv: list[str]) -> int:
         PoolUsageError,
         PoolNotWiredError,
         PoolError,
+        IssueUsageError,
+        IssueNotWiredError,
     ) as exc:
         print(f"sdc: {exc}", file=sys.stderr)
         return exc.exit_code

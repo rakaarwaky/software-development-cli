@@ -47,12 +47,11 @@ contract aggregates, and renders JSON output to stdout.
 
 ### FR-CLI-002: Host Subcommand
 
-**Description:** Create a per-repo per-skill artifact root via `sdc host setup`, or unlink file paths via `sdc host cleanup`.
+**Description:** Create a per-run artifact root via `sdc host setup`, or unlink file paths via `sdc host cleanup`.
 
 #### Business Logic
 - Validate `subdir` is one of `implement`, `plan`, `execute`; reject unknown values with `HostError`.
-- Resolve the repo slug from git origin remote, falling back to git toplevel dir name.
-- Create `~/.agents/develop/<slug>/<subdir>/` with mode `0o700`.
+- Create `~/.agents/develop/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call.
 - Unlink each cleanup path independently, skipping missing paths silently.
 
 #### Edge Cases

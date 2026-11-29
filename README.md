@@ -30,7 +30,7 @@ into one binary. It replaces the per-skill `scripts/host.py`,
 
 ### `sdc host <setup|cleanup>`
 
-- `setup --subdir <implement|plan|execute>`: Creates `~/.agents/develop/<reponame>/<subdir>/` and prints JSON `{python, scratch_dir, run_id}`.
+- `setup --subdir <implement|plan|execute>`: Creates `~/.agents/develop/<subdir>/{run_id}/` and prints JSON `{python, scratch_dir, run_id}`.
 - `cleanup <paths...>`: Unlinks each path; missing paths are skipped.
 
 ### `sdc memory <path|read|update|top>`

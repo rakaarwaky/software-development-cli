@@ -16,7 +16,7 @@ from typing import Final
 DEVELOP_ROOT_DIRNAME: Final = ".agents"
 DEVELOP_ROOT_SUBDIR: Final = "develop"
 
-#: Per-skill artifact subdirectories under ``<develop_root>/<reponame>/``.
+#: Per-skill artifact subdirectories under ``<develop_root>/<subdir>/``.
 SKILL_SUBDIR_IMPLEMENT: Final = "implement"
 SKILL_SUBDIR_PLAN: Final = "plan"
 SKILL_SUBDIR_EXECUTE: Final = "execute"
@@ -29,8 +29,8 @@ ARTIFACT_ROOT_PREFIX: Final = f"{DEVELOP_ROOT_DIRNAME}/{DEVELOP_ROOT_SUBDIR}"
 
 # ─── Memory file ───────────────────────────────────────────────────────
 
-#: Per-repo subdir under ``~/.agents/develop/<reponame>/`` that holds the
-#: memory file and its lock sibling.
+#: Memory subdir under ``~/.agents/develop/memory/`` that holds the
+#: memory file and its lock sibling (cross-session, no run ID).
 MEMORY_SUBDIR: Final = "memory"
 
 #: Maximum patterns per category before compaction drops lowest-count entries.

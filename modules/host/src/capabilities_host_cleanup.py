@@ -1,6 +1,8 @@
 """Host cleanup capability (AES capabilities layer).
 
-Implements IHostCleanupProtocol: unlinks file paths, skipping missing ones.
+Implements IHostCleanupProtocol: unlinks file paths and removes
+directory paths (e.g. a run ``{id}`` folder) under the managed root,
+skipping missing ones.
 """
 
 from __future__ import annotations

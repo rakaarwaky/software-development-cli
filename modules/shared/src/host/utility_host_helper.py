@@ -189,10 +189,12 @@ def make_setup_result(subdir: str) -> HostResult:
 
 
 def make_cleanup_result(paths: list[str]) -> HostResult:
-    """Unlink paths only under the managed ``~/.agents/develop`` root.
+    """Unlink files and remove directories under the managed ``~/.agents/develop`` root.
 
     Missing paths are skipped silently. Paths outside the managed root are
     rejected so a bad caller cannot delete arbitrary user files.
+    A directory path (e.g. a run ``{id}`` folder) is removed entirely with
+    its contents.
     """
     failed = 0
     root = develop_root().resolve()
@@ -213,7 +215,10 @@ def make_cleanup_result(paths: list[str]) -> HostResult:
             continue
 
         try:
-            path.unlink()
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
         except FileNotFoundError:
             pass
         except OSError as exc:

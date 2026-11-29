@@ -43,12 +43,20 @@ from shared.src.common.taxonomy_sdc_error import (
     PoolUsageError,
     SpecError,
     WorkspaceIdError,
+    WorktreeError,
+    WorktreeNotWiredError,
+    WorktreeSpecError,
+    WorktreeUsageError,
 )
 from shared.src.host.taxonomy_host_request import HostRequest, HostResult
 from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
 from shared.src.memory.taxonomy_memory_request import MemoryRequest, MemoryResult
 from shared.src.planner.taxonomy_planner_request import PlanRequest, PlanResult
 from shared.src.pool.taxonomy_pool_request import PoolRequest, PoolResult
+from shared.src.worktree.taxonomy_worktree_request import (
+    WorktreeRequest,
+    WorktreeResult,
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -216,6 +224,44 @@ def _build_parser() -> argparse.ArgumentParser:
     issue_ledger.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
     issue_ledger.add_argument("--ledger", required=True, help="Path to the ledger JSONL.")
     issue_ledger.add_argument("--out", default="", help="Write the ledger report JSON here.")
+
+    # sdc worktree <create|rm|ls|ensure|git-cwd>
+    wt = sub.add_parser(
+        "worktree",
+        help="Native git worktree manager (Orca replacement); JSON manifest under ~/develop.",
+    )
+    wt_sub = wt.add_subparsers(dest="worktree_cmd", required=True, metavar="<command>")
+
+    wt_create = wt_sub.add_parser(
+        "create", help="Create a git worktree and persist its manifest."
+    )
+    wt_create.add_argument("--repo", default="", help="Repo slug (default: current git repo).")
+    wt_create.add_argument("--name", required=True, help="Worktree name (manifest id).")
+    wt_create.add_argument("--base-branch", default="", help="Base branch to branch from.")
+    wt_create.add_argument("--branch", default="", help="Branch to check out (default: name).")
+    wt_create.add_argument("--parent", default="", help="Parent worktree id.")
+    wt_create.add_argument("--no-parent", action="store_true", help="Do not record a parent.")
+    wt_create.add_argument("--force", action="store_true", help="Force git worktree add.")
+
+    wt_rm = wt_sub.add_parser("rm", help="Remove a git worktree and its manifest.")
+    wt_rm.add_argument("--worktree-id", required=True, help="Manifest name/id to remove.")
+    wt_rm.add_argument("--repo", default="", help="Repo slug (default: derived).")
+    wt_rm.add_argument("--force", action="store_true", help="Force git worktree remove.")
+
+    wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
+    wt_ls.add_argument("--repo", default="", help="Restrict to one repo slug.")
+    wt_ls.add_argument("--json", action="store_true", help="Emit JSON (default).")
+
+    wt_ensure = wt_sub.add_parser(
+        "ensure", help="Create the worktree if its manifest is missing; else return it."
+    )
+    wt_ensure.add_argument("--repo", default="", help="Repo slug (default: current git repo).")
+    wt_ensure.add_argument("--name", required=True, help="Worktree name (manifest id).")
+    wt_ensure.add_argument("--base-branch", default="", help="Base branch to branch from.")
+
+    wt_sub.add_parser(
+        "git-cwd", help="Probe the current git working tree (toplevel/repo/branch)."
+    )
 
     return parser
 
@@ -474,6 +520,46 @@ def _dispatch_issue(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
+def _dispatch_worktree(args: argparse.Namespace) -> int:
+    if args.worktree_cmd == "create":
+        request = WorktreeRequest(
+            action="create",
+            repo=args.repo,
+            name=args.name,
+            base_branch=args.base_branch,
+            branch=args.branch,
+            parent=args.parent,
+            no_parent=args.no_parent,
+            force=args.force,
+        )
+    elif args.worktree_cmd == "rm":
+        request = WorktreeRequest(
+            action="rm",
+            repo=args.repo,
+            worktree_id=args.worktree_id,
+            force=args.force,
+        )
+    elif args.worktree_cmd == "ls":
+        request = WorktreeRequest(action="ls", repo=args.repo, json=args.json)
+    elif args.worktree_cmd == "ensure":
+        request = WorktreeRequest(
+            action="ensure",
+            repo=args.repo,
+            name=args.name,
+            base_branch=args.base_branch,
+        )
+    elif args.worktree_cmd == "git-cwd":
+        request = WorktreeRequest(action="git-cwd")
+    else:
+        return 2
+
+    result = _call_worktree(request)
+    if result.payload:
+        json.dump(result.payload, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    return result.exit_code
+
+
 def _read_update_spec(args: argparse.Namespace) -> dict:
     """Read the update JSON spec from ``--file`` or stdin."""
     source = args.file if args.file else "stdin"
@@ -501,6 +587,7 @@ _MEMORY_CAPABILITY: object | None = None
 _PLANNER_CAPABILITY: object | None = None
 _POOL_AGENT: object | None = None
 _ISSUE_AGENT: object | None = None
+_WORKTREE_AGENT: object | None = None
 
 
 def set_capabilities(
@@ -509,24 +596,27 @@ def set_capabilities(
     planner: object,
     pool: object | None = None,
     issue: object | None = None,
+    worktree: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT, _WORKTREE_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
     _POOL_AGENT = pool
     _ISSUE_AGENT = issue
+    _WORKTREE_AGENT = worktree
 
 
 def reset_capabilities() -> None:
     """Clear injected capability instances. Enables isolated test wiring."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _ISSUE_AGENT, _WORKTREE_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
     _POOL_AGENT = None
     _ISSUE_AGENT = None
+    _WORKTREE_AGENT = None
 
 
 def _call_host(request: HostRequest) -> HostResult:
@@ -566,6 +656,14 @@ def _call_issue(request: IssueRequest) -> IssueResult:
     return _ISSUE_AGENT.execute(request)
 
 
+def _call_worktree(request: WorktreeRequest) -> WorktreeResult:
+    if _WORKTREE_AGENT is None:
+        raise WorktreeNotWiredError(
+            "worktree agent not wired; call set_capabilities first"
+        )
+    return _WORKTREE_AGENT.execute(request)
+
+
 def cmd_sdc(argv: list[str]) -> int:
     """Entry point for ``sdc <subcommand> [flags]``.
 
@@ -586,6 +684,8 @@ def cmd_sdc(argv: list[str]) -> int:
             return _dispatch_pool(args)
         if args.subcommand == "issue":
             return _dispatch_issue(args)
+        if args.subcommand == "worktree":
+            return _dispatch_worktree(args)
         return 2
     except (
         HostError,
@@ -601,6 +701,15 @@ def cmd_sdc(argv: list[str]) -> int:
         IssueNotWiredError,
     ) as exc:
         print(f"sdc: {exc}", file=sys.stderr)
+        return exc.exit_code
+    except (WorktreeError, WorktreeUsageError, WorktreeSpecError, WorktreeNotWiredError) as exc:
+        print(
+            json.dumps(
+                {"error": str(exc), "class": type(exc).__name__},
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except LockTimeoutError as exc:
         print(f"sdc: {exc}", file=sys.stderr)

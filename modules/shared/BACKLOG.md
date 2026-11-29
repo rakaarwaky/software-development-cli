@@ -83,6 +83,56 @@ The shared layer is implemented: taxonomy and contract (ABC) modules for host, m
 | Risk         | None                                         |
 | Updated      | 2026-11-18                                   |
 
+### DT-WORKTREE-001: Worktree Taxonomy
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `taxonomy_worktree_request.py` provides `WorktreeRequest` and `WorktreeResult` VOs |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-WORKTREE-002: Worktree Contracts
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `contract_worktree_aggregate.py` defines `IWorktreeAggregate` ABC |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-WORKTREE-003: Worktree Protocol Contracts
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `contract_worktree_protocol.py` defines `IWorktreeGitProtocol` and `IWorktreeManifestProtocol` ABCs |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-WORKTREE-004: Worktree Utility
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `utility_worktree_helper.py` provides manifest paths, JSON read/write, status transitions, git worktree wrappers |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-WORKTREE-005: Worktree Error Types
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `taxonomy_sdc_error.py` adds `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError` |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
 ## Reference
 
 | Artifact     | Purpose                                    | Link |

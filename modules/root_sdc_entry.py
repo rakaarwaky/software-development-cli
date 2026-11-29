@@ -17,7 +17,7 @@ _TOOLS_ROOT = _MODULES_ROOT.parent
 if str(_TOOLS_ROOT) not in sys.path:
     sys.path.append(str(_TOOLS_ROOT))
 
-for _m in ("shared", "cli", "planner", "memory", "host", "pool", "issue"):
+for _m in ("shared", "cli", "planner", "memory", "host", "pool", "issue", "worktree"):
     _src = _MODULES_ROOT / _m / "src"
     if _src.is_dir():
         _p = str(_src)
@@ -40,6 +40,7 @@ def _wire_capabilities() -> None:
     from memory.src.root_memory_container import create_memory_feature
     from planner.src.root_planner_container import create_planner_feature
     from pool.src.root_pool_container import create_pool_feature
+    from worktree.src.root_worktree_container import create_worktree_feature
 
     set_capabilities(
         host=create_host_feature(),
@@ -47,6 +48,7 @@ def _wire_capabilities() -> None:
         planner=create_planner_feature(),
         pool=create_pool_feature(),
         issue=create_issue_feature(),
+        worktree=create_worktree_feature(),
     )
 
 
@@ -55,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     if not args:
         print(
-            "Usage: sdc <host|memory|validate-plan|pool> [flags]\n"
+            "Usage: sdc <host|memory|validate-plan|pool|issue|worktree> [flags]\n"
             "Run 'sdc --help' for details on available commands.",
             file=sys.stderr,
         )

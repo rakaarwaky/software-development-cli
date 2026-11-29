@@ -157,6 +157,43 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 2. Author runs `sdc pool grok --wait <session-id>` to block until the session completes.
 3. `sdc` prints a JSON report with `session`, `status`, `sentinel`, `final_report`, `terminal_status`, `timed_out`, `cycles`, `cli_errors`, `tail`.
 
+### PR-SDC-006: Issue Worker
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to run the issue-worker pipeline (`scan|classify|run|validate|verify|cache|ledger`) via `sdc issue` | spec docs become GitHub issues with a JSONL ledger | P1 |
+
+#### Proposed Solution
+
+`sdc issue <command>` drives scan → classify → run → validate → verify → cache → ledger over AES spec docs named in a discovery JSON. Each subcommand dispatches to a protocol capability on the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+
+#### Main User Flow
+
+1. Author provides a discovery JSON naming spec docs and runs `sdc issue scan`.
+2. Author runs `sdc issue classify` then `sdc issue run --dry-run`.
+3. `sdc issue validate` reports post-run invariant checks.
+
+### PR-SDC-007: Worktree Manager
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to call `sdc worktree create|rm|ls|ensure|git-cwd` | Orca's worktree catalog is replaced by a native stdlib `git worktree` capability with a JSON manifest | P1 |
+
+#### Proposed Solution
+
+`sdc worktree <verb>` runs `git worktree add/remove/list --porcelain` directly and persists a per-worktree JSON manifest under `~/develop/<repo>/worktrees/<name>.json` carrying `name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`, and `created_at`. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
+
+#### Main User Flow
+
+1. Author runs `sdc worktree create --repo <repo> --name <name>` to create a worktree and its manifest.
+2. Author runs `sdc worktree ls` to list manifests as JSON.
+3. Author runs `sdc worktree rm --worktree-id <name>` to remove a worktree and its manifest.
+4. Author runs `sdc worktree git-cwd` to probe the current working tree.
+
 ## Reference
 
 | Artifact | Purpose | Link |

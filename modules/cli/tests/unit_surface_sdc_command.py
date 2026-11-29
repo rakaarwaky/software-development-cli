@@ -637,3 +637,118 @@ def test_pool_not_wired_raises_pool_not_wired():
     assert "pool agent not wired" in err.getvalue()
     reset_capabilities()
 
+
+
+# ── worktree ─────────────────────────────────────────────────────────────
+
+def _run_worktree(argv: list[str], result):
+    cap = MagicMock()
+    cap.execute.return_value = result
+    reset_capabilities()
+    set_capabilities(
+        host=MagicMock(), memory=MagicMock(), planner=MagicMock(), worktree=cap
+    )
+    out, err = StringIO(), StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    try:
+        code = cmd_sdc(argv)
+    finally:
+        sys.stdout, sys.stderr = old_out, old_err
+    data = json.loads(out.getvalue()) if out.getvalue().strip() else {}
+    return code, data, err.getvalue(), cap
+
+
+def test_worktree_create_prints_manifest_exits_zero():
+    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+
+    res = WorktreeResult(payload={"name": "feat", "status": "active"}, exit_code=0)
+    code, data, err, cap = _run_worktree(
+        ["worktree", "create", "--repo", "r", "--name", "feat"], res
+    )
+    assert code == 0
+    assert data["name"] == "feat"
+    assert err == ""
+    req = cap.execute.call_args[0][0]
+    assert req.action == "create"
+    assert req.repo == "r"
+    assert req.name == "feat"
+
+
+def test_worktree_rm_forwards_worktree_id():
+    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+
+    res = WorktreeResult(payload={"name": "feat"}, exit_code=0)
+    code, data, _, cap = _run_worktree(
+        ["worktree", "rm", "--worktree-id", "feat", "--force"], res
+    )
+    assert code == 0
+    req = cap.execute.call_args[0][0]
+    assert req.action == "rm"
+    assert req.worktree_id == "feat"
+    assert req.force is True
+
+
+def test_worktree_ls_prints_listing():
+    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+
+    res = WorktreeResult(payload={"worktrees": [], "count": 0}, exit_code=0)
+    code, data, _, cap = _run_worktree(["worktree", "ls", "--repo", "r"], res)
+    assert code == 0
+    assert data == {"worktrees": [], "count": 0}
+    req = cap.execute.call_args[0][0]
+    assert req.action == "ls"
+    assert req.repo == "r"
+
+
+def test_worktree_git_cwd_prints_probe():
+    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+
+    res = WorktreeResult(
+        payload={"toplevel": "/x", "repo": "x", "branch": "main"}, exit_code=0
+    )
+    code, data, _, cap = _run_worktree(["worktree", "git-cwd"], res)
+    assert code == 0
+    assert data["repo"] == "x"
+    req = cap.execute.call_args[0][0]
+    assert req.action == "git-cwd"
+
+
+def test_worktree_classified_error_emits_json_object_to_stderr():
+    from shared.src.common.taxonomy_sdc_error import WorktreeError
+    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+
+    cap = MagicMock()
+    cap.execute.side_effect = WorktreeError("worktree: not inside a git repository")
+    reset_capabilities()
+    set_capabilities(
+        host=MagicMock(), memory=MagicMock(), planner=MagicMock(), worktree=cap
+    )
+    out, err = StringIO(), StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    try:
+        code = cmd_sdc(["worktree", "git-cwd"])
+    finally:
+        sys.stdout, sys.stderr = old_out, old_err
+    assert code == 1
+    assert out.getvalue() == ""
+    data = json.loads(err.getvalue())
+    assert data["class"] == "WorktreeError"
+    assert "not inside a git repository" in data["error"]
+
+
+def test_worktree_not_wired_exits_one():
+    reset_capabilities()
+    set_capabilities(host=MagicMock(), memory=MagicMock(), planner=MagicMock())
+    out, err = StringIO(), StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    try:
+        code = cmd_sdc(["worktree", "ls"])
+    finally:
+        sys.stdout, sys.stderr = old_out, old_err
+    assert code == 1
+    data = json.loads(err.getvalue())
+    assert data["class"] == "WorktreeNotWiredError"
+    reset_capabilities()

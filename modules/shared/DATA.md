@@ -62,6 +62,46 @@ The shared kernel provides taxonomy constants, error types, value objects, and s
 | Content | `IPlanAggregate` ABC |
 | Consumers | `planner` module (PlanValidator), `cli` surface |
 
+### DT-WORKTREE-001: Worktree Taxonomy
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `taxonomy_worktree_request.py` |
+| Content | `WorktreeRequest`, `WorktreeResult` VOs |
+| Consumers | `worktree` module (WorktreeAgent), `cli` surface |
+
+### DT-WORKTREE-002: Worktree Contracts
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `contract_worktree_aggregate.py` |
+| Content | `IWorktreeAggregate` ABC |
+| Consumers | `worktree` module (WorktreeAgent), `cli` surface |
+
+### DT-WORKTREE-003: Worktree Protocol Contracts
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `contract_worktree_protocol.py` |
+| Content | `IWorktreeGitProtocol`, `IWorktreeManifestProtocol` ABCs |
+| Consumers | `worktree` capabilities |
+
+### DT-WORKTREE-004: Worktree Utility
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `utility_worktree_helper.py` |
+| Content | Manifest path resolution, JSON read/write, status transitions, git worktree wrappers |
+| Consumers | `worktree` capabilities |
+
+### DT-WORKTREE-005: Worktree Error Types
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `taxonomy_sdc_error.py` (worktree section) |
+| Content | `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError` |
+| Consumers | All worktree modules, `cli` surface |
+
 ## Reference
 
 - [PRD.md](../../PRD.md)

@@ -124,6 +124,34 @@ class IssueNotWiredError(SdcError):
     exit_code = 1
 
 
+class WorktreeError(SdcError):
+    """Raised when the worktree capability hits a classified runtime failure.
+
+    Covers a git worktree subprocess failure, a manifest read/write error,
+    and a worktree that is not wired into the surface.
+    """
+
+    exit_code = 1
+
+
+class WorktreeUsageError(SdcError):
+    """Raised when the worktree capability receives an unknown action or flag."""
+
+    exit_code = 2
+
+
+class WorktreeSpecError(SdcError):
+    """Raised when a worktree manifest is missing, malformed, or fails validation."""
+
+    exit_code = 4
+
+
+class WorktreeNotWiredError(SdcError):
+    """Raised when the worktree capability has not been wired into the surface."""
+
+    exit_code = 1
+
+
 class GhRateLimited(Exception):
     """gh returned 403/429 with a retryable rate-limit header."""
 

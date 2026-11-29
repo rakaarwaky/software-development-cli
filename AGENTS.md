@@ -61,11 +61,16 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/                # agent + capabilities_pool_grok
     │   ├── FRD.md
     │   └── BACKLOG.md
+    ├── git/                    # Repo/GitHub awareness (sibling of worktree)
+    │   ├── src/                # capabilities_git_watchlist + capabilities_git_gh
+    │   ├── FRD.md
+    │   └── BACKLOG.md
     ├── shared/                 # Shared kernel
     │   ├── src/common/         # taxonomy + utility
     │   ├── src/host/           # host contracts + taxonomy
     │   ├── src/memory/         # memory contracts + taxonomy
     │   ├── src/pool/           # pool contracts + taxonomy
+    │   ├── src/git/            # git contracts + taxonomy
     │   ├── src/planner/        # planner contracts + taxonomy
     │   ├── DATA.md
     │   └── BACKLOG.md

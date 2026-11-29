@@ -51,6 +51,23 @@ LOCK_POLL_INTERVAL: Final = 0.2
 #: Timeout (seconds) for git subprocess calls during workspace id resolution.
 GIT_TIMEOUT_SECONDS: Final = 5
 
+# ─── Worktree manifest ─────────────────────────────────────────────────
+
+#: Base directory under the user's home where the worktree catalog lives.
+WORKTREE_ROOT_DIRNAME: Final = "develop"
+
+#: Per-repo worktree manifest subdirectory under ``<worktree_root>/<repo>/``.
+WORKTREE_MANIFEST_SUBDIR: Final = "worktrees"
+
+#: Manifest status: a worktree that is checked out and in active use.
+WORKTREE_STATUS_ACTIVE: Final = "active"
+
+#: Manifest status: a worktree that exists but is not currently in use.
+WORKTREE_STATUS_IDLE: Final = "idle"
+
+#: The set of valid manifest status values.
+VALID_WORKTREE_STATUSES: Final = (WORKTREE_STATUS_ACTIVE, WORKTREE_STATUS_IDLE)
+
 #: File mode for memory and lock files (owner read/write only).
 FILE_MODE: Final = 0o600
 

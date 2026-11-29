@@ -104,3 +104,85 @@ class PoolNotWiredError(SdcError):
     """Raised when the pool capability has not been wired into the surface."""
 
     exit_code = 1
+
+
+class IssueError(SdcError):
+    """Raised when the issue capability hits a classified runtime failure."""
+
+    exit_code = 1
+
+
+class IssueUsageError(SdcError):
+    """Raised when the issue capability receives an unknown action or flag."""
+
+    exit_code = 2
+
+
+class IssueNotWiredError(SdcError):
+    """Raised when the issue capability has not been wired into the surface."""
+
+    exit_code = 1
+
+
+class WorktreeError(SdcError):
+    """Raised when the worktree capability hits a classified runtime failure.
+
+    Covers a git worktree subprocess failure, a manifest read/write error,
+    and a worktree that is not wired into the surface.
+    """
+
+    exit_code = 1
+
+
+class WorktreeUsageError(SdcError):
+    """Raised when the worktree capability receives an unknown action or flag."""
+
+    exit_code = 2
+
+
+class WorktreeSpecError(SdcError):
+    """Raised when a worktree manifest is missing, malformed, or fails validation."""
+
+    exit_code = 4
+
+
+class WorktreeNotWiredError(SdcError):
+    """Raised when the worktree capability has not been wired into the surface."""
+
+    exit_code = 1
+
+
+class GhRateLimited(Exception):
+    """gh returned 403/429 with a retryable rate-limit header."""
+
+
+class GhAuthError(Exception):
+    """gh returned a permanent auth failure (401, bad token)."""
+
+
+class GitError(SdcError):
+    """Raised when a git capability hits a classified runtime failure.
+
+    Covers an unreachable ``gh`` CLI, a timeout, or an unreadable/invalid
+    ``repo.json`` watchlist.
+    """
+
+    exit_code = 1
+
+
+class GitUsageError(SdcError):
+    """Raised when ``sdc git`` receives an unknown action or bad argument."""
+
+    exit_code = 2
+
+
+class GitParseError(SdcError):
+    """Raised when ``gh`` output or ``repo.json`` cannot be parsed."""
+
+    exit_code = 4
+
+
+class GitNotWiredError(SdcError):
+    """Raised when the git capability has not been wired into the surface."""
+
+    exit_code = 1

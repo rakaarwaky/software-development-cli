@@ -23,7 +23,7 @@ The feature shall resolve the absolute path to the memory markdown file for the 
 - The id source shall be the git origin remote URL, canonicalised by stripping the scheme, user, and `.git` suffix; hosts listed as case-insensitive (`github.com`, `gitlab.com`, `bitbucket.org`) shall have their path lowercased.
 - When no origin remote is configured, the id source shall be the resolved path of the git common dir.
 - When no git repo is available, the id source shall be the resolved current working directory.
-- The memory directory shall be `~/.agents/develop/<repo-slug>/memory/`, created with mode `0o700` when `create_dir` is requested.
+- The memory directory shall be `~/develop/<repo-slug>/memory/`, created with mode `0o700` when `create_dir` is requested.
 - The memory file shall be named `<workspace-id>.md`; the lock file shall be named `<workspace-id>.lock`.
 
 #### Edge Cases
@@ -44,7 +44,7 @@ The feature shall resolve the absolute path to the memory markdown file for the 
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside a git repo with an origin remote | Call `resolve_paths()` | A path `~/.agents/develop/<repo-slug>/memory/<workspace-id>.md` is returned; `workspace-id` matches `^[a-z0-9._-]+-[0-9a-f]{12}$` |
+| Inside a git repo with an origin remote | Call `resolve_paths()` | A path `~/develop/<repo-slug>/memory/<workspace-id>.md` is returned; `workspace-id` matches `^[a-z0-9._-]+-[0-9a-f]{12}$` |
 | Inside a git repo without an origin remote | Call `resolve_paths()` | The id source falls back to the git common dir; a deterministic path is returned |
 | Not inside a git repo, cwd readable | Call `resolve_paths()` | Id source is the resolved cwd; deterministic path returned; exit `0` |
 | `create_dir=True` and directory does not exist | Call `resolve_paths(create_dir=True)` | The memory directory is created with mode `0o700` |

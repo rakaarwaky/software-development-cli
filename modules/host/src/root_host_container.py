@@ -5,6 +5,7 @@ from __future__ import annotations
 from shared.src.host.contract_host_aggregate import IHostAggregate
 
 from modules.host.src.agent_host_orchestrator import HostAgent
+from modules.host.src.capabilities_host_actions import CapabilitiesHostActions
 from modules.host.src.capabilities_host_cleanup import CapabilitiesHostCleanup
 from modules.host.src.capabilities_host_setup import CapabilitiesHostSetup
 
@@ -16,6 +17,7 @@ class HostContainer:
         self._orchestrator = HostAgent(
             setup_cap=CapabilitiesHostSetup(),
             cleanup_cap=CapabilitiesHostCleanup(),
+            scratch_cap=CapabilitiesHostActions(),
         )
 
     @property

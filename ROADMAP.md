@@ -50,6 +50,30 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/pool/BACKLOG.md)     |
 
+### PR-SDC-006: Issue Worker
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/issue/BACKLOG.md)    |
+
+### PR-SDC-007: Worktree Manager
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/worktree/BACKLOG.md) |
+
+### PR-SDC-008: Git Helper
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/git/BACKLOG.md)      |
+
 ## Reference
 
 | Artifact     | Purpose                                    | Link                       |

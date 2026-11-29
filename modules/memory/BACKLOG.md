@@ -2,7 +2,7 @@
 
 ## Progress Overview
 
-The memory helper feature is implemented: per-repo memory under `~/.agents/develop/<reponame>/memory/` with path resolution, markdown read/update.
+The memory helper feature is implemented: per-repo memory under `~/develop/<reponame>/memory/` with path resolution, markdown read/update.
 
 ## Backlog Status
 
@@ -11,7 +11,7 @@ The memory helper feature is implemented: per-repo memory under `~/.agents/devel
 | Aspect       | Detail                                      |
 |--------------|---------------------------------------------|
 | State        | Done                                        |
-| Done         | Deterministic `~/.agents/develop/<slug>/memory/<id>.md` path resolution with workspace id `^[a-z0-9._-]+-[0-9a-f]{12}$` |
+| Done         | Deterministic `~/develop/<slug>/memory/<id>.md` path resolution with workspace id `^[a-z0-9._-]+-[0-9a-f]{12}$` |
 | In Progress  | None                                        |
 | Risk         | None                                        |
 | Updated      | 2026-11-18                                  |

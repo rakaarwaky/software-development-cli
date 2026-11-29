@@ -43,6 +43,36 @@ The shared layer is implemented: taxonomy and contract (ABC) modules for host, m
 | Risk         | None                                         |
 | Updated      | 2026-11-18                                   |
 
+### DT-GIT-001: Git Contracts
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `contract_git_aggregate.py` defines `IGitAggregate`; `contract_git_protocol.py` defines the watchlist/checks/gate protocols |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-GIT-002: Git Taxonomy
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `taxonomy_git_request.py` defines the watchlist/checks/gate request+result VOs; `taxonomy_git_constant.py` holds watchlist/check constants |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
+### DT-GIT-003: Git Utilities
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `utility_git_helper.py` provides `gh_run`, `strip_ansi`, `load_watchlist`, `save_watchlist`, `watchlist_path` |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-11-30                                   |
+
 ### DT-SDC-001: Taxonomy Constants
 
 | Aspect       | Detail                                       |

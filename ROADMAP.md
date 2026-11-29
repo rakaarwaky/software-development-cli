@@ -50,6 +50,14 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/pool/BACKLOG.md)     |
 
+### PR-SDC-006: Git Helper
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/git/BACKLOG.md)      |
+
 ## Reference
 
 | Artifact     | Purpose                                    | Link                       |

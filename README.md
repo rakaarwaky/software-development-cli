@@ -27,6 +27,9 @@ into one binary. It replaces the per-skill `scripts/host.py`,
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
 | 8 | Pool grok | `sdc pool grok <session-id> [--wait]` |
+| 9 | Git watchlist | `sdc git watchlist list` |
+| 10 | Git checks | `sdc git checks --pr <n> [--repo owner/repo]` |
+| 11 | Git gate | `sdc git gate --pr <n> [--draft] [--author login]` |
 
 ### `sdc host <setup|cleanup>`
 
@@ -58,6 +61,16 @@ Polls a Grok Build session running in an Orca terminal and detects completion. R
 - `--orca`: override the Orca CLI executable.
 
 Prints JSON `{session, status, sentinel, final_report, terminal_status, timed_out, cycles, cli_errors, tail}` to stdout. `status` is `done`/`running`/`failed`/`unknown`. Exit codes: `0` = done or running, `1` = failed/unknown/unwired, `3` = wait deadline exceeded. The orca CLI resolves via `--orca` → `ORCA_CLI_COMMAND` → `ORCA` → `orca-ide`/`orca` on `PATH`.
+
+### `sdc git <watchlist|checks|gate>`
+
+Repo/GitHub awareness, sibling of the host helper.
+
+- `watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]`: read/write `~/develop/repo.json` (trailing-comma tolerant). `list` prints `{action, repos}`; `get`/`add` print `{action, entry}`; `remove` prints `{action, removed}`.
+- `checks --pr <n> [--repo owner/repo]`: wrap `gh pr checks` into a green/red/pending verdict. Prints compact JSON `{state, green, rollup, per_check}`. Exit codes: `0` = green, `1` = red or pending.
+- `gate --pr <n> [--repo owner/repo] [--draft] [--author login]`: author/merge gate. Prints `OK: author=<login>` (exit 0) or `REFUSED: <reason>` (exit 1). Default expected author is `rakaarwaky`.
+
+Classified failures emit a JSON error object `{"error": "<message>", "class": "<error-class>"}` to stderr. Exit codes follow the sdc contract: `0` success, `1` classified runtime, `2` usage, `3` timeout, `4` spec/parse.
 
 ## Reference
 

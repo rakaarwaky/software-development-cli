@@ -42,7 +42,8 @@ each added skill.
 - `sdc memory path|read|update|top` for per-repo memory files, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc pool grok <session-id>` for polling a Grok Build session until completion, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc` CLI surface dispatching to host, memory, planner, and pool contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
+- `sdc git watchlist|checks|gate` for repo/GitHub awareness (watchlist read/write, PR checks verdict, author gate), implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc` CLI surface dispatching to host, memory, planner, pool, and git contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
 ### Out of Scope
 
@@ -156,6 +157,29 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 1. Author runs `sdc pool grok <session-id>` to probe once.
 2. Author runs `sdc pool grok --wait <session-id>` to block until the session completes.
 3. `sdc` prints a JSON report with `session`, `status`, `sentinel`, `final_report`, `terminal_status`, `timed_out`, `cycles`, `cli_errors`, `tail`.
+
+### PR-SDC-006: Git Helper
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to call `sdc git watchlist|checks|gate` | I can read/write the repo watchlist, get a PR checks verdict, and gate on PR authorship | P1 |
+
+#### Proposed Solution
+
+`sdc git watchlist <list|get|add|remove>` reads/writes `~/develop/repo.json`
+(trailing-comma tolerant). `sdc git checks --pr <n>` wraps `gh pr checks`
+into a green/red/pending verdict. `sdc git gate --pr <n>` wraps `gh pr view`
+into an author/merge verdict. Output is JSON to stdout (or `OK`/`REFUSED`
+lines for gate) with exit codes 0/1/2/4; classified failures emit a JSON
+error object to stderr.
+
+#### Main User Flow
+
+1. Author runs `sdc git watchlist list` to see tracked repos.
+2. Author runs `sdc git checks --pr 42` to get a green/red/pending verdict.
+3. Author runs `sdc git gate --pr 42` to confirm the PR author is in scope.
 
 ## Reference
 

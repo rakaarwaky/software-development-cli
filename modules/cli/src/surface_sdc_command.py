@@ -26,8 +26,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from typing import cast
 
 from shared.src.common.taxonomy_sdc_error import (
+    GitError,
+    GitNotWiredError,
+    GitParseError,
+    GitUsageError,
     HostError,
     LockTimeoutError,
     MemoryHelperError,
@@ -41,6 +46,14 @@ from shared.src.common.taxonomy_sdc_error import (
     PoolUsageError,
     SpecError,
     WorkspaceIdError,
+)
+from shared.src.git.taxonomy_git_request import (
+    GitChecksRequest,
+    GitChecksResult,
+    GitGateRequest,
+    GitGateResult,
+    GitWatchlistRequest,
+    GitWatchlistResult,
 )
 from shared.src.host.taxonomy_host_request import HostRequest, HostResult
 from shared.src.memory.taxonomy_memory_request import MemoryRequest, MemoryResult
@@ -159,6 +172,28 @@ def _build_parser() -> argparse.ArgumentParser:
         default="",
         help="Orca CLI executable (default: $ORCA_CLI_COMMAND, else orca-ide/orca on PATH).",
     )
+
+    # sdc git <watchlist|checks|gate>
+    git = sub.add_parser("git", help="Repo/GitHub awareness (watchlist, checks, gate).")
+    git_sub = git.add_subparsers(dest="git_cmd", required=True, metavar="<command>")
+    git_wl = git_sub.add_parser(
+        "watchlist", help="list | get | add | remove against ~/develop/repo.json."
+    )
+    git_wl.add_argument("watchlist", choices=["list", "get", "add", "remove"])
+    git_wl.add_argument("--owner", default="", help="Repo owner (get/add/remove).")
+    git_wl.add_argument("--name", default="", help="Repo name (get/add/remove).")
+    git_wl.add_argument("--path", default="", help="Repo path (add).")
+    git_wl.add_argument("--base-branch", default="", help="Base branch (add).")
+    git_checks = git_sub.add_parser(
+        "checks", help="gh pr checks with a green/red/pending verdict."
+    )
+    git_checks.add_argument("--pr", type=_positive_int, required=True)
+    git_checks.add_argument("--repo", default="", help="owner/repo pin.")
+    git_gate = git_sub.add_parser("gate", help="Author gate (exit 0 when in scope).")
+    git_gate.add_argument("--pr", type=_positive_int, required=True)
+    git_gate.add_argument("--repo", default="", help="owner/repo pin.")
+    git_gate.add_argument("--draft", action="store_true")
+    git_gate.add_argument("--author", default="", help="Expected author login.")
 
     return parser
 
@@ -345,6 +380,68 @@ def _dispatch_pool(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dispatch_git(args: argparse.Namespace) -> int:
+    if args.git_cmd == "watchlist":
+        request = GitWatchlistRequest(
+            action=args.watchlist,
+            owner=args.owner,
+            name=args.name,
+            path=args.path,
+            base_branch=args.base_branch,
+        )
+        result = cast(GitWatchlistResult, _call_git(request))
+        payload: dict = {"action": result.action}
+        if result.action == "list":
+            payload["repos"] = result.entries
+        elif result.action == "remove":
+            payload["removed"] = result.removed
+        else:
+            payload["entry"] = result.entry
+        json.dump(payload, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.git_cmd == "checks":
+        result = cast(
+            GitChecksResult,
+            _call_git(GitChecksRequest(pr=args.pr, repo=args.repo or "")),
+        )
+        json.dump(
+            {
+                "state": result.state,
+                "green": result.green,
+                "rollup": result.rollup,
+                "per_check": result.per_check,
+            },
+            sys.stdout,
+            indent=None,
+            separators=(",", ":"),
+        )
+        sys.stdout.write("\n")
+        if result.state == "red":
+            return 1
+        if result.state == "pending":
+            return 1
+        return 0
+    if args.git_cmd == "gate":
+        result = cast(
+            GitGateResult,
+            _call_git(
+                GitGateRequest(
+                    pr=args.pr,
+                    repo=args.repo or "",
+                    draft=args.draft,
+                    author=args.author or "",
+                )
+            ),
+        )
+        if result.ok:
+            sys.stdout.write(f"OK: author={result.author}\n")
+            return 0
+        sys.stdout.write(f"REFUSED: {result.reason}\n")
+        return 1
+    return 2
+
+
 def _read_update_spec(args: argparse.Namespace) -> dict:
     """Read the update JSON spec from ``--file`` or stdin."""
     source = args.file if args.file else "stdin"
@@ -371,6 +468,7 @@ _HOST_AGENT: object | None = None
 _MEMORY_CAPABILITY: object | None = None
 _PLANNER_CAPABILITY: object | None = None
 _POOL_AGENT: object | None = None
+_GIT_AGENT: object | None = None
 
 
 def set_capabilities(
@@ -378,22 +476,25 @@ def set_capabilities(
     memory: object,
     planner: object,
     pool: object | None = None,
+    git: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _GIT_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
     _POOL_AGENT = pool
+    _GIT_AGENT = git
 
 
 def reset_capabilities() -> None:
     """Clear injected capability instances. Enables isolated test wiring."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT
+    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _POOL_AGENT, _GIT_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
     _POOL_AGENT = None
+    _GIT_AGENT = None
 
 
 def _call_host(request: HostRequest) -> HostResult:
@@ -425,6 +526,16 @@ def _call_pool(request: PoolRequest) -> PoolResult:
     return _POOL_AGENT.execute(request)
 
 
+def _call_git(
+    request: GitWatchlistRequest | GitChecksRequest | GitGateRequest,
+) -> GitWatchlistResult | GitChecksResult | GitGateResult:
+    if _GIT_AGENT is None:
+        raise GitNotWiredError(
+            "git agent not wired; call set_capabilities first"
+        )
+    return _GIT_AGENT.dispatch(request)
+
+
 def cmd_sdc(argv: list[str]) -> int:
     """Entry point for ``sdc <subcommand> [flags]``.
 
@@ -443,6 +554,8 @@ def cmd_sdc(argv: list[str]) -> int:
             return _dispatch_validate_plan(args)
         if args.subcommand == "pool":
             return _dispatch_pool(args)
+        if args.subcommand == "git":
+            return _dispatch_git(args)
         return 2
     except (
         HostError,
@@ -456,6 +569,16 @@ def cmd_sdc(argv: list[str]) -> int:
         PoolError,
     ) as exc:
         print(f"sdc: {exc}", file=sys.stderr)
+        return exc.exit_code
+    except (GitUsageError, GitNotWiredError, GitError, GitParseError) as exc:
+        print(
+            json.dumps(
+                {"error": str(exc), "class": type(exc).__name__},
+                indent=None,
+                separators=(",", ":"),
+            ),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except LockTimeoutError as exc:
         print(f"sdc: {exc}", file=sys.stderr)

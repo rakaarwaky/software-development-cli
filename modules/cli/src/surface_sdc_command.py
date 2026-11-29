@@ -163,9 +163,21 @@ def _build_parser() -> argparse.ArgumentParser:
 # ─── Skill-name aliases ────────────────────────────────────────────────
 
 _SUBDIR_ALIASES: dict[str, str] = {
+    "implement": "implement",
     "planner": "plan",
+    "plan": "plan",
     "execute-plan": "execute",
+    "execute": "execute",
     "grill": "plan",
+    "grill-me": "plan",
+    "debug": "debug",
+    "systematic-debugging": "debug",
+    "deep-review": "deep-review",
+    "deep-clean": "deep-clean",
+    "dogfood": "dogfood",
+    "issue-worker": "issue",
+    "issue": "issue",
+    "pr-babysit": "pr-babysit",
 }
 
 

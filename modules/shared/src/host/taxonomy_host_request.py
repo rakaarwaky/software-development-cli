@@ -12,17 +12,12 @@ from typing import NewType
 from shared.src.common.taxonomy_sdc_vo import SkillSubdir
 
 HostAction = NewType("HostAction", str)
-"""One of ``setup`` or ``cleanup`` — identifies the host capability to dispatch."""
+"""One of ``setup``, ``cleanup``, or ``scratch``."""
 
 
 @dataclass(frozen=True)
 class HostRequest:
-    """Request dispatched to the host capability.
-
-    ``action`` is one of ``setup`` or ``cleanup``.
-    For ``setup``, ``subdir`` is one of ``implement``, ``plan``, ``execute``.
-    For ``cleanup``, ``paths`` holds the file paths to unlink.
-    """
+    """Request dispatched to the host capability."""
 
     action: HostAction
     subdir: SkillSubdir = ""
@@ -31,11 +26,7 @@ class HostRequest:
 
 @dataclass(frozen=True)
 class HostResult:
-    """Result returned by the host capability.
-
-    For ``setup``: ``python``, ``scratch_dir``, ``run_id`` are populated.
-    For ``cleanup``: ``failed_count`` holds the number of unlink failures.
-    """
+    """Result returned by the host capability."""
 
     python: str = ""
     scratch_dir: str = ""

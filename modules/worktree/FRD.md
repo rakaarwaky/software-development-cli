@@ -13,7 +13,7 @@
 The **Worktree Manager** feature is the native, stdlib-only replacement for
 Orca's worktree catalog. It drives `git worktree add/remove/list --porcelain`
 directly and persists a JSON manifest per worktree under
-`~/develop/<repo>/worktrees/<name>.json` carrying the fields the skills read
+`~/develop/worktrees/<repo>/worktrees/<name>.json` carrying the fields the skills read
 (`name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`,
 `created_at`). No Orca binary is required. The surface exposes five verbs —
 `create`, `rm`, `ls`, `ensure`, and `git-cwd` — over the `WorktreeAgent`
@@ -68,7 +68,7 @@ verb.
 
 **Description:**
 The feature shall read and write a per-worktree JSON manifest at
-`~/develop/<repo>/worktrees/<name>.json` and apply `active`/`idle` status
+`~/develop/worktrees/<repo>/worktrees/<name>.json` and apply `active`/`idle` status
 transitions, replacing Orca's catalog store for the fields the skills read.
 
 #### Business Logic

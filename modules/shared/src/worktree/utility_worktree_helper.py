@@ -52,12 +52,12 @@ def worktree_root() -> Path:
 
 
 def manifest_dir(repo: str) -> Path:
-    """Return ``~/develop/<repo>/worktrees`` for the given repo slug."""
-    return worktree_root() / repo / WORKTREE_MANIFEST_SUBDIR
+    """Return ``~/develop/worktrees/<repo>/worktrees`` for the given repo slug."""
+    return worktree_root() / WORKTREE_MANIFEST_SUBDIR / repo / WORKTREE_MANIFEST_SUBDIR
 
 
 def manifest_path(repo: str, name: str) -> Path:
-    """Return ``~/develop/<repo>/worktrees/<name>.json``."""
+    """Return ``~/develop/worktrees/<repo>/worktrees/<name>.json``."""
     return manifest_dir(repo) / f"{name}.json"
 
 
@@ -306,7 +306,7 @@ def list_manifests(repo: str | None = None) -> list[dict[str, Any]]:
     """
     import sys
 
-    root = worktree_root()
+    root = worktree_root() / WORKTREE_MANIFEST_SUBDIR
     if not root.is_dir():
         return []
     repos = [repo] if repo else sorted(

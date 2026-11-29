@@ -1,7 +1,7 @@
 """Tests for CapabilitiesWorktreeManifest.
 
 Covers the JSON manifest capability:
-- write persists a manifest at ~/develop/<repo>/worktrees/<name>.json
+- write persists a manifest at ~/develop/worktrees/<repo>/worktrees/<name>.json
 - read round-trips the manifest
 - set-status transitions active <-> idle
 - remove deletes the manifest
@@ -72,7 +72,7 @@ class TestWriteRead:
         result = manifest_cap.manifest(_write_req())
         assert result.exit_code == 0
         expected = (
-            isolated_home / "develop" / "my-repo" / "worktrees" / "feature-a.json"
+            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "feature-a.json"
         )
         assert expected.is_file()
         data = json.loads(expected.read_text(encoding="utf-8"))
@@ -99,7 +99,7 @@ class TestWriteRead:
 
     def test_malformed_manifest_raises_spec(self, manifest_cap, isolated_home):
         path = (
-            isolated_home / "develop" / "my-repo" / "worktrees" / "bad.json"
+            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "bad.json"
         )
         path.parent.mkdir(parents=True)
         path.write_text("{not json", encoding="utf-8")
@@ -110,7 +110,7 @@ class TestWriteRead:
 
     def test_missing_required_field_raises_spec(self, manifest_cap, isolated_home):
         path = (
-            isolated_home / "develop" / "my-repo" / "worktrees" / "incomplete.json"
+            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "incomplete.json"
         )
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps({"name": "x"}), encoding="utf-8")
@@ -170,7 +170,7 @@ class TestRemove:
         )
         assert removed.payload["name"] == "feature-a"
         expected = (
-            isolated_home / "develop" / "my-repo" / "worktrees" / "feature-a.json"
+            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "feature-a.json"
         )
         assert not expected.exists()
 

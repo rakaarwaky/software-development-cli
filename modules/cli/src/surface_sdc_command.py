@@ -67,6 +67,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     host_cleanup = host_sub.add_parser("cleanup", help="Unlink files; missing paths are ok.")
     host_cleanup.add_argument("paths", nargs="+", help="Files to unlink.")
+    host_scratch = host_sub.add_parser("scratch", help="Resolve scratch path for given subdir/run_id.")
+    host_scratch.add_argument("--subdir", required=True, help="Per-skill subdir.")
+    host_scratch.add_argument("--run-id", default="", help="Run id (8-hex, generated if omitted).")
 
     # sdc memory <path|read|update|top>
     mem = sub.add_parser("memory", help="Workspace-scoped memory file manager.")
@@ -223,6 +226,12 @@ def _dispatch_host(args: argparse.Namespace) -> int:
         if result.failed_count:
             print(f"sdc: {result.failed_count} file(s) could not be removed", file=sys.stderr)
         return 1 if result.failed_count else 0
+    if args.host_cmd == "scratch":
+        request = HostRequest(action="scratch", subdir=_normalize_subdir(args.subdir))
+        result = _call_host(request)
+        json.dump({"path": result.scratch_dir, "run_id": result.run_id}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     return 2
 
 

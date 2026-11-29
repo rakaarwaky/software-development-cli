@@ -1,7 +1,7 @@
 """Worktree manifest capability (AES capabilities layer).
 
 Implements IWorktreeManifestProtocol: reads and writes the JSON manifest
-under ``~/develop/<repo>/worktrees/<name>.json`` and applies status
+under ``~/develop/worktrees/<repo>/worktrees/<name>.json`` and applies status
 transitions (active/idle). The manifest replaces Orca's catalog store for
 the fields the skills read (name/repo/path/branch/status).
 

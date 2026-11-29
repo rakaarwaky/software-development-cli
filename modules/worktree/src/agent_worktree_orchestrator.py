@@ -24,6 +24,7 @@ from shared.src.worktree.utility_worktree_helper import (
     manifest_path,
     repo_slug_from_path,
     worktree_root,
+    WORKTREE_MANIFEST_SUBDIR,
 )
 
 _CREATE_ACTION = "create"
@@ -78,8 +79,8 @@ class WorktreeAgent(IWorktreeAggregate):
         return repo_slug_from_path(git_toplevel())
 
     def _worktree_path(self, repo: str, name: str) -> str:
-        """Return the target path ``~/develop/<repo>/<name>`` for a worktree."""
-        return str(worktree_root() / repo / name)
+        """Return the target path ``~/develop/worktrees/<repo>/<name>`` for a worktree."""
+        return str(worktree_root() / WORKTREE_MANIFEST_SUBDIR / repo / name)
 
     def _create(self, request: WorktreeRequest) -> WorktreeResult:
         repo = self._resolve_repo(request)

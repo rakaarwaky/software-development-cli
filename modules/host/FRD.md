@@ -48,8 +48,8 @@ The feature shall create the per-repo, per-skill artifact root directory `~/.age
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/.agents/develop/<reponame>/implement/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
-| Inside a git repository without an origin remote | Call setup with subdir `plan` | The slug is derived from the git toplevel directory name; a directory is created at `~/.agents/develop/<reponame>/plan/`; JSON is printed |
+| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/.agents/develop/implement/{run_id}/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
+| Inside a git repository without an origin remote | Call setup with subdir `plan` | A directory is created at `~/.agents/develop/plan/{run_id}/`; JSON is printed |
 | Not inside a git repository | Call setup with any subdir | An error is returned to stderr and no directory is created |
 | Unknown subdir value | Call setup with subdir `foo` | An error is returned to stderr and no directory is created |
 

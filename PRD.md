@@ -87,7 +87,7 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 #### Proposed Solution
 
 `sdc host setup --subdir <implement|plan|execute>` creates
-`~/.agents/develop/<reponame>/<subdir>/` and prints JSON
+`~/.agents/develop/<subdir>/{run_id}/` and prints JSON
 `{python, scratch_dir, run_id}`. `sdc host cleanup <paths...>` unlinks each
 given path and skips missing ones.
 

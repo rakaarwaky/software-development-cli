@@ -155,13 +155,13 @@ def repo_slug() -> str:
     return slug
 
 
-def scratch_dir_for(subdir: str) -> Path:
-    """Return the per-repo, per-skill artifact root ``~/.agents/develop/<slug>/<subdir>/``.
+def scratch_dir_for(subdir: str, run_id: str) -> Path:
+    """Return the per-run artifact root ``~/.agents/develop/<subdir>/<run_id>/``.
 
     Creates the directory (mode ``0o700``) if it does not exist.
     Raises ``HostError`` when the slug cannot be resolved.
     """
-    path = develop_root() / repo_slug() / subdir
+    path = develop_root() / subdir / run_id
     path.mkdir(parents=True, exist_ok=True)
     try:
         path.chmod(stat.S_IRWXU)

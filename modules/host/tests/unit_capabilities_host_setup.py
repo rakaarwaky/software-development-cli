@@ -53,7 +53,7 @@ class TestSetupWithRemote:
         assert result.run_id  # non-empty
         assert len(result.run_id) == 8
 
-        scratch = develop_root / "my-repo" / SKILL_SUBDIR_IMPLEMENT
+        scratch = develop_root / SKILL_SUBDIR_IMPLEMENT / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)
@@ -63,7 +63,7 @@ class TestSetupWithRemote:
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_PLAN))
 
-        scratch = develop_root / "my-repo" / SKILL_SUBDIR_PLAN
+        scratch = develop_root / SKILL_SUBDIR_PLAN / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)
@@ -73,7 +73,7 @@ class TestSetupWithRemote:
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_EXECUTE))
 
-        scratch = develop_root / "my-repo" / SKILL_SUBDIR_EXECUTE
+        scratch = develop_root / SKILL_SUBDIR_EXECUTE / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
 
@@ -99,14 +99,14 @@ class TestSetupWithRemote:
 
 
 class TestSetupWithoutRemote:
-    """Inside a git repo without origin → slug from toplevel dir name."""
+    """Inside a git repo without origin → path still uses {subdir}/{run_id}."""
 
     def test_creates_directory_without_remote(
         self, setup_cap, git_repo_no_remote, develop_root, check_mode
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_PLAN))
 
-        scratch = develop_root / "norepo" / SKILL_SUBDIR_PLAN
+        scratch = develop_root / SKILL_SUBDIR_PLAN / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)
@@ -126,10 +126,11 @@ class TestSetupUnknownSubdir:
         with pytest.raises(HostError):
             setup_cap.setup(SkillSubdir("foo"))
 
-        # No new directories should appear under the repo slug root
-        repo_root = develop_root / "my-repo"
-        if repo_root.exists():
-            assert not (repo_root / "foo").exists()
+        # No new directories should appear under the valid subdir roots
+        for subdir in (SKILL_SUBDIR_IMPLEMENT, SKILL_SUBDIR_PLAN, SKILL_SUBDIR_EXECUTE):
+            root = develop_root / subdir
+            if root.exists():
+                assert not any(p.name == "foo" for p in root.iterdir())
 
 
 # ─── FR-HOST-001: Not inside a git repository ────────────────────────

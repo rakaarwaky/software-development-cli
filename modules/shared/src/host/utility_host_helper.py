@@ -150,12 +150,15 @@ def _slugify(name: str) -> str:
     return re.sub(r"-{2,}", "-", slug)
 
 
-def make_scratch_dir(subdir: str) -> Path:
-    """Return ``~/.agents/develop/<reponame>/<subdir>/`` (mode ``0o700``).
+def make_scratch_dir(subdir: str, run_id: str) -> Path:
+    """Return ``~/.agents/develop/<subdir>/<run_id>/`` (mode ``0o700``).
+
+    ``run_id`` is generated once at setup time and reused for every artifact
+    path in the run so all run artifacts land in one ``{id}`` folder.
 
     Raises ``HostError`` when the repo slug cannot be resolved.
     """
-    path = develop_root() / repo_slug() / subdir
+    path = develop_root() / subdir / run_id
     path.mkdir(parents=True, exist_ok=True)
     try:
         path.chmod(stat.S_IRWXU)
@@ -165,12 +168,23 @@ def make_scratch_dir(subdir: str) -> Path:
 
 
 def make_setup_result(subdir: str) -> HostResult:
-    """Build a ``HostResult`` for a ``setup`` request on ``subdir``."""
-    scratch = make_scratch_dir(subdir)
+    """Build a ``HostResult`` for a ``setup`` request on ``subdir``.
+
+    Validates the current directory is inside a git repository (via
+    ``repo_slug``) so setup fails fast outside a repo, then generates the
+    run id once and passes it into ``make_scratch_dir`` so ``scratch_dir``
+    already contains ``{run_id}`` and all artifact paths in this run share
+    the same ``{id}`` folder.
+    """
+    # Validate we are inside a git repository (repo_slug raises HostError
+    # otherwise). The slug itself is not part of the new per-run path.
+    repo_slug()
+    run_id = str(uuid.uuid4().hex[:8])
+    scratch = make_scratch_dir(subdir, run_id)
     return HostResult(
         python=resolve_python(),
         scratch_dir=str(scratch),
-        run_id=str(uuid.uuid4().hex[:8]),
+        run_id=run_id,
     )
 
 

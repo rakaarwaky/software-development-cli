@@ -3,7 +3,7 @@
 Covers FRD FR-HOST-002 test cases:
 - All paths exist → removed, exit code 0
 - Some missing → skipped, exit code 0
-- One path is a directory → unlink fails, reported to stderr, exit code 1
+- One path is a directory → removed entirely with contents, exit code 0
 - All paths missing → no removal, exit code 0
 - Exact error message: ``host: could not remove <path>: <os error>`` on stderr
 """
@@ -43,6 +43,32 @@ class TestCleanupAllExisting:
             assert not Path(p).exists()
 
 
+# ─── FR-HOST-002: Directory removal ──────────────────────────────────
+
+
+class TestCleanupDirectoryRemoval:
+    """A directory path (e.g. a run {id} folder) is removed entirely."""
+
+    def test_removes_directory_with_contents(
+        self, tmp_path, isolated_home, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "shared.src.host.utility_host_helper.develop_root",
+            lambda: tmp_path / ".agents" / "develop",
+        )
+        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed.mkdir(parents=True)
+        directory = managed / "some-run-id"
+        directory.mkdir()
+        (directory / "impl-summary.md").write_text("summary")
+        (directory / "review.md").write_text("review")
+
+        result = make_cleanup_result([str(directory)])
+
+        assert result.failed_count == 0
+        assert not directory.exists()
+
+
 # ─── FR-HOST-002: Some paths missing ────────────────────────────────
 
 
@@ -61,35 +87,6 @@ class TestCleanupSomeMissing:
 
         assert result.failed_count == 0
         assert not existing.exists()
-
-
-# ─── FR-HOST-002: One path is a directory ────────────────────────────
-
-
-class TestCleanupDirectory:
-    """One path is a directory → unlink fails, reported to stderr."""
-
-    def test_directory_unlink_fails(
-        self, tmp_path, capsys, existing_directory, isolated_home, monkeypatch
-    ):
-        monkeypatch.setattr(
-            "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
-        )
-        managed = tmp_path / ".agents" / "develop" / "unit"
-        managed.mkdir(parents=True)
-        file_path = managed / "file.txt"
-        file_path.write_text("data")
-        directory = managed / "dir"
-        directory.mkdir()
-
-        result = make_cleanup_result([str(file_path), str(directory)])
-
-        assert result.failed_count == 1
-        assert not file_path.exists()
-
-        captured = capsys.readouterr()
-        assert f"host: could not remove {directory}:" in captured.err
 
 
 # ─── FR-HOST-002: All paths missing ──────────────────────────────────
@@ -120,7 +117,7 @@ class TestCleanupPartialFailureVisibility:
     """Every failure reported to stderr."""
 
     def test_each_failure_reported(
-        self, tmp_path, capsys, existing_directory, isolated_home, monkeypatch
+        self, tmp_path, capsys, isolated_home, monkeypatch
     ):
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
@@ -128,15 +125,13 @@ class TestCleanupPartialFailureVisibility:
         )
         managed = tmp_path / ".agents" / "develop" / "unit"
         managed.mkdir(parents=True)
-        file_path = managed / "file.txt"
-        file_path.write_text("data")
-        directory = managed / "dir"
-        directory.mkdir()
+        outside = tmp_path / "outside.txt"
+        outside.write_text("data")
 
-        result = make_cleanup_result([str(directory), str(file_path)])
+        result = make_cleanup_result([str(outside)])
 
         captured = capsys.readouterr()
-        assert f"host: could not remove {directory}:" in captured.err
+        assert "refusing to remove path outside" in captured.err
         assert result.failed_count == 1
 
 

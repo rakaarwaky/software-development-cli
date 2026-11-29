@@ -69,19 +69,20 @@ The setup latency p95 is asserted at **< 100ms** using a `time.perf_counter()` l
 ### FR-HOST-002: Cleanup paths
 
 **Description:**
-The feature shall unlink each file path passed by the caller independently. Missing paths are skipped silently. The caller receives an exit code indicating whether any unlink failed, so partial failures are visible without halting remaining operations.
+The feature shall unlink each file path passed by the caller independently, and remove each directory path (including all of its contents) under the managed ``~/.agents/develop`` root. Missing paths are skipped silently. The caller receives an exit code indicating whether any removal failed, so partial failures are visible without halting remaining operations.
 
 #### Business Logic
-- Each path shall be unlinked independently; one failure shall not prevent the remaining paths from being processed.
+- Each path shall be removed independently; one failure shall not prevent the remaining paths from being processed.
 - A path that does not exist shall be treated as success with no error raised.
-- Any unlink failure shall be reported to stderr with the path and the underlying `OSError` message, without stopping the remaining unlink operations.
-- The exit code shall be `0` when all paths are successfully unlinked or do not exist; `1` when at least one unlink fails.
+- A regular file shall be unlinked. A directory (e.g. a run ``{id}`` folder) shall be removed entirely with all of its contents via ``rmtree``.
+- Any removal failure shall be reported to stderr with the path and the underlying ``OSError`` message, without stopping the remaining removal operations.
+- The exit code shall be `0` when all paths are successfully removed or do not exist; `1` when at least one removal fails.
 
 #### Edge Cases
 - If none of the provided paths exist, the feature shall return exit code `0` with no output.
-- If a path is a directory rather than a regular file, the unlink shall fail and the error shall be reported to stderr, but other paths shall still be processed.
-- If file permissions prevent unlink, the failure shall be reported to stderr and the exit code shall be `1`.
+- If file permissions prevent removal, the failure shall be reported to stderr and the exit code shall be `1`.
 - If zero paths are provided, the CLI surface shall reject the invocation before dispatch.
+- A path outside the managed ``~/.agents/develop`` root is refused and reported to stderr.
 
 #### Technical Specification
 | Aspect | Detail |
@@ -98,7 +99,7 @@ The feature shall unlink each file path passed by the caller independently. Miss
 |---------|-------------|------------------------|
 | All paths exist | Call cleanup with 3 existing file paths | All 3 files are removed; exit code is `0` |
 | Some paths are missing | Call cleanup with 2 existing + 1 missing path | The 2 existing files are removed; the missing path is skipped; exit code is `0` |
-| One path is a directory | Call cleanup with 1 writable file + 1 directory | The writable file is removed; the directory unlink fails and the error is printed to stderr; exit code is `1` |
+| One path is a directory | Call cleanup with 1 writable file + 1 directory | The writable file is removed; the directory is removed entirely with its contents; exit code is `0` |
 | All paths are missing | Call cleanup with 3 non-existent paths | No files are removed; exit code is `0` |
 
 #### Metric

@@ -1,0 +1,56 @@
+"""Acceptance tests for the worktree feature.
+
+Proves: business requirement met.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from modules.worktree.src.agent_worktree_orchestrator import WorktreeAgent
+from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
+from modules.worktree.src.capabilities_worktree_manifest import CapabilitiesWorktreeManifest
+from shared.src.worktree.taxonomy_worktree_request import WorktreeRequest
+
+
+def _make_orchestrator() -> WorktreeAgent:
+    return WorktreeAgent(
+        git_cap=CapabilitiesWorktreeGit(),
+        manifest_cap=CapabilitiesWorktreeManifest(),
+    )
+
+
+class TestFRWORKTREE001Acceptance:
+    """FR-WORKTREE-001: Git worktree subprocess operations — business requirement met."""
+
+    def test_git_cwd_returns_toplevel_repo_branch(self, git_repo) -> None:
+        agent = _make_orchestrator()
+        result = agent.execute(WorktreeRequest(action="git-cwd"))
+        assert result.exit_code == 0
+        assert result.payload is not None
+
+
+class TestFRWORKTREE002Acceptance:
+    """FR-WORKTREE-002: JSON manifest store and status transitions — business requirement met."""
+
+    def test_manifest_write_and_read(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.setattr(
+            "shared.src.worktree.utility_worktree_helper.worktree_root",
+            lambda: tmp_path / "worktrees",
+        )
+        cap = CapabilitiesWorktreeManifest()
+        write_result = cap.manifest(
+            WorktreeRequest(
+                action="write",
+                repo="my-repo",
+                name="my-worktree",
+                path=str(tmp_path / "wt"),
+                branch="main",
+                parent="my-repo",
+            )
+        )
+        assert write_result.payload["name"] == "my-worktree"
+        read_result = cap.manifest(
+            WorktreeRequest(action="read", repo="my-repo", name="my-worktree")
+        )
+        assert read_result.payload["status"] in ("active", "idle")

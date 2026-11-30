@@ -18,7 +18,15 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/cli/BACKLOG.md)      |
 
-### PR-SDC-002: Host Helper
+### PR-SDC-002: Git Helper
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/git/BACKLOG.md)      |
+
+### PR-SDC-003: Host Helper
 
 | Aspect       | Detail                                    |
 |--------------|-------------------------------------------|
@@ -26,7 +34,15 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/host/BACKLOG.md)     |
 
-### PR-SDC-003: Memory Helper
+### PR-SDC-004: Issue Worker
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/issue/BACKLOG.md)    |
+
+### PR-SDC-005: Memory Helper
 
 | Aspect       | Detail                                    |
 |--------------|-------------------------------------------|
@@ -34,21 +50,13 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/memory/BACKLOG.md)   |
 
-### PR-SDC-004: Planner Helper
+### PR-SDC-006: Planner Helper
 
 | Aspect       | Detail                                    |
 |--------------|-------------------------------------------|
 | Priority     | P1                                        |
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/planner/BACKLOG.md)  |
-
-### PR-SDC-006: Issue Worker
-
-| Aspect       | Detail                                    |
-|--------------|-------------------------------------------|
-| Priority     | P1                                        |
-| State        | Done                                      |
-| Backlog      | [BACKLOG.md](modules/issue/BACKLOG.md)    |
 
 ### PR-SDC-007: Worktree Manager
 
@@ -57,14 +65,6 @@ feature's `BACKLOG.md`.
 | Priority     | P1                                        |
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/worktree/BACKLOG.md) |
-
-### PR-SDC-008: Git Helper
-
-| Aspect       | Detail                                    |
-|--------------|-------------------------------------------|
-| Priority     | P1                                        |
-| State        | Done                                      |
-| Backlog      | [BACKLOG.md](modules/git/BACKLOG.md)      |
 
 ## Reference
 

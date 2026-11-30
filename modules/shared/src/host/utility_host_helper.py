@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -148,16 +149,16 @@ def strip_ansi(text: str) -> str:
 
 
 def gh_run(args: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=30)
+    return subprocess.run(
+        ["gh", *args], capture_output=True, check=False, text=True, timeout=30
+    )
 
 
 def load_watchlist(path: Path) -> dict:
     if path.exists():
-        import json
         return json.loads(path.read_text())
     return {}
 
 
 def save_watchlist(path: Path, data: dict) -> None:
-    import json
     path.write_text(json.dumps(data, indent=2))

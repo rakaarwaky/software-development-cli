@@ -79,125 +79,7 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 2. `sdc` parses the subcommand and dispatches to the host aggregate.
 3. `sdc` prints the JSON result and exits with the aggregate's code.
 
-### PR-SDC-002: Host Helper
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to create per-repo artifact directories with a subdir parameter | each skill gets an isolated scratch area | P1 |
-
-#### Proposed Solution
-
-`sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` creates
-`~/develop/<repo-slug>/<subdir>/{run_id}/` and prints JSON
-`{python, scratch_dir, run_id}`. `sdc host cleanup <paths...>` unlinks each
-given path and skips missing ones.
-
-#### Main User Flow
-
-1. Skill step calls `sdc host setup --subdir implement` at session start.
-2. `sdc` resolves the repo slug and Python interpreter, creates the directory, and prints JSON.
-3. Skill step calls `sdc host cleanup <paths...>` at session end.
-
-### PR-SDC-003: Memory Helper
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to read and merge structured memory per repo | agents keep persistent notes across sessions | P1 |
-
-#### Proposed Solution
-
-`sdc memory path|read|update|top` manages a per-repo memory file under
-`~/develop/<reponame>/memory/`. `update` merges a JSON spec from stdin
-(or `--file`) into the file under an exclusive lock, skipping lines that
-already exist.
-
-#### Main User Flow
-
-1. Skill step calls `sdc memory path` to learn where memory lives.
-2. Skill step calls `sdc memory read` or `sdc memory top` to load it.
-3. Skill step pipes a JSON spec into `sdc memory update` to merge new notes.
-4. Skill step calls `sdc memory top` to pull the most-recurring patterns without parsing the whole file.
-
-### PR-SDC-004: Planner Helper
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to validate a PR-plan DAG before execution | execution runs only acyclic, dependency-complete plans | P1 |
-
-#### Proposed Solution
-
-`sdc validate-plan <plan-doc-path>` parses the `## PR Plan` section of a
-plan document, validates the dependency DAG (unique IDs, valid references,
-no cycles), computes level assignments, and reports max parallelism as JSON.
-
-#### Main User Flow
-
-1. Author saves a plan document with a `## PR Plan` section.
-2. Author runs `sdc validate-plan <plan-doc-path>`.
-3. `sdc` prints a JSON report with `valid`, `pr_count`, `levels`, `max_parallelism`, and any errors.
-
-### PR-SDC-005: Pool Helper
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to call `sdc pool grok <session-id> [--wait]` | I can standardize how I poll a Grok Build session until it completes | P1 |
-
-#### Proposed Solution
-
-`sdc pool grok <session-id>` polls the rendered screen of an Orca terminal running a Grok Build TUI session and detects completion via a configurable sentinel (default `EXECUTE_PLAN_COMPLETE`) or a final-report shape on an idle screen. With `--wait` it blocks until completion, failure, or deadline (default 2h). Output is JSON to stdout with exit codes 0/1/3.
-
-#### Main User Flow
-
-1. Author runs `sdc pool grok <session-id>` to probe once.
-2. Author runs `sdc pool grok --wait <session-id>` to block until the session completes.
-3. `sdc` prints a JSON report with `session`, `status`, `sentinel`, `final_report`, `terminal_status`, `timed_out`, `cycles`, `cli_errors`, `tail`.
-
-### PR-SDC-006: Issue Worker
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to run the issue-worker pipeline (`scan|classify|run|validate|verify|cache|ledger`) via `sdc issue` | spec docs become GitHub issues with a JSONL ledger | P1 |
-
-#### Proposed Solution
-
-`sdc issue <command>` drives scan → classify → run → validate → verify → cache → ledger over AES spec docs named in a discovery JSON. Each subcommand dispatches to a protocol capability on the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
-
-#### Main User Flow
-
-1. Author provides a discovery JSON naming spec docs and runs `sdc issue scan`.
-2. Author runs `sdc issue classify` then `sdc issue run --dry-run`.
-3. `sdc issue validate` reports post-run invariant checks.
-
-### PR-SDC-007: Worktree Manager
-
-#### User Stories
-
-| As a | I want | So that | Priority |
-|------|--------|---------|----------|
-| Skill author | to call `sdc worktree create|rm|ls|ensure|git-cwd` | Orca's worktree catalog is replaced by a native stdlib `git worktree` capability with a JSON manifest | P1 |
-
-#### Proposed Solution
-
-`sdc worktree <verb>` runs `git worktree add/remove/list --porcelain` directly and persists a per-worktree JSON manifest under `~/develop/worktrees/<repo>/worktrees/<name>.json` carrying `name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`, and `created_at`. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
-
-#### Main User Flow
-
-1. Author runs `sdc worktree create --repo <repo> --name <name>` to create a worktree and its manifest.
-2. Author runs `sdc worktree ls` to list manifests as JSON.
-3. Author runs `sdc worktree rm --worktree-id <name>` to remove a worktree and its manifest.
-4. Author runs `sdc worktree git-cwd` to probe the current working tree.
-
-### PR-SDC-008: Git Helper
+### PR-SDC-002: Git Helper
 
 #### User Stories
 
@@ -219,6 +101,106 @@ error object to stderr.
 1. Author runs `sdc git watchlist list` to see tracked repos.
 2. Author runs `sdc git checks --pr 42` to get a green/red/pending verdict.
 3. Author runs `sdc git gate --pr 42` to confirm the PR author is in scope.
+
+### PR-SDC-003: Host Helper
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to create per-repo artifact directories with a subdir parameter | each skill gets an isolated scratch area | P1 |
+
+#### Proposed Solution
+
+`sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` creates
+`~/develop/<repo-slug>/<subdir>/{run_id}/` and prints JSON
+`{python, scratch_dir, run_id}`. `sdc host cleanup <paths...>` unlinks each
+given path and skips missing ones.
+
+#### Main User Flow
+
+1. Skill step calls `sdc host setup --subdir implement` at session start.
+2. `sdc` resolves the repo slug and Python interpreter, creates the directory, and prints JSON.
+3. Skill step calls `sdc host cleanup <paths...>` at session end.
+
+### PR-SDC-004: Issue Worker
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to run the issue-worker pipeline (`scan|classify|run|validate|verify|cache|ledger`) via `sdc issue` | spec docs become GitHub issues with a JSONL ledger | P1 |
+
+#### Proposed Solution
+
+`sdc issue <command>` drives scan → classify → run → validate → verify → cache → ledger over AES spec docs named in a discovery JSON. Each subcommand dispatches to a protocol capability on the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+
+#### Main User Flow
+
+1. Author provides a discovery JSON naming spec docs and runs `sdc issue scan`.
+2. Author runs `sdc issue classify` then `sdc issue run --dry-run`.
+3. `sdc issue validate` reports post-run invariant checks.
+
+### PR-SDC-005: Memory Helper
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to read and merge structured memory per repo | agents keep persistent notes across sessions | P1 |
+
+#### Proposed Solution
+
+`sdc memory path|read|update|top` manages a per-repo memory file under
+`~/develop/<reponame>/memory/`. `update` merges a JSON spec from stdin
+(or `--file`) into the file under an exclusive lock, skipping lines that
+already exist.
+
+#### Main User Flow
+
+1. Skill step calls `sdc memory path` to learn where memory lives.
+2. Skill step calls `sdc memory read` or `sdc memory top` to load it.
+3. Skill step pipes a JSON spec into `sdc memory update` to merge new notes.
+4. Skill step calls `sdc memory top` to pull the most-recurring patterns without parsing the whole file.
+
+### PR-SDC-006: Planner Helper
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to validate a PR-plan DAG before execution | execution runs only acyclic, dependency-complete plans | P1 |
+
+#### Proposed Solution
+
+`sdc validate-plan <plan-doc-path>` parses the `## PR Plan` section of a
+plan document, validates the dependency DAG (unique IDs, valid references,
+no cycles), computes level assignments, and reports max parallelism as JSON.
+
+#### Main User Flow
+
+1. Author saves a plan document with a `## PR Plan` section.
+2. Author runs `sdc validate-plan <plan-doc-path>`.
+3. `sdc` prints a JSON report with `valid`, `pr_count`, `levels`, `max_parallelism`, and any errors.
+
+### PR-SDC-007: Worktree Manager
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Skill author | to call `sdc worktree create|rm|ls|ensure|git-cwd` | Orca's worktree catalog is replaced by a native stdlib `git worktree` capability with a JSON manifest | P1 |
+
+#### Proposed Solution
+
+`sdc worktree <verb>` runs `git worktree add/remove/list --porcelain` directly and persists a per-worktree JSON manifest under `~/develop/worktrees/<repo>/worktrees/<name>.json` carrying `name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`, and `created_at`. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
+
+#### Main User Flow
+
+1. Author runs `sdc worktree create --repo <repo> --name <name>` to create a worktree and its manifest.
+2. Author runs `sdc worktree ls` to list manifests as JSON.
+3. Author runs `sdc worktree rm --worktree-id <name>` to remove a worktree and its manifest.
+4. Author runs `sdc worktree git-cwd` to probe the current working tree.
 
 ## Reference
 

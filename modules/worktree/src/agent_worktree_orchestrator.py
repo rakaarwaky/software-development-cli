@@ -20,11 +20,11 @@ from shared.src.worktree.taxonomy_worktree_request import (
     WorktreeResult,
 )
 from shared.src.worktree.utility_worktree_helper import (
+    WORKTREE_MANIFEST_SUBDIR,
     git_toplevel,
     manifest_path,
     repo_slug_from_path,
     worktree_root,
-    WORKTREE_MANIFEST_SUBDIR,
 )
 
 _CREATE_ACTION = "create"

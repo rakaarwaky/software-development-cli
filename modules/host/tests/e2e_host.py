@@ -31,9 +31,9 @@ class TestHostE2E:
         agent = _make_orchestrator()
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
+            lambda: tmp_path / "develop",
         )
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         file_a = managed / "a.txt"
         file_b = managed / "b.txt"

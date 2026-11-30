@@ -26,7 +26,7 @@ def isolated_home(tmp_path, monkeypatch):
 @pytest.fixture()
 def develop_root(isolated_home):
     """Return the isolated develop root and create it."""
-    root = isolated_home / ".agents" / "develop"
+    root = isolated_home / "develop"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

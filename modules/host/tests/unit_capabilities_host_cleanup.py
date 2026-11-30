@@ -27,8 +27,8 @@ class TestCleanupAllExisting:
     """All paths exist → removed, exit code 0."""
 
     def test_removes_all_files(self, tmp_path, existing_files, isolated_home, monkeypatch):
-        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / ".agents" / "develop")
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / "develop")
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         managed_files = []
         for i, _ in enumerate(existing_files):
@@ -54,9 +54,9 @@ class TestCleanupDirectoryRemoval:
     ):
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
+            lambda: tmp_path / "develop",
         )
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         directory = managed / "some-run-id"
         directory.mkdir()
@@ -76,8 +76,8 @@ class TestCleanupSomeMissing:
     """Some missing → skipped, remaining removed, exit code 0."""
 
     def test_skips_missing_paths(self, tmp_path, isolated_home, monkeypatch):
-        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / ".agents" / "develop")
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / "develop")
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         existing = managed / "exists.txt"
         existing.write_text("data")
@@ -98,9 +98,9 @@ class TestCleanupAllMissing:
     def test_no_output_no_failures(self, tmp_path, isolated_home, monkeypatch):
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
+            lambda: tmp_path / "develop",
         )
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         missing1 = str(managed / "a.txt")
         missing2 = str(managed / "b.txt")
@@ -121,9 +121,9 @@ class TestCleanupPartialFailureVisibility:
     ):
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
+            lambda: tmp_path / "develop",
         )
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         outside = tmp_path / "outside.txt"
         outside.write_text("data")

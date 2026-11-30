@@ -33,7 +33,7 @@ from shared.src.common.taxonomy_sdc_vo import SkillSubdir
 def isolated_home(tmp_path, monkeypatch):
     """Isolate ``Path.home()`` to a temp directory.
 
-    ``develop_root()`` resolves to ``<tmp_path>/.agents/develop/``.
+    ``develop_root()`` resolves to ``<tmp_path>/develop/``.
     """
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     return tmp_path
@@ -41,8 +41,8 @@ def isolated_home(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def develop_root(isolated_home):
-    """Return the isolated develop root: ``<tmp>/.agents/develop``."""
-    root = isolated_home / ".agents" / "develop"
+    """Return the isolated develop root: ``<tmp>/develop``."""
+    root = isolated_home / "develop"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

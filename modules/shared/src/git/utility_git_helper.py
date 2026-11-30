@@ -13,8 +13,7 @@ import subprocess  # nosec: trusted system gh calls
 from pathlib import Path
 
 from shared.src.common.taxonomy_sdc_constant import (
-    DEVELOP_ROOT_DIRNAME,
-    DEVELOP_ROOT_SUBDIR,
+    DEVELOP_ROOT,
 )
 from shared.src.common.taxonomy_sdc_error import GitError
 
@@ -32,8 +31,8 @@ _TRAILING_COMMA = re.compile(r",(\s*[\]}])")
 
 
 def develop_root() -> Path:
-    """Return ``~/.agents/develop`` (the watchlist's parent dir)."""
-    return Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR
+    """Return ``~/develop`` (the watchlist's parent dir)."""
+    return Path.home() / DEVELOP_ROOT
 
 
 def watchlist_path() -> Path:

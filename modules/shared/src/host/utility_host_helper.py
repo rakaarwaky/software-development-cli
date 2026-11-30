@@ -12,8 +12,7 @@ import uuid
 from pathlib import Path
 
 from shared.src.common.taxonomy_sdc_constant import (
-    DEVELOP_ROOT_DIRNAME,
-    DEVELOP_ROOT_SUBDIR,
+    DEVELOP_ROOT,
     GIT_TIMEOUT_SECONDS,
     VALID_SKILL_SUBDIRS,
 )
@@ -35,10 +34,19 @@ def resolve_subdir(subdir: str) -> str:
 
 
 def develop_root() -> Path:
-    return Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR
+    return Path.home() / DEVELOP_ROOT
 
 
 def repo_slug() -> str:
+    """Return the git repository slug (from remote origin, else git toplevel dir name).
+
+    Resolution order:
+    1. ``git remote get-url origin`` — extract the repo name and slugify.
+    2. ``git rev-parse --show-toplevel`` dir name — slugify as fallback.
+
+    Raises ``HostError`` when the current directory is not inside a git
+    repository or the slug cannot be derived.
+    """
     try:
         toplevel_result = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
@@ -48,6 +56,24 @@ def repo_slug() -> str:
         raise HostError("host: git command failed")
     if toplevel_result.returncode != 0 or not toplevel_result.stdout.strip():
         raise HostError("host: not inside a git repository")
+
+    remote_result = subprocess.run(
+        ["git", "remote", "get-url", "origin"],
+        capture_output=True, check=False, text=True, timeout=GIT_TIMEOUT_SECONDS,
+    )
+    if remote_result.returncode == 0 and remote_result.stdout.strip():
+        url = remote_result.stdout.strip().rstrip("/")
+        while url.endswith(".git"):
+            url = url[:-4]
+        if ":" in url and "//" not in url:
+            url = url.rsplit(":", 1)[-1]
+        name = url.rsplit("/", 1)[-1]
+        if name:
+            slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
+            slug = re.sub(r"-{2,}", "-", slug)
+            if slug:
+                return slug
+
     name = Path(toplevel_result.stdout.strip()).name
     slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
     if not slug:
@@ -68,7 +94,8 @@ def resolve_python() -> str:
 
 
 def make_scratch_dir(subdir: str, run_id: str) -> Path:
-    path = develop_root() / subdir / run_id
+    slug = repo_slug()
+    path = develop_root() / slug / subdir / run_id
     path.mkdir(parents=True, exist_ok=True)
     try:
         path.chmod(stat.S_IRWXU)

@@ -20,7 +20,7 @@ SkillSubdir = NewType("SkillSubdir", str)
 — the per-skill artifact subdir."""
 
 ArtifactRoot = NewType("ArtifactRoot", str)
-"""Absolute path to ``~/.agents/develop/<subdir>/<run_id>/``."""
+"""Absolute path to ``~/develop/<repo_slug>/<subdir>/<run_id>/``."""
 
 RunId = NewType("RunId", str)
 """Short (8-hex) unique identifier for one /implement or /planner run."""

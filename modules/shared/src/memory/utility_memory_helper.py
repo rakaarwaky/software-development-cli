@@ -256,7 +256,7 @@ def memory_paths(*, create_dir: bool = False) -> dict[str, Path]:
                 f"could not determine repo slug: cwd {cwd} has no usable name component"
             )
         slug = cwd_slug
-    base = home / ".agents" / "develop" / slug / MEMORY_SUBDIR
+    base = home / "develop" / slug / MEMORY_SUBDIR
     if create_dir:
         try:
             base.mkdir(parents=True, exist_ok=True)

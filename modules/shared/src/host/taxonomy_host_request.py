@@ -12,7 +12,7 @@ from typing import NewType
 from shared.src.common.taxonomy_sdc_vo import SkillSubdir
 
 HostAction = NewType("HostAction", str)
-"""One of ``setup``, ``cleanup``, or ``scratch``."""
+"""One of ``setup`` or ``cleanup``."""
 
 
 @dataclass(frozen=True)

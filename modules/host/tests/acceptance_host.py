@@ -33,9 +33,9 @@ class TestFRHOST002Acceptance:
     def test_cleanup_removes_all_files(self, tmp_path, isolated_home, monkeypatch) -> None:
         monkeypatch.setattr(
             "shared.src.host.utility_host_helper.develop_root",
-            lambda: tmp_path / ".agents" / "develop",
+            lambda: tmp_path / "develop",
         )
-        managed = tmp_path / ".agents" / "develop" / "unit"
+        managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         files = []
         for i in range(3):

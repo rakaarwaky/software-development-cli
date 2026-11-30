@@ -210,7 +210,7 @@ def test_main_resolves_default_artifact_dir(tmp_path: Path, monkeypatch: Any) ->
     repo.mkdir()
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
-    art_dir = fake_home / ".agents" / "develop" / "mock-repo" / "issue-worker"
+    art_dir = fake_home / "develop" / "mock-repo" / "issue-worker"
     art_dir.mkdir(parents=True)
     (art_dir / "task-tracker-ledger.jsonl").write_text(LEDGER.read_text(encoding="utf-8"), encoding="utf-8")
 

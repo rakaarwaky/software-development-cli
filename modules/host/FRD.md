@@ -19,7 +19,7 @@ Capabilities are injected into the agent via `HostAgent.create()` constructor in
 ### FR-HOST-001: Setup artifact root
 
 **Description:**
-The feature shall create the per-repo, per-skill artifact root directory `~/develop/<reponame>/<subdir>/` (mode `0o700`) and return the Python interpreter path, the absolute scratch directory, and a short run id to the caller. The repository slug is resolved from the git origin remote, falling back to the git toplevel directory name when no remote is configured.
+The feature shall create the per-repo, per-skill artifact root directory `~/develop/<repo-slug>/<subdir>/` (mode `0o700`) and return the Python interpreter path, the absolute scratch directory, and a short run id to the caller. The repository slug is resolved from the git origin remote, falling back to the git toplevel directory name when no remote is configured.
 
 #### Business Logic
 - The repository slug must be derived from `git remote get-url origin`, with the `.git` suffix and path components stripped so `https://github.com/user/my-repo.git` yields `my-repo`.
@@ -48,8 +48,8 @@ The feature shall create the per-repo, per-skill artifact root directory `~/deve
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/develop/implement/{run_id}/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
-| Inside a git repository without an origin remote | Call setup with subdir `plan` | A directory is created at `~/develop/plan/{run_id}/`; JSON is printed |
+| Inside a git repository with an origin remote | Call setup with subdir `implement` | A directory is created at `~/develop/<repo-slug>/implement/{run_id}/` with mode `0o700`; JSON with `python`, `scratch_dir`, and `run_id` is printed to stdout |
+| Inside a git repository without an origin remote | Call setup with subdir `plan` | A directory is created at `~/develop/<repo-slug>/plan/{run_id}/`; JSON is printed |
 | Not inside a git repository | Call setup with any subdir | An error is returned to stderr and no directory is created |
 | Unknown subdir value | Call setup with subdir `foo` | An error is returned to stderr and no directory is created |
 

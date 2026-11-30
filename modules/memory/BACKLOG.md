@@ -2,7 +2,7 @@
 
 ## Progress Overview
 
-The memory helper feature is implemented: per-repo memory under `~/develop/<reponame>/memory/` with path resolution, markdown read/update.
+The memory helper feature is implemented: per-repo memory under `~/develop/<repo-slug>/memory/` with path resolution, markdown read/update.
 
 ## Backlog Status
 

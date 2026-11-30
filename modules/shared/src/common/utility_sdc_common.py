@@ -17,8 +17,7 @@ from shared.src.common.taxonomy_sdc_constant import (
     _SLUG_DASH_RE,
     _SLUG_INVALID_RE,
     CASE_INSENSITIVE_HOSTS,
-    DEVELOP_ROOT_DIRNAME,
-    DEVELOP_ROOT_SUBDIR,
+    DEVELOP_ROOT,
     GIT_TIMEOUT_SECONDS,
     SSH_BARE_REMOTE_RE,
     SSH_REMOTE_RE,
@@ -79,8 +78,8 @@ def resolve_python() -> str:
 
 
 def develop_root() -> Path:
-    """Return ``~/.agents/develop``."""
-    return Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR
+    """Return ``~/develop``."""
+    return Path.home() / DEVELOP_ROOT
 
 
 def slugify(name: str) -> str:
@@ -156,12 +155,13 @@ def repo_slug() -> str:
 
 
 def scratch_dir_for(subdir: str, run_id: str) -> Path:
-    """Return the per-run artifact root ``~/.agents/develop/<subdir>/<run_id>/``.
+    """Return the per-run artifact root ``~/develop/<repo_slug>/<subdir>/<run_id>/``.
 
     Creates the directory (mode ``0o700``) if it does not exist.
     Raises ``HostError`` when the slug cannot be resolved.
     """
-    path = develop_root() / subdir / run_id
+    slug = repo_slug()
+    path = develop_root() / slug / subdir / run_id
     path.mkdir(parents=True, exist_ok=True)
     try:
         path.chmod(stat.S_IRWXU)

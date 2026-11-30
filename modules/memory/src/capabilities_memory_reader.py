@@ -1,7 +1,7 @@
 """Memory content reader capability (AES capabilities layer).
 
 Implements IMemoryReaderProtocol: reads raw markdown content of the
-memory file under ~/.agents/develop/<repo>/memory/.
+memory file under ~/develop/<repo_slug>/memory/.
 """
 
 from __future__ import annotations

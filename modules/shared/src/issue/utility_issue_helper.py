@@ -13,8 +13,7 @@ import subprocess  # nosec: gh args are internally built
 from pathlib import Path
 
 from shared.src.common.taxonomy_sdc_constant import (
-    DEVELOP_ROOT_DIRNAME,
-    DEVELOP_ROOT_SUBDIR,
+    DEVELOP_ROOT,
 )
 from shared.src.common.taxonomy_sdc_error import GhAuthError, GhRateLimited
 
@@ -22,7 +21,7 @@ from shared.src.common.taxonomy_sdc_error import GhAuthError, GhRateLimited
 GH_TIMEOUT = 30
 
 #: The watchlist registry of bot-processed repos.
-WATCHLIST_PATH = Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR / "repo.json"
+WATCHLIST_PATH = Path.home() / DEVELOP_ROOT / "repo.json"
 
 # gh reports HTTP status codes only via stderr text (it exits 1 for every
 # API error), so the failure class is matched against the stderr.
@@ -34,7 +33,7 @@ def repo_name_from_watchlist(repo_root: Path) -> str | None:
     """Look up the repo's GitHub name in repo.json by matching its local path.
 
     Returns the lower-cased repo name, or None when the path is not in the
-    watchlist. The watchlist lives at ``$HOME/.agents/develop/repo.json``
+    watchlist. The watchlist lives at ``$HOME/develop/repo.json``
     (the owner's shared registry of bot-processed repos).
     """
     watchlist = WATCHLIST_PATH
@@ -59,9 +58,9 @@ def repo_name_from_watchlist(repo_root: Path) -> str | None:
 
 
 def artifact_dir(repo_root: str | Path) -> Path:
-    """Return ~/.agents/develop/<namarepo>/issue-worker/, creating it if needed.
+    """Return ~/develop/<repo_name>/issue-worker/, creating it if needed.
 
-    ``namarepo`` is the GitHub repository name, not the local folder name.
+    ``repo_name`` is the GitHub repository name, not the local folder name.
     For repos checked out under a differently-named directory (submodules,
     nested worktrees, renamed clones) the folder name would be wrong; the
     watchlist is the authoritative source. When the repo is not in the
@@ -69,7 +68,7 @@ def artifact_dir(repo_root: str | Path) -> Path:
     """
     root = Path(repo_root).resolve()
     repo_name = repo_name_from_watchlist(root) or root.name.lower()
-    base = Path.home() / DEVELOP_ROOT_DIRNAME / DEVELOP_ROOT_SUBDIR / repo_name / "issue-worker"
+    base = Path.home() / DEVELOP_ROOT / repo_name / "issue-worker"
     base.mkdir(parents=True, exist_ok=True)
     return base
 

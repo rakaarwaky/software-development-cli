@@ -53,7 +53,7 @@ class TestSetupWithRemote:
         assert result.run_id  # non-empty
         assert len(result.run_id) == 8
 
-        scratch = develop_root / SKILL_SUBDIR_IMPLEMENT / result.run_id
+        scratch = develop_root / "my-repo" / SKILL_SUBDIR_IMPLEMENT / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)
@@ -63,7 +63,7 @@ class TestSetupWithRemote:
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_PLAN))
 
-        scratch = develop_root / SKILL_SUBDIR_PLAN / result.run_id
+        scratch = develop_root / "my-repo" / SKILL_SUBDIR_PLAN / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)
@@ -73,7 +73,7 @@ class TestSetupWithRemote:
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_EXECUTE))
 
-        scratch = develop_root / SKILL_SUBDIR_EXECUTE / result.run_id
+        scratch = develop_root / "my-repo" / SKILL_SUBDIR_EXECUTE / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
 
@@ -106,7 +106,7 @@ class TestSetupWithoutRemote:
     ):
         result = setup_cap.setup(SkillSubdir(SKILL_SUBDIR_PLAN))
 
-        scratch = develop_root / SKILL_SUBDIR_PLAN / result.run_id
+        scratch = develop_root / "norepo" / SKILL_SUBDIR_PLAN / result.run_id
         assert scratch.is_dir()
         check_mode(scratch)
         assert result.scratch_dir == str(scratch)

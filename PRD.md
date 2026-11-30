@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-    [Skills] --> [sdc CLI] --> [Host / Memory / Planner / Pool / Git / Issue / Worktree capabilities]
+    [Skills] --> [sdc CLI] --> [Host / Memory / Planner / Git / Issue / Worktree capabilities]
 
 **software-development-cli (`sdc`)** is a project that consolidates the helper
 scripts used by the `software-development` skills (`implement`, `planner`,
@@ -15,7 +15,7 @@ each added skill.
 
 ## Goals
 
-- One `sdc` command with the `host`, `memory`, `validate-plan`, `pool`, `git`, `issue`, and `worktree` subcommands replaces every per-skill helper script.
+- One `sdc` command with the `host`, `memory`, `validate-plan`, `git`, `issue`, and `worktree` subcommands replaces every per-skill helper script.
 - Skill step files invoke `sdc ...` instead of `python3 .../scripts/*.py`, keeping them thin and consistent.
 - The codebase passes the AES 7-layer architecture scan with zero CRITICAL and zero HIGH violations.
 - The tool runs on Python 3.9+ stdlib alone, with no third-party runtime dependencies.
@@ -42,11 +42,10 @@ each added skill.
 - `sdc host setup|cleanup` for per-repo artifact directories, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc memory path|read|update|top` for per-repo memory files, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc pool grok <session-id>` for polling a Grok Build session until completion, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc git watchlist|checks|gate` for repo/GitHub awareness (watchlist read/write, PR checks verdict, author gate), implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc issue <scan|classify|run|validate|verify|cache|ledger>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc worktree <create|rm|ls|ensure|git-cwd>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc` CLI surface dispatching to host, memory, planner, pool, git, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
+- `sdc` CLI surface dispatching to host, memory, planner, git, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
 ### Out of Scope
 

@@ -19,6 +19,13 @@ from shared.src.common.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
+from unittest.mock import MagicMock  # noqa: E402
+
+from cli.src.surface_sdc_command import (  # noqa: E402
+    cmd_sdc,
+    reset_capabilities,
+    set_capabilities,
+)
 from shared.src.common.taxonomy_sdc_error import (  # noqa: E402
     HostError,
     PlanUsageError,
@@ -36,12 +43,6 @@ from shared.src.planner.taxonomy_planner_request import (  # noqa: E402
     PlanRequest,
     PlanResult,
 )
-from cli.src.surface_sdc_command import (  # noqa: E402
-    cmd_sdc,
-    reset_capabilities,
-    set_capabilities,
-)
-from unittest.mock import MagicMock  # noqa: E402
 
 
 def _wire(cap_host=None, cap_memory=None, cap_planner=None, git=None) -> None:
@@ -290,7 +291,11 @@ def test_set_and_reset_capabilities_isolated():
     from cli.src.surface_sdc_command import _HOST_AGENT
     assert _HOST_AGENT is not None
     reset_capabilities()
-    from cli.src.surface_sdc_command import _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY
+    from cli.src.surface_sdc_command import (
+        _HOST_AGENT,
+        _MEMORY_CAPABILITY,
+        _PLANNER_CAPABILITY,
+    )
     assert _HOST_AGENT is None
     assert _MEMORY_CAPABILITY is None
     assert _PLANNER_CAPABILITY is None
@@ -351,7 +356,8 @@ def test_invalid_dag_report_goes_to_stdout_full_schema():
 
 def test_bad_json_via_file_names_the_file_in_error():
     """--file with invalid JSON → 'invalid JSON in <file>', not 'on stdin'."""
-    import tempfile, os
+    import os
+    import tempfile
 
     bad_file = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
     bad_file.write("{not valid json}")

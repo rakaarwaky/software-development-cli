@@ -9,9 +9,8 @@ description: "AGENTS.md operational guide for software-development-cli (sdc)."
 
 `sdc` is the single binary that consolidates the helper scripts used by the
 `software-development` skills (`implement`, `planner`, `execute-plan`) into one
-stdlib-only Python CLI. It replaces the per-skill `scripts/host.py`,
-`scripts/memory.py`, and `scripts/validate-plan.py` calls with a uniform
-`sdc <subcommand>` surface so skill step files stay thin. Agents generating
+stdlib-only Python CLI. It provides `sdc <subcommand>` dispatch to the host,
+memory, planner, pool, git, issue, and worktree capabilities so skill step files stay thin. Agents generating
 code, docs, or suggestions must only edit files under `modules/` and must
 keep every flag and subcommand term in lockstep across `README.md`,
 `AGENTS.md`, and the FRD.md files in each feature folder.
@@ -65,6 +64,10 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/                # capabilities_git_watchlist + capabilities_git_gh
     │   ├── FRD.md
     │   └── BACKLOG.md
+    ├── issue/                  # Issue worker pipeline
+    │   ├── src/                # capabilities_issue_*
+    │   ├── FRD.md
+    │   └── BACKLOG.md
     ├── shared/                 # Shared kernel
     │   ├── src/common/         # taxonomy + utility
     │   ├── src/host/           # host contracts + taxonomy
@@ -72,7 +75,13 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/pool/           # pool contracts + taxonomy
     │   ├── src/git/            # git contracts + taxonomy
     │   ├── src/planner/        # planner contracts + taxonomy
+    │   ├── src/issue/          # issue contracts + taxonomy
+    │   ├── src/worktree/       # worktree contracts + taxonomy
     │   ├── DATA.md
+    │   └── BACKLOG.md
+    ├── worktree/               # Native git worktree manager
+    │   ├── src/                # agent + capabilities_worktree_*
+    │   ├── FRD.md
     │   └── BACKLOG.md
     └── root_sdc_entry.py       # Root entry (wires capabilities → surface)
 ```
@@ -87,6 +96,25 @@ keep every flag and subcommand term in lockstep across `README.md`,
 | Lint        | `lint-arwaky-cli scan modules`       | All        | ci.yml: Architecture scan |
 | Type Check  | `python3 -m mypy modules/`           | All        | ci.yml: Python compile check |
 | Arch Scan   | `lint-arwaky-cli scan modules`       | All        | ci.yml: Architecture scan |
+
+## SDC Subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` | Create per-repo artifact root under `~/develop/<repo-slug>/<subdir>/<run_id>/` |
+| `sdc host cleanup <paths...>` | Unlink/remove paths under `~/develop` |
+| `sdc host scratch --subdir <subdir> [--run-id <id>]` | Resolve scratch path for a given subdir/run_id |
+| `sdc memory path` | Print memory file path for this workspace |
+| `sdc memory read` | Print memory file contents |
+| `sdc memory update [--file <path>]` | Merge JSON spec into memory file under exclusive lock |
+| `sdc memory top [--n N] [--category NAME]` | Print top N common issue patterns as JSON |
+| `sdc validate-plan <plan-doc-path>` | Validate the `## PR Plan` DAG in a plan document |
+| `sdc pool grok <session-id> [--wait]` | Poll a Grok Build session in an Orca terminal |
+| `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` | Read/write `~/develop/repo.json` |
+| `sdc git checks --pr <n> [--repo owner/repo]` | `gh pr checks` verdict (green/red/pending) |
+| `sdc git gate --pr <n> [--repo owner/repo] [--draft] [--author login]` | Author/merge gate |
+| `sdc issue <scan|classify|run|validate|verify|cache|ledger>` | Issue worker pipeline |
+| `sdc worktree <create|rm|ls|ensure|git-cwd>` | Native git worktree manager |
 
 ## Reference
 

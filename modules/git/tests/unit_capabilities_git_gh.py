@@ -22,7 +22,8 @@ import pytest
 from shared.src.common.taxonomy_sdc_error import GitError, GitParseError
 from shared.src.git.taxonomy_git_request import GitChecksRequest, GitGateRequest
 
-from git.src.capabilities_git_gh import CapabilitiesGitGh
+from git.src.capabilities_git_checks import CapabilitiesGitChecks
+from git.src.capabilities_git_gate import CapabilitiesGitGate
 
 
 class _Result:
@@ -47,7 +48,12 @@ class _Runner:
 
 
 def _cap(result):
-    return CapabilitiesGitGh(runner=_Runner(result))
+    return CapabilitiesGitChecks(runner=_Runner(result))
+
+
+def _gate_cap(result):
+    from git.src.capabilities_git_gate import CapabilitiesGitGate
+    return CapabilitiesGitGate(runner=_Runner(result))
 
 
 def _checks_payload(rollup):
@@ -131,13 +137,13 @@ class TestChecksErrors:
 class TestGateOk:
     def test_matching_author_is_ok(self):
         payload = _Result(stdout=json.dumps({"author": {"login": "rakaarwaky"}}))
-        result = _cap(payload).gate(GitGateRequest(pr=42))
+        result = _gate_cap(payload).gate(GitGateRequest(pr=42))
         assert result.ok is True
         assert result.author == "rakaarwaky"
 
     def test_custom_author_override(self):
         payload = _Result(stdout=json.dumps({"author": {"login": "someone"}}))
-        result = _cap(payload).gate(GitGateRequest(pr=42, author="someone"))
+        result = _gate_cap(payload).gate(GitGateRequest(pr=42, author="someone"))
         assert result.ok is True
 
 
@@ -147,7 +153,7 @@ class TestGateOk:
 class TestGateRefused:
     def test_mismatched_author_is_refused(self):
         payload = _Result(stdout=json.dumps({"author": {"login": "stranger"}}))
-        result = _cap(payload).gate(GitGateRequest(pr=42))
+        result = _gate_cap(payload).gate(GitGateRequest(pr=42))
         assert result.ok is False
         assert "author=stranger" in result.reason
 
@@ -155,12 +161,12 @@ class TestGateRefused:
         payload = _Result(
             stdout=json.dumps({"author": {"login": "rakaarwaky"}, "isDraft": False})
         )
-        result = _cap(payload).gate(GitGateRequest(pr=42, draft=True))
+        result = _gate_cap(payload).gate(GitGateRequest(pr=42, draft=True))
         assert result.ok is False
         assert "not a draft" in result.reason
 
     def test_empty_output_is_refused(self):
-        result = _cap(_Result(stdout="")).gate(GitGateRequest(pr=42))
+        result = _gate_cap(_Result(stdout="")).gate(GitGateRequest(pr=42))
         assert result.ok is False
         assert result.reason == "no PR data"
 

@@ -92,23 +92,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
 | Type Check  | `python3 -m mypy modules/`           | All        | ci.yml: Python compile check |
 | Arch Scan   | `lint-arwaky-cli scan modules`       | All        | ci.yml: Architecture scan |
 
-## SDC Subcommands
-
-| Subcommand | Description |
-|------------|-------------|
-| `sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` | Create per-repo artifact root under `~/develop/<repo-slug>/<subdir>/<run_id>/` |
-| `sdc host cleanup <paths...>` | Unlink/remove paths under `~/develop` |
-| `sdc memory path` | Print memory file path for this workspace |
-| `sdc memory read` | Print memory file contents |
-| `sdc memory update [--file <path>]` | Merge JSON spec into memory file under exclusive lock |
-| `sdc memory top [--n N] [--category NAME]` | Print top N common issue patterns as JSON |
-| `sdc validate-plan <plan-doc-path>` | Validate the `## PR Plan` DAG in a plan document |
-| `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` | Read/write `~/develop/repo.json` |
-| `sdc git checks --pr <n> [--repo owner/repo]` | `gh pr checks` verdict (green/red/pending) |
-| `sdc git gate --pr <n> [--repo owner/repo] [--draft] [--author login]` | Author/merge gate |
-| `sdc issue <scan|classify|run|validate|verify|cache|ledger>` | Issue worker pipeline |
-| `sdc worktree <create|rm|ls|ensure|git-cwd>` | Native git worktree manager |
-
 ## Reference
 
 | Artifact     | Purpose                                    | Link |

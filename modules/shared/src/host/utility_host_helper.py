@@ -15,6 +15,7 @@ from shared.src.common.taxonomy_sdc_constant import (
     DEVELOP_ROOT_DIRNAME,
     DEVELOP_ROOT_SUBDIR,
     GIT_TIMEOUT_SECONDS,
+    VALID_SKILL_SUBDIRS,
 )
 from shared.src.common.taxonomy_sdc_error import HostError
 from shared.src.host.taxonomy_host_request import HostResult
@@ -24,7 +25,7 @@ def make_run_id() -> str:
     return str(uuid.uuid4().hex[:8])
 
 
-_VALID_SUBDIRS = ("implement", "plan", "execute")
+_VALID_SUBDIRS = VALID_SKILL_SUBDIRS
 
 
 def resolve_subdir(subdir: str) -> str:

@@ -15,7 +15,9 @@ RepoSlug = NewType("RepoSlug", str)
 """Slugified repository name used as a directory component under the artifact root."""
 
 SkillSubdir = NewType("SkillSubdir", str)
-"""One of ``implement``, ``plan``, or ``execute`` — the per-skill artifact subdir."""
+"""One of ``implement``, ``plan``, ``execute``, or any registered skill lane
+(e.g. ``debug``, ``deep-review``, ``dogfood``, ``issue``, ``pr-babysit``)
+— the per-skill artifact subdir."""
 
 ArtifactRoot = NewType("ArtifactRoot", str)
 """Absolute path to ``~/.agents/develop/<subdir>/<run_id>/``."""

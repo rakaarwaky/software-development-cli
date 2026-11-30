@@ -39,7 +39,7 @@ each added skill.
 
 ### In Scope
 
-- `sdc host setup|cleanup|scratch` for per-repo artifact directories, implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc host setup|cleanup` for per-repo artifact directories, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc memory path|read|update|top` for per-repo memory files, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc pool grok <session-id>` for polling a Grok Build session until completion, implemented on the AES 7-layer architecture and shipped through the XDG installer.

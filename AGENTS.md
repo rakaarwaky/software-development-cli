@@ -103,7 +103,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
 |------------|-------------|
 | `sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` | Create per-repo artifact root under `~/develop/<repo-slug>/<subdir>/<run_id>/` |
 | `sdc host cleanup <paths...>` | Unlink/remove paths under `~/develop` |
-| `sdc host scratch --subdir <subdir> [--run-id <id>]` | Resolve scratch path for a given subdir/run_id |
 | `sdc memory path` | Print memory file path for this workspace |
 | `sdc memory read` | Print memory file contents |
 | `sdc memory update [--file <path>]` | Merge JSON spec into memory file under exclusive lock |

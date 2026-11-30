@@ -33,11 +33,10 @@ thin and consistent.
 | 12 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
 | 13 | Worktree manager | `sdc worktree <create|rm|ls|ensure|git-cwd> [flags]` |
 
-### `sdc host <setup|cleanup|scratch>`
+### `sdc host <setup|cleanup>`
 
 - `setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>`: Resolves the git repo slug and creates `~/develop/<repo-slug>/<subdir>/<run_id>/`, then prints JSON `{python, scratch_dir, run_id}`.
 - `cleanup <paths...>`: Unlinks/removes each path under `~/develop`; missing paths are skipped.
-- `scratch --subdir <subdir> [--run-id <id>]`: Resolves the scratch path for a given subdir/run_id; prints JSON `{path, run_id}`.
 
 ### `sdc memory <path|read|update|top>`
 

@@ -10,7 +10,7 @@ description: "AGENTS.md operational guide for software-development-cli (sdc)."
 `sdc` is the single binary that consolidates the helper scripts used by the
 `software-development` skills (`implement`, `planner`, `execute-plan`) into one
 stdlib-only Python CLI. It provides `sdc <subcommand>` dispatch to the host,
-memory, planner, pool, git, issue, and worktree capabilities so skill step files stay thin. Agents generating
+memory, planner, git, issue, and worktree capabilities so skill step files stay thin. Agents generating
 code, docs, or suggestions must only edit files under `modules/` and must
 keep every flag and subcommand term in lockstep across `README.md`,
 `AGENTS.md`, and the FRD.md files in each feature folder.
@@ -56,10 +56,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/                # capabilities_host_helper
     │   ├── FRD.md
     │   └── BACKLOG.md
-    ├── pool/                   # Agent-session pooler (Grok Build)
-    │   ├── src/                # agent + capabilities_pool_grok
-    │   ├── FRD.md
-    │   └── BACKLOG.md
     ├── git/                    # Repo/GitHub awareness (sibling of worktree)
     │   ├── src/                # capabilities_git_watchlist + capabilities_git_gh
     │   ├── FRD.md
@@ -72,7 +68,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/common/         # taxonomy + utility
     │   ├── src/host/           # host contracts + taxonomy
     │   ├── src/memory/         # memory contracts + taxonomy
-    │   ├── src/pool/           # pool contracts + taxonomy
     │   ├── src/git/            # git contracts + taxonomy
     │   ├── src/planner/        # planner contracts + taxonomy
     │   ├── src/issue/          # issue contracts + taxonomy
@@ -109,7 +104,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
 | `sdc memory update [--file <path>]` | Merge JSON spec into memory file under exclusive lock |
 | `sdc memory top [--n N] [--category NAME]` | Print top N common issue patterns as JSON |
 | `sdc validate-plan <plan-doc-path>` | Validate the `## PR Plan` DAG in a plan document |
-| `sdc pool grok <session-id> [--wait]` | Poll a Grok Build session in an Orca terminal |
 | `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` | Read/write `~/develop/repo.json` |
 | `sdc git checks --pr <n> [--repo owner/repo]` | `gh pr checks` verdict (green/red/pending) |
 | `sdc git gate --pr <n> [--repo owner/repo] [--draft] [--author login]` | Author/merge gate |

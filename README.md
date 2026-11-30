@@ -5,7 +5,7 @@
 `sdc` is a single stdlib-only Python CLI that consolidates the helper scripts
 used by the `software-development` skills (`implement`, `planner`, `execute-plan`)
 into one binary. It provides `sdc <subcommand>` dispatch to the host, memory,
-planner, pool, git, issue, and worktree capabilities, so skill step files stay
+planner, git, issue, and worktree capabilities, so skill step files stay
 thin and consistent.
 
 ## Prerequisites
@@ -26,8 +26,7 @@ thin and consistent.
 | 5 | Memory update | `echo '{"patterns":[...]}' \| sdc memory update [--file <path>]` |
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
-| 8 | Pool grok | `sdc pool grok <session-id> [--wait]` |
-| 9 | Git watchlist | `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` |
+| 8 | Git watchlist | `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` |
 | 10 | Git checks | `sdc git checks --pr <n> [--repo owner/repo]` |
 | 11 | Git gate | `sdc git gate --pr <n> [--draft] [--author login]` |
 | 12 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
@@ -49,21 +48,6 @@ thin and consistent.
 ### `sdc validate-plan <plan-doc-path>`
 
 Validates the `## PR Plan` section of a plan document: parses PR entries, validates the dependency DAG (unique IDs, valid references, no cycles), computes level assignments, and reports max parallelism as JSON.
-
-### `sdc pool grok <session-id> [--wait]`
-
-Polls a Grok Build session running in an Orca terminal and detects completion. Reads the rendered terminal screen with `orca terminal read --screen --json` (a full-screen TUI renders to the screen, not the PTY stream) and paces with `orca terminal wait --for tui-idle`.
-
-- `<session-id>`: the Orca terminal handle of the running Grok session.
-- `--wait`: block until completion, failure, or deadline (default: single non-blocking probe).
-- `--deadline-hours` (default 2): wait-mode polling deadline.
-- `--wait-ms` (default 15000): per-cycle `tui-idle` wait timeout.
-- `--idle-confirm` (default 2): consecutive idle+final-report cycles before declaring done.
-- `--sentinel` (default `EXECUTE_PLAN_COMPLETE`): completion sentinel to look for on screen.
-- `--tail` (default 50): number of trailing screen lines to include in the result.
-- `--orca`: override the Orca CLI executable.
-
-Prints JSON `{session, status, sentinel, final_report, terminal_status, timed_out, cycles, cli_errors, tail}` to stdout. `status` is `done`/`running`/`failed`/`unknown`. Exit codes: `0` = done or running, `1` = failed/unknown/unwired, `3` = wait deadline exceeded. The orca CLI resolves via `--orca` → `ORCA_CLI_COMMAND` → `ORCA` → `orca-ide`/`orca` on `PATH`.
 
 ### `sdc git <watchlist|checks|gate>`
 

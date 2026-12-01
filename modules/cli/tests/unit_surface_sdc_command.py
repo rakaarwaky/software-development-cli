@@ -526,14 +526,13 @@ def test_worktree_create_prints_manifest_exits_zero():
 
     res = WorktreeResult(payload={"name": "feat", "status": "active"}, exit_code=0)
     code, data, err, cap = _run_worktree(
-        ["worktree", "create", "--repo", "r", "--name", "feat"], res
+        ["worktree", "create", "--name", "feat"], res
     )
     assert code == 0
     assert data["name"] == "feat"
     assert err == ""
     req = cap.execute.call_args[0][0]
     assert req.action == "create"
-    assert req.repo == "r"
     assert req.name == "feat"
 
 

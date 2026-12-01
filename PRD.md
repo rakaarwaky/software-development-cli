@@ -197,7 +197,7 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 
 #### Main User Flow
 
-1. Author runs `sdc worktree create --repo <repo> --name <name>` to create a worktree and its manifest.
+1. Author runs `sdc worktree create --name <name>` to create a worktree and its manifest.
 2. Author runs `sdc worktree ls` to list manifests as JSON.
 3. Author runs `sdc worktree rm --worktree-id <name>` to remove a worktree and its manifest.
 4. Author runs `sdc worktree git-cwd` to probe the current working tree.

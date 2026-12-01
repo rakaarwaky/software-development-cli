@@ -86,7 +86,7 @@ class WorktreeAgent(IWorktreeAggregate):
         repo = self._resolve_repo(request)
         path = self._worktree_path(repo, request.name)
         branch = request.branch or request.name
-        parent = "" if request.no_parent else (request.parent or repo)
+        parent = repo
         self._git.git(
             WorktreeRequest(
                 action="add",
@@ -110,7 +110,7 @@ class WorktreeAgent(IWorktreeAggregate):
         return WorktreeResult(payload=data.payload, exit_code=0)
 
     def _rm(self, request: WorktreeRequest) -> WorktreeResult:
-        repo = request.repo
+        repo = self._resolve_repo(request)
         name = request.worktree_id or request.name
         data = self._manifest.manifest(
             WorktreeRequest(action="read", repo=repo, name=name)

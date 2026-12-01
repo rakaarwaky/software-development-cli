@@ -186,17 +186,11 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_create = wt_sub.add_parser(
         "create", help="Create a git worktree and persist its manifest."
     )
-    wt_create.add_argument("--repo", default="", help="Repo slug (default: current git repo).")
     wt_create.add_argument("--name", required=True, help="Worktree name (manifest id).")
-    wt_create.add_argument("--base-branch", default="", help="Base branch to branch from.")
-    wt_create.add_argument("--branch", default="", help="Branch to check out (default: name).")
-    wt_create.add_argument("--parent", default="", help="Parent worktree id.")
-    wt_create.add_argument("--no-parent", action="store_true", help="Do not record a parent.")
-    wt_create.add_argument("--force", action="store_true", help="Force git worktree add.")
 
     wt_rm = wt_sub.add_parser("rm", help="Remove a git worktree and its manifest.")
     wt_rm.add_argument("--worktree-id", required=True, help="Manifest name/id to remove.")
-    wt_rm.add_argument("--repo", default="", help="Repo slug (default: derived).")
+    wt_rm.add_argument("--repo", default="", help="Repo slug (default: slug of the current git toplevel).")
     wt_rm.add_argument("--force", action="store_true", help="Force git worktree remove.")
 
     wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
@@ -206,7 +200,7 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_ensure = wt_sub.add_parser(
         "ensure", help="Create the worktree if its manifest is missing; else return it."
     )
-    wt_ensure.add_argument("--repo", default="", help="Repo slug (default: current git repo).")
+    wt_ensure.add_argument("--repo", default="", help="Repo slug (default: slug of the current git toplevel).")
     wt_ensure.add_argument("--name", required=True, help="Worktree name (manifest id).")
     wt_ensure.add_argument("--base-branch", default="", help="Base branch to branch from.")
 
@@ -450,16 +444,7 @@ def _dispatch_issue(args: argparse.Namespace) -> int:
 
 def _dispatch_worktree(args: argparse.Namespace) -> int:
     if args.worktree_cmd == "create":
-        request = WorktreeRequest(
-            action="create",
-            repo=args.repo,
-            name=args.name,
-            base_branch=args.base_branch,
-            branch=args.branch,
-            parent=args.parent,
-            no_parent=args.no_parent,
-            force=args.force,
-        )
+        request = WorktreeRequest(action="create", name=args.name)
     elif args.worktree_cmd == "rm":
         request = WorktreeRequest(
             action="rm",

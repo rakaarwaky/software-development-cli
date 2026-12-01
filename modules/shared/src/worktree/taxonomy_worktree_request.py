@@ -38,7 +38,6 @@ class WorktreeRequest:
     base_branch: str = ""
     branch: str = ""
     parent: str = ""
-    no_parent: bool = False
     force: bool = False
     worktree_id: str = ""
     status: str = ""

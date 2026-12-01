@@ -45,7 +45,7 @@ verb.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`git-cwd`/`add`/`remove`/`list`), `path`, `branch`, `base_branch`, `force`; source: CLI flags |
+| **Input** | `action` (`git-cwd`/`add`/`remove`/`list`), `path`, `branch`, `base_branch`, `force`; source: CLI flags (`create` exposes only `--name`; `repo`, `branch`, `parent`, `base_branch`, `force` are derived by the orchestrator) |
 | **Output** | JSON object (`{toplevel, repo, branch}` for git-cwd; `{worktrees, count}` for list) written to stdout |
 | **Protocol** | `IWorktreeGitProtocol` |
 | **Method** | `git(request)` |

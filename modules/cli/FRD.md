@@ -51,7 +51,7 @@ contract aggregates, and renders JSON output to stdout.
 
 #### Business Logic
 - Validate `subdir` is one of `implement`, `plan`, `execute`; reject unknown values with `HostError`.
-- Create `~/develop/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call.
+- Create `~/develop/<repo-slug>/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call and `<repo-slug>` is resolved from the git origin remote (fallback: toplevel dir name).
 - Unlink each cleanup path independently, skipping missing paths silently.
 
 #### Edge Cases
@@ -72,8 +72,8 @@ contract aggregates, and renders JSON output to stdout.
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Inside git repo with origin remote | `sdc host setup --subdir implement` | Directory created at `~/develop/<repo>/implement/`, JSON printed |
-| Inside git repo without origin remote | `sdc host setup --subdir plan` | Slug derived from toplevel dir name, directory created |
+| Inside git repo with origin remote | `sdc host setup --subdir implement` | Directory created at `~/develop/<repo-slug>/implement/{run_id}/`, JSON printed |
+| Inside git repo without origin remote | `sdc host setup --subdir plan` | Slug derived from toplevel dir name, directory created at `~/develop/<repo-slug>/plan/{run_id}/` |
 | Not inside a git repository | `sdc host setup --subdir implement` | Error to stderr, no directory created |
 | Unknown subdir value | `sdc host setup --subdir foo` | Error to stderr, no directory created |
 

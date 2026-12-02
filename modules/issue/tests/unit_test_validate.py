@@ -14,8 +14,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from shared.src.issue import utility_issue_ledger as ledger
-from shared.src.issue.utility_issue_ledger import LedgerEntry
+from issue.src import utility_issue_ledger as ledger
+from issue.src.utility_issue_ledger import LedgerEntry
 
 from modules.issue.src import capabilities_issue_validate as validate
 
@@ -24,6 +24,8 @@ LEDGER = Path(__file__).resolve().parent / "fixtures" / "sample_ledger.jsonl"
 
 def _entries() -> list[LedgerEntry]:
     return ledger.read_ledger(LEDGER)
+
+
 def test_read_ledger_parses_all_rows() -> None:
     entries = _entries()
     assert len(entries) == 6
@@ -49,8 +51,7 @@ def test_check_1_malformed_line_is_a_violation(tmp_path: Path) -> None:
         '"fr": [], "state": "Ready", "priority": "P0", "class": "incomplete", '
         '"proof": {"verdict": "open", "evidence": ""}, '
         '"closing_condition": "x/src/a.py implements b, exercised by x/tests/t.py; python3 -m pytest x/tests -q passes", '
-        '"issue": 1, "action": "created"}\n'
-        + "{not json}\n",
+        '"issue": 1, "action": "created"}\n' + "{not json}\n",
         encoding="utf-8",
     )
     lines = ledger.read_ledger_lines(bad)
@@ -129,6 +130,8 @@ def test_check_3_skipped_exists_requires_issue() -> None:
         "skipped-exists row requires a populated issue number" in v.message
         for v in violations2
     )
+
+
 def test_check_5_deferred_without_report() -> None:
     result = validate.run_checks(LEDGER, None, gh_enabled=False)
     assert result["checks"]["invariant_count"] == "deferred-to-report"
@@ -212,7 +215,9 @@ def test_main_resolves_default_artifact_dir(tmp_path: Path, monkeypatch: Any) ->
     monkeypatch.setattr(Path, "home", lambda: fake_home)
     art_dir = fake_home / "develop" / "mock-repo" / "issue-worker"
     art_dir.mkdir(parents=True)
-    (art_dir / "task-tracker-ledger.jsonl").write_text(LEDGER.read_text(encoding="utf-8"), encoding="utf-8")
+    (art_dir / "task-tracker-ledger.jsonl").write_text(
+        LEDGER.read_text(encoding="utf-8"), encoding="utf-8"
+    )
 
     code = validate.main(["--repo-root", str(repo)])
     assert code == 0
@@ -221,5 +226,3 @@ def test_main_resolves_default_artifact_dir(tmp_path: Path, monkeypatch: Any) ->
     monkeypatch.chdir(repo)
     code_cwd = validate.main([])
     assert code_cwd == 0
-
-

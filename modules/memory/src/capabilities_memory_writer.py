@@ -9,10 +9,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from shared.src.common.taxonomy_sdc_error import MemoryHelperError, SpecError
-from shared.src.memory.contract_memory_protocol import IMemoryWriterProtocol
-from shared.src.memory.taxonomy_memory_request import MemoryResult, UpdateSpec
-from shared.src.memory.utility_memory_helper import (
+from memory.src.contract_memory_protocol import IMemoryWriterProtocol
+from memory.src.taxonomy_memory_request import MemoryResult, UpdateSpec
+from memory.src.utility_memory_helper import (
     acquire_lock,
     atomic_write,
     memory_paths,
@@ -21,6 +20,7 @@ from shared.src.memory.utility_memory_helper import (
     release_lock,
     render_memory_file,
 )
+from shared.src.taxonomy_sdc_error import MemoryHelperError, SpecError
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -79,9 +79,7 @@ class CapabilitiesWriter(IMemoryWriterProtocol):
                 total_categories=len(
                     [c for c, e in state["common_issues"].items() if e]
                 ),
-                total_patterns=sum(
-                    len(e) for e in state["common_issues"].values()
-                ),
+                total_patterns=sum(len(e) for e in state["common_issues"].values()),
                 total_recent_runs=len(state["recent_runs"]),
             )
         finally:

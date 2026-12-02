@@ -6,16 +6,15 @@ Proves: full request lifecycle.
 from __future__ import annotations
 
 import pytest
-
 from issue.src.agent_issue_orchestrator import IssueAgent
-from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
+from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
 from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
+from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
 from issue.src.capabilities_issue_run import CapabilitiesIssueRun
+from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
 from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
-from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
-from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
-from shared.src.issue.taxonomy_issue_request import IssueRequest
+from issue.src.taxonomy_issue_request import IssueRequest
 
 
 def _make_orchestrator() -> IssueAgent:
@@ -41,49 +40,46 @@ class TestIssueE2E:
         disc = tmp_path / "discovery.json"
         disc.write_text('{"root": [], "features": []}', encoding="utf-8")
         result = agent.dispatch(
-            IssueRequest(action="scan", repo_root=str(repo_root), discovery_json=str(disc))
+            IssueRequest(
+                action="scan", repo_root=str(repo_root), discovery_json=str(disc)
+            )
         )
         assert result is not None
-
 
     def test_classify_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="classify"))
         assert result is not None
 
-
     def test_run_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="run"))
         assert result is not None
-
 
     def test_validate_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="validate"))
         assert result is not None
 
-
     def test_verify_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="verify"))
         assert result is not None
-
 
     def test_cache_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="cache"))
         assert result is not None
 
-
     def test_ledger_returns_output(self) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(IssueRequest(action="ledger"))
         assert result is not None
 
-
     def test_unknown_action_raises_usage_error(self) -> None:
         agent = _make_orchestrator()
         with pytest.raises(Exception) as exc_info:
             agent.dispatch(IssueRequest(action="bogus"))
-        assert "unknown request type" in str(exc_info.value) or "bogus" in str(exc_info.value)
+        assert "unknown request type" in str(exc_info.value) or "bogus" in str(
+            exc_info.value
+        )

@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import re
 
-from shared.src.common.taxonomy_sdc_vo import PrEntry
-from shared.src.planner.contract_planner_protocol import IPlanParseProtocol
-from shared.src.planner.taxonomy_planner_request import ParseResult, PrEntryList
+from planner.src.contract_planner_protocol import IPlanParseProtocol
+from planner.src.taxonomy_planner_request import ParseResult, PrEntryList
+from shared.src.taxonomy_sdc_vo import PrEntry
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
+
 
 class CapabilitiesParsePrPlan(IPlanParseProtocol):
     """Capability: parse the ``## PR Plan`` section of a plan document."""
@@ -32,7 +33,9 @@ class CapabilitiesParsePrPlan(IPlanParseProtocol):
         """
         text = plan_text.text
         stripped = _strip_fenced_code_blocks(text)
-        heading = re.search(r"^## PR Plan[ \t]*$", stripped, re.MULTILINE | re.IGNORECASE)
+        heading = re.search(
+            r"^## PR Plan[ \t]*$", stripped, re.MULTILINE | re.IGNORECASE
+        )
         if heading is None:
             return ParseResult(
                 ok=False,
@@ -68,9 +71,7 @@ class CapabilitiesParsePrPlan(IPlanParseProtocol):
                 continue
 
             body_start = m.end()
-            body_end = (
-                matches[i + 1].start() if i + 1 < len(matches) else len(section)
-            )
+            body_end = matches[i + 1].start() if i + 1 < len(matches) else len(section)
             body = section[body_start:body_end]
 
             files_raw = _extract_field(body, "Files/components affected")
@@ -109,7 +110,9 @@ class CapabilitiesParsePrPlan(IPlanParseProtocol):
 def _strip_fenced_code_blocks(content: str) -> str:
     """Remove fenced code blocks so headings inside examples are ignored."""
     flags = re.MULTILINE | re.DOTALL
-    content = re.sub(r"^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$", "", content, flags=flags)
+    content = re.sub(
+        r"^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$", "", content, flags=flags
+    )
     return re.sub(r"^[ \t]*~~~[^\n]*\n.*?^[ \t]*~~~[ \t]*$", "", content, flags=flags)
 
 

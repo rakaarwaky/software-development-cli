@@ -13,14 +13,14 @@ without reaching into concrete capabilities.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_constant import WORKTREE_STATUS_ACTIVE
-from shared.src.common.taxonomy_sdc_error import WorktreeError, WorktreeUsageError
-from shared.src.worktree.contract_worktree_protocol import IWorktreeManifestProtocol
-from shared.src.worktree.taxonomy_worktree_request import (
+from shared.src.taxonomy_sdc_constant import WORKTREE_STATUS_ACTIVE
+from shared.src.taxonomy_sdc_error import WorktreeError, WorktreeUsageError
+from worktree.src.contract_worktree_protocol import IWorktreeManifestProtocol
+from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
-from shared.src.worktree.utility_worktree_helper import (
+from worktree.src.utility_worktree_helper import (
     build_manifest,
     list_manifests,
     manifest_path,

@@ -12,8 +12,8 @@ Verifies that issue capabilities implement their protocol interfaces:
 
 from __future__ import annotations
 
-from shared.src.issue.contract_issue_aggregate import IIssueAggregate
-from shared.src.issue.contract_issue_protocol import (
+from issue.src.contract_issue_aggregate import IIssueAggregate
+from issue.src.contract_issue_protocol import (
     IIssueCacheProtocol,
     IIssueClassifyProtocol,
     IIssueLedgerProtocol,

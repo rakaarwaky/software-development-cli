@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shared.src.git.contract_git_aggregate import IGitAggregate
+from git.src.contract_git_aggregate import IGitAggregate
 
 from modules.git.src.agent_git_orchestrator import AgentGit
 from modules.git.src.capabilities_git_checks import CapabilitiesGitChecks

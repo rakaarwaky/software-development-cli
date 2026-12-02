@@ -6,7 +6,6 @@ Proves: business requirement met.
 from __future__ import annotations
 
 import pytest
-
 from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
 from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
 from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
@@ -14,8 +13,8 @@ from issue.src.capabilities_issue_run import CapabilitiesIssueRun
 from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
 from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
-from shared.src.common.taxonomy_sdc_error import IssueUsageError
-from shared.src.issue.taxonomy_issue_request import IssueRequest
+from issue.src.taxonomy_issue_request import IssueRequest
+from shared.src.taxonomy_sdc_error import IssueUsageError
 
 
 class TestFRISSUE001Acceptance:

@@ -8,13 +8,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from planner.src.agent_planner_orchestrator import AgentPlanner
 from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
 from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
 from planner.src.capabilities_validate_dag import CapabilitiesValidateDag
-from shared.src.common.taxonomy_sdc_error import PlanParseError
-from shared.src.planner.taxonomy_planner_request import PlanRequest
+from planner.src.taxonomy_planner_request import PlanRequest
+from shared.src.taxonomy_sdc_error import PlanParseError
 
 
 def _plan_doc(tmp_path: Path) -> Path:

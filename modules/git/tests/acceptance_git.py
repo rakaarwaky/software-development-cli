@@ -6,16 +6,15 @@ Proves: business requirement met.
 from __future__ import annotations
 
 import pytest
-
 from git.src.capabilities_git_checks import CapabilitiesGitChecks
 from git.src.capabilities_git_gate import CapabilitiesGitGate
 from git.src.capabilities_git_watchlist import CapabilitiesGitWatchlist
-from shared.src.common.taxonomy_sdc_error import GitUsageError
-from shared.src.git.taxonomy_git_request import (
+from git.src.taxonomy_git_request import (
     GitChecksRequest,
     GitGateRequest,
     GitWatchlistRequest,
 )
+from shared.src.taxonomy_sdc_error import GitUsageError
 
 
 class TestFRGIT001Acceptance:
@@ -48,19 +47,25 @@ class TestFRGIT002Acceptance:
     def test_checks_all_passing_is_green(self) -> None:
         cap = CapabilitiesGitChecks()
         result = cap.checks(
-            GitChecksRequest(pr=42, rollup=[
-                {"status": "COMPLETED", "conclusion": "SUCCESS"},
-                {"status": "COMPLETED", "conclusion": "NEUTRAL"},
-            ])
+            GitChecksRequest(
+                pr=42,
+                rollup=[
+                    {"status": "COMPLETED", "conclusion": "SUCCESS"},
+                    {"status": "COMPLETED", "conclusion": "NEUTRAL"},
+                ],
+            )
         )
         assert result.state == "green"
 
     def test_checks_failing_is_red(self) -> None:
         cap = CapabilitiesGitChecks()
         result = cap.checks(
-            GitChecksRequest(pr=42, rollup=[
-                {"status": "COMPLETED", "conclusion": "FAILURE"},
-            ])
+            GitChecksRequest(
+                pr=42,
+                rollup=[
+                    {"status": "COMPLETED", "conclusion": "FAILURE"},
+                ],
+            )
         )
         assert result.state == "red"
 
@@ -84,6 +89,4 @@ class TestGitUsageError:
 
     def test_unknown_action_raises_usage_error(self) -> None:
         with pytest.raises(GitUsageError):
-            CapabilitiesGitWatchlist().watchlist(
-                GitWatchlistRequest(action="bogus")
-            )
+            CapabilitiesGitWatchlist().watchlist(GitWatchlistRequest(action="bogus"))

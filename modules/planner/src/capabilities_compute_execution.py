@@ -9,9 +9,9 @@ from __future__ import annotations
 import re
 from collections import defaultdict, deque
 
-from shared.src.common.taxonomy_sdc_vo import PrEntry
-from shared.src.planner.contract_planner_protocol import IPlanComputeProtocol
-from shared.src.planner.taxonomy_planner_request import ComputeResult, PrEntryList
+from planner.src.contract_planner_protocol import IPlanComputeProtocol
+from planner.src.taxonomy_planner_request import ComputeResult, PrEntryList
+from shared.src.taxonomy_sdc_vo import PrEntry
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
 
@@ -90,9 +90,7 @@ def _compute_levels_map(entries: list[PrEntry]) -> dict[str, int]:
     return levels
 
 
-def _linearize(
-    entries: list[PrEntry], levels: dict[str, int]
-) -> list[str]:
+def _linearize(entries: list[PrEntry], levels: dict[str, int]) -> list[str]:
     """Flatten the DAG into final branch merge order (stable within levels)."""
     by_level: dict[int, list[str]] = defaultdict(list)
     for e in entries:

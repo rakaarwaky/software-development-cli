@@ -6,20 +6,20 @@ and returns a MemoryResult. No I/O, no computation — pure dispatch.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import SpecError
-from shared.src.common.taxonomy_sdc_vo import PatternCategory, PatternCount
-from shared.src.memory.contract_memory_aggregate import IMemoryAggregate
-from shared.src.memory.contract_memory_protocol import (
+from memory.src.contract_memory_aggregate import IMemoryAggregate
+from memory.src.contract_memory_protocol import (
     IMemoryPathProtocol,
     IMemoryReaderProtocol,
     IMemoryTopProtocol,
     IMemoryWriterProtocol,
 )
-from shared.src.memory.taxonomy_memory_request import (
+from memory.src.taxonomy_memory_request import (
     MemoryRequest,
     MemoryResult,
     UpdateSpec,
 )
+from shared.src.taxonomy_sdc_error import SpecError
+from shared.src.taxonomy_sdc_vo import PatternCategory, PatternCount
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

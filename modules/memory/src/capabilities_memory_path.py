@@ -6,9 +6,9 @@ active repository under ~/develop/<repo_slug>/memory/.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_vo import RepoPaths, WorkspaceId
-from shared.src.memory.contract_memory_protocol import IMemoryPathProtocol
-from shared.src.memory.utility_memory_helper import get_workspace_id, memory_paths
+from memory.src.contract_memory_protocol import IMemoryPathProtocol
+from memory.src.utility_memory_helper import get_workspace_id, memory_paths
+from shared.src.taxonomy_sdc_vo import RepoPaths, WorkspaceId
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

@@ -9,21 +9,19 @@ Covers:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
-
 from memory.src.agent_memory_orchestrator import AgentMemory
-from shared.src.common.taxonomy_sdc_error import SpecError
-from shared.src.common.taxonomy_sdc_vo import (
+from memory.src.taxonomy_memory_request import (
+    MemoryRequest,
+    MemoryResult,
+)
+from shared.src.taxonomy_sdc_error import SpecError
+from shared.src.taxonomy_sdc_vo import (
     PatternCategory,
     PatternCount,
     RepoPaths,
     WorkspaceId,
-)
-from shared.src.memory.taxonomy_memory_request import (
-    MemoryRequest,
-    MemoryResult,
 )
 
 
@@ -121,9 +119,7 @@ class TestAgentMemoryDispatch:
         res = agent.execute(req)
         assert res.content == "memory markdown content"
 
-    def test_dispatch_top_action(
-        self, agent: AgentMemory, top_cap: FakeTopCap
-    ) -> None:
+    def test_dispatch_top_action(self, agent: AgentMemory, top_cap: FakeTopCap) -> None:
         req = MemoryRequest(action="top", n=5, category="Testing")
         res = agent.execute(req)
         assert res.top_total == 1

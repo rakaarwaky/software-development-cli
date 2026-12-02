@@ -16,27 +16,24 @@ import json
 from pathlib import Path
 
 import pytest
-
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-from shared.src.common.taxonomy_sdc_constant import (  # noqa: E402
+from shared.src.taxonomy_sdc_constant import (
     WORKTREE_STATUS_ACTIVE,
     WORKTREE_STATUS_IDLE,
 )
-from shared.src.common.taxonomy_sdc_error import (  # noqa: E402
+from shared.src.taxonomy_sdc_error import (
     WorktreeSpecError,
     WorktreeUsageError,
 )
-from shared.src.worktree.taxonomy_worktree_request import (  # noqa: E402
-    WorktreeRequest,
-)
-
-from worktree.src.capabilities_worktree_manifest import (  # noqa: E402
+from worktree.src.capabilities_worktree_manifest import (
     CapabilitiesWorktreeManifest,
 )
-
+from worktree.src.taxonomy_worktree_request import (
+    WorktreeRequest,
+)
 
 # ─── Fixtures ────────────────────────────────────────────────────────
 
@@ -53,13 +50,13 @@ def isolated_home(tmp_path, monkeypatch):
 
 
 def _write_req(**kw) -> WorktreeRequest:
-    base = dict(
-        action="write",
-        repo="my-repo",
-        name="feature-a",
-        path="/tmp/wt/feature-a",
-        branch="feature-a",
-    )
+    base = {
+        "action": "write",
+        "repo": "my-repo",
+        "name": "feature-a",
+        "path": "/tmp/wt/feature-a",
+        "branch": "feature-a",
+    }
     base.update(kw)
     return WorktreeRequest(**base)
 
@@ -72,7 +69,12 @@ class TestWriteRead:
         result = manifest_cap.manifest(_write_req())
         assert result.exit_code == 0
         expected = (
-            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "feature-a.json"
+            isolated_home
+            / "develop"
+            / "worktrees"
+            / "my-repo"
+            / "worktrees"
+            / "feature-a.json"
         )
         assert expected.is_file()
         data = json.loads(expected.read_text(encoding="utf-8"))
@@ -99,7 +101,12 @@ class TestWriteRead:
 
     def test_malformed_manifest_raises_spec(self, manifest_cap, isolated_home):
         path = (
-            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "bad.json"
+            isolated_home
+            / "develop"
+            / "worktrees"
+            / "my-repo"
+            / "worktrees"
+            / "bad.json"
         )
         path.parent.mkdir(parents=True)
         path.write_text("{not json", encoding="utf-8")
@@ -110,7 +117,12 @@ class TestWriteRead:
 
     def test_missing_required_field_raises_spec(self, manifest_cap, isolated_home):
         path = (
-            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "incomplete.json"
+            isolated_home
+            / "develop"
+            / "worktrees"
+            / "my-repo"
+            / "worktrees"
+            / "incomplete.json"
         )
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps({"name": "x"}), encoding="utf-8")
@@ -170,7 +182,12 @@ class TestRemove:
         )
         assert removed.payload["name"] == "feature-a"
         expected = (
-            isolated_home / "develop" / "worktrees" / "my-repo" / "worktrees" / "feature-a.json"
+            isolated_home
+            / "develop"
+            / "worktrees"
+            / "my-repo"
+            / "worktrees"
+            / "feature-a.json"
         )
         assert not expected.exists()
 

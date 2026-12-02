@@ -9,20 +9,15 @@ inputs, so a divergence in one copy is caught at test time.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 # ─── Bootstrap sys.path via the shared helper ──────────────────────────
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-import pytest  # noqa: E402
-
-from shared.src.common import utility_sdc_common as common  # noqa: E402
-from shared.src.host import utility_host_helper as host  # noqa: E402
-from shared.src.memory import utility_memory_helper as mem  # noqa: E402
-
+import pytest
+from host.src import utility_host_helper as host
+from memory.src import utility_memory_helper as mem
+from shared.src import utility_sdc_common as common
 
 # ─── Shared edge-case inputs ───────────────────────────────────────────
 

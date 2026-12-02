@@ -7,9 +7,14 @@ provides a pre-seeded ``repo.json``.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+_MODULES_ROOT = Path(__file__).resolve().parents[2]
+if str(_MODULES_ROOT) not in sys.path:
+    sys.path.append(str(_MODULES_ROOT))
+
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 

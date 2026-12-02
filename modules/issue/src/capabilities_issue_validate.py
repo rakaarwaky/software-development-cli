@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from shared.src.issue.contract_issue_protocol import IIssueValidateProtocol
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.issue.utility_issue_helper import GhAuthError, artifact_dir
-from shared.src.issue.utility_issue_validate import log, run_checks
+from issue.src.contract_issue_protocol import IIssueValidateProtocol
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.utility_issue_helper import GhAuthError, artifact_dir
+from issue.src.utility_issue_validate import log, run_checks
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -25,14 +25,22 @@ class CapabilitiesIssueValidate(IIssueValidateProtocol):
     def validate(self, request: IssueRequest) -> IssueResult:
         repo_root = request.repo_root or str(Path.cwd())
         art_dir = artifact_dir(repo_root)
-        ledger_path = Path(request.ledger) if request.ledger else art_dir / "task-tracker-ledger.jsonl"
+        ledger_path = (
+            Path(request.ledger)
+            if request.ledger
+            else art_dir / "task-tracker-ledger.jsonl"
+        )
         if not ledger_path.is_file():
             log(f"ledger not found: {ledger_path}")
             return IssueResult(payload={}, exit_code=1)
-        report_path = Path(request.report) if request.report else (
-            art_dir / "task-tracker-report.json"
-            if (art_dir / "task-tracker-report.json").is_file()
-            else None
+        report_path = (
+            Path(request.report)
+            if request.report
+            else (
+                art_dir / "task-tracker-report.json"
+                if (art_dir / "task-tracker-report.json").is_file()
+                else None
+            )
         )
         if report_path is not None and not report_path.is_file():
             log(f"run report not found: {report_path}")
@@ -68,11 +76,21 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="validate.py")
-    parser.add_argument("--repo-root", default=None, help="Absolute path to the AES repo (defaults to cwd).")
-    parser.add_argument("--ledger", default=None, help="Path to the task-tracker ledger JSONL.")
+    parser.add_argument(
+        "--repo-root",
+        default=None,
+        help="Absolute path to the AES repo (defaults to cwd).",
+    )
+    parser.add_argument(
+        "--ledger", default=None, help="Path to the task-tracker ledger JSONL."
+    )
     parser.add_argument("--report", default=None, help="Run-report JSON artifact.")
-    parser.add_argument("--gh", action="store_true", help="Enable the network liveness check.")
-    parser.add_argument("--out", default=None, help="Write the validate report JSON here.")
+    parser.add_argument(
+        "--gh", action="store_true", help="Enable the network liveness check."
+    )
+    parser.add_argument(
+        "--out", default=None, help="Write the validate report JSON here."
+    )
     args = parser.parse_args(argv)
 
     cap = CapabilitiesIssueValidate()

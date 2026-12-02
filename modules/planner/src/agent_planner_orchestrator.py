@@ -8,24 +8,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from shared.src.common.taxonomy_sdc_error import (
-    PlanParseError,
-    PlanUsageError,
-)
-from shared.src.planner.contract_planner_aggregate import IPlanAggregate
-from shared.src.planner.contract_planner_protocol import (
+from planner.src.contract_planner_aggregate import IPlanAggregate
+from planner.src.contract_planner_protocol import (
     IPlanComputeProtocol,
     IPlanParseProtocol,
     IPlanValidateProtocol,
 )
-from shared.src.planner.taxonomy_planner_request import (
+from planner.src.taxonomy_planner_request import (
     PlanRequest,
     PlanResult,
     PrEntryList,
 )
-from shared.src.planner.utility_planner_slug import slugify_title
+from planner.src.utility_planner_slug import slugify_title
+from shared.src.taxonomy_sdc_error import (
+    PlanParseError,
+    PlanUsageError,
+)
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
+
 
 class AgentPlanner(IPlanAggregate):
     """Agent orchestrator for the planner feature.

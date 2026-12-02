@@ -7,9 +7,9 @@ skipping missing ones.
 
 from __future__ import annotations
 
-from shared.src.host.contract_host_protocol import IHostCleanupProtocol
-from shared.src.host.taxonomy_host_request import HostResult
-from shared.src.host.utility_host_helper import make_cleanup_result
+from host.src.contract_host_protocol import IHostCleanupProtocol
+from host.src.taxonomy_host_request import HostResult
+from host.src.utility_host_helper import make_cleanup_result
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

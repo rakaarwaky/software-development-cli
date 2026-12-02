@@ -12,22 +12,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from shared.src.host.taxonomy_host_request import HostResult
-from shared.src.host.utility_host_helper import make_cleanup_result
-
+from host.src.utility_host_helper import make_cleanup_result
 
 # ─── Fixtures ────────────────────────────────────────────────────────
 
 
 # ─── FR-HOST-002: All paths exist ────────────────────────────────────
 
+
 class TestCleanupAllExisting:
     """All paths exist → removed, exit code 0."""
 
-    def test_removes_all_files(self, tmp_path, existing_files, isolated_home, monkeypatch):
-        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / "develop")
+    def test_removes_all_files(
+        self, tmp_path, existing_files, isolated_home, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "host.src.utility_host_helper.develop_root", lambda: tmp_path / "develop"
+        )
         managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         managed_files = []
@@ -53,7 +54,7 @@ class TestCleanupDirectoryRemoval:
         self, tmp_path, isolated_home, monkeypatch
     ):
         monkeypatch.setattr(
-            "shared.src.host.utility_host_helper.develop_root",
+            "host.src.utility_host_helper.develop_root",
             lambda: tmp_path / "develop",
         )
         managed = tmp_path / "develop" / "unit"
@@ -76,7 +77,9 @@ class TestCleanupSomeMissing:
     """Some missing → skipped, remaining removed, exit code 0."""
 
     def test_skips_missing_paths(self, tmp_path, isolated_home, monkeypatch):
-        monkeypatch.setattr("shared.src.host.utility_host_helper.develop_root", lambda: tmp_path / "develop")
+        monkeypatch.setattr(
+            "host.src.utility_host_helper.develop_root", lambda: tmp_path / "develop"
+        )
         managed = tmp_path / "develop" / "unit"
         managed.mkdir(parents=True)
         existing = managed / "exists.txt"
@@ -97,7 +100,7 @@ class TestCleanupAllMissing:
 
     def test_no_output_no_failures(self, tmp_path, isolated_home, monkeypatch):
         monkeypatch.setattr(
-            "shared.src.host.utility_host_helper.develop_root",
+            "host.src.utility_host_helper.develop_root",
             lambda: tmp_path / "develop",
         )
         managed = tmp_path / "develop" / "unit"
@@ -116,11 +119,9 @@ class TestCleanupAllMissing:
 class TestCleanupPartialFailureVisibility:
     """Every failure reported to stderr."""
 
-    def test_each_failure_reported(
-        self, tmp_path, capsys, isolated_home, monkeypatch
-    ):
+    def test_each_failure_reported(self, tmp_path, capsys, isolated_home, monkeypatch):
         monkeypatch.setattr(
-            "shared.src.host.utility_host_helper.develop_root",
+            "host.src.utility_host_helper.develop_root",
             lambda: tmp_path / "develop",
         )
         managed = tmp_path / "develop" / "unit"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shared.src.memory.contract_memory_aggregate import IMemoryAggregate
+from memory.src.contract_memory_aggregate import IMemoryAggregate
 
 from modules.memory.src.agent_memory_orchestrator import AgentMemory
 from modules.memory.src.capabilities_memory_path import CapabilitiesPath

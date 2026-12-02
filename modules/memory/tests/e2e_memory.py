@@ -7,14 +7,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from memory.src.agent_memory_orchestrator import AgentMemory
 from memory.src.capabilities_memory_path import CapabilitiesPath
 from memory.src.capabilities_memory_reader import CapabilitiesReader
 from memory.src.capabilities_memory_top import CapabilitiesTop
 from memory.src.capabilities_memory_writer import CapabilitiesWriter
-from shared.src.memory.taxonomy_memory_request import MemoryRequest
+from memory.src.taxonomy_memory_request import MemoryRequest
 
 
 def _make_orchestrator() -> AgentMemory:

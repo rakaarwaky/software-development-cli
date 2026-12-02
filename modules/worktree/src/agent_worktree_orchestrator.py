@@ -9,17 +9,17 @@ Pure dispatch over the injected contract seams.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import WorktreeUsageError
-from shared.src.worktree.contract_worktree_aggregate import IWorktreeAggregate
-from shared.src.worktree.contract_worktree_protocol import (
+from shared.src.taxonomy_sdc_error import WorktreeUsageError
+from worktree.src.contract_worktree_aggregate import IWorktreeAggregate
+from worktree.src.contract_worktree_protocol import (
     IWorktreeGitProtocol,
     IWorktreeManifestProtocol,
 )
-from shared.src.worktree.taxonomy_worktree_request import (
+from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
-from shared.src.worktree.utility_worktree_helper import (
+from worktree.src.utility_worktree_helper import (
     WORKTREE_MANIFEST_SUBDIR,
     git_toplevel,
     manifest_path,
@@ -116,9 +116,7 @@ class WorktreeAgent(IWorktreeAggregate):
             WorktreeRequest(action="read", repo=repo, name=name)
         ).payload
         path = str(data["path"])
-        self._git.git(
-            WorktreeRequest(action="remove", path=path, force=request.force)
-        )
+        self._git.git(WorktreeRequest(action="remove", path=path, force=request.force))
         removed = self._manifest.manifest(
             WorktreeRequest(action="remove", repo=repo, name=name)
         )
@@ -135,9 +133,7 @@ class WorktreeAgent(IWorktreeAggregate):
             return WorktreeResult(payload=data.payload, exit_code=0)
         path = self._worktree_path(repo, name)
         self._git.git(
-            WorktreeRequest(
-                action="add", path=path, base_branch=request.base_branch
-            )
+            WorktreeRequest(action="add", path=path, base_branch=request.base_branch)
         )
         data = self._manifest.manifest(
             WorktreeRequest(

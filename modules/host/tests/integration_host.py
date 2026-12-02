@@ -11,7 +11,7 @@ from cli.src.surface_sdc_command import reset_capabilities, set_capabilities
 from host.src.agent_host_orchestrator import HostAgent
 from host.src.capabilities_host_cleanup import CapabilitiesHostCleanup
 from host.src.capabilities_host_setup import CapabilitiesHostSetup
-from shared.src.host.contract_host_aggregate import IHostAggregate
+from host.src.contract_host_aggregate import IHostAggregate
 
 
 class TestHostDIWiring:

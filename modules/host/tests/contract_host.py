@@ -8,8 +8,8 @@ Verifies that host capabilities implement their protocol interfaces:
 
 from __future__ import annotations
 
-from shared.src.host.contract_host_aggregate import IHostAggregate
-from shared.src.host.contract_host_protocol import (
+from host.src.contract_host_aggregate import IHostAggregate
+from host.src.contract_host_protocol import (
     IHostCleanupProtocol,
     IHostSetupProtocol,
 )

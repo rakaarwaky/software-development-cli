@@ -5,9 +5,9 @@ Implements IIssueScanProtocol: thin wrapper over the shared ``utility_issue_scan
 
 from __future__ import annotations
 
-from shared.src.issue.contract_issue_protocol import IIssueScanProtocol
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.issue.utility_issue_scan import run_scan
+from issue.src.contract_issue_protocol import IIssueScanProtocol
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.utility_issue_scan import run_scan
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

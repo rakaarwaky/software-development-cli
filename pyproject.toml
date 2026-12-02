@@ -1,2 +1,10 @@
 [tool.ruff]
 target-version = "py39"
+
+[tool.pytest.ini_options]
+python_files = ["unit_*.py", "acceptance_*.py", "e2e_*.py", "integration_*.py", "smoke_*.py", "contract_*.py", "dogfood_*.py"]
+testpaths = ["modules"]
+markers = [
+    "dogfood: exploratory QA tests (deselect with '-m \"not dogfood\"')",
+]
+norecursedirs = ["src", "benches", "__pycache__"]

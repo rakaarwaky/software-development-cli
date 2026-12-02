@@ -12,7 +12,7 @@ from git.src.agent_git_orchestrator import AgentGit
 from git.src.capabilities_git_checks import CapabilitiesGitChecks
 from git.src.capabilities_git_gate import CapabilitiesGitGate
 from git.src.capabilities_git_watchlist import CapabilitiesGitWatchlist
-from shared.src.git.contract_git_aggregate import IGitAggregate
+from git.src.contract_git_aggregate import IGitAggregate
 
 
 class TestGitDIWiring:

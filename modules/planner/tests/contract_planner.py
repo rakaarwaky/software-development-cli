@@ -9,8 +9,8 @@ Verifies that planner capabilities implement their protocol interfaces:
 
 from __future__ import annotations
 
-from shared.src.planner.contract_planner_aggregate import IPlanAggregate
-from shared.src.planner.contract_planner_protocol import (
+from planner.src.contract_planner_aggregate import IPlanAggregate
+from planner.src.contract_planner_protocol import (
     IPlanComputeProtocol,
     IPlanParseProtocol,
     IPlanValidateProtocol,
@@ -55,13 +55,17 @@ class TestIPlanComputeProtocol:
     """IPlanComputeProtocol contract: compute_levels method exists."""
 
     def test_capabilities_compute_execution_implements_protocol(self) -> None:
-        from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
+        from planner.src.capabilities_compute_execution import (
+            CapabilitiesComputeExecution,
+        )
 
         computer = CapabilitiesComputeExecution()
         assert isinstance(computer, IPlanComputeProtocol)
 
     def test_capabilities_compute_execution_has_compute_levels_method(self) -> None:
-        from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
+        from planner.src.capabilities_compute_execution import (
+            CapabilitiesComputeExecution,
+        )
 
         computer = CapabilitiesComputeExecution()
         assert hasattr(computer, "compute_levels")
@@ -73,7 +77,9 @@ class TestIPlanAggregate:
 
     def test_agent_planner_implements_aggregate(self) -> None:
         from planner.src.agent_planner_orchestrator import AgentPlanner
-        from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
+        from planner.src.capabilities_compute_execution import (
+            CapabilitiesComputeExecution,
+        )
         from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
         from planner.src.capabilities_validate_dag import CapabilitiesValidateDag
 
@@ -86,7 +92,9 @@ class TestIPlanAggregate:
 
     def test_agent_planner_has_execute_method(self) -> None:
         from planner.src.agent_planner_orchestrator import AgentPlanner
-        from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
+        from planner.src.capabilities_compute_execution import (
+            CapabilitiesComputeExecution,
+        )
         from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
         from planner.src.capabilities_validate_dag import CapabilitiesValidateDag
 

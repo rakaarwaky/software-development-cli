@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shared.src.worktree.contract_worktree_aggregate import IWorktreeAggregate
+from worktree.src.contract_worktree_aggregate import IWorktreeAggregate
 
 from modules.worktree.src.agent_worktree_orchestrator import WorktreeAgent
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit

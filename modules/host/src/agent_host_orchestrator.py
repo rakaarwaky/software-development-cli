@@ -5,13 +5,13 @@ Routes host requests to the correct capability: setup, cleanup.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import HostError
-from shared.src.host.contract_host_aggregate import IHostAggregate
-from shared.src.host.contract_host_protocol import (
+from host.src.contract_host_aggregate import IHostAggregate
+from host.src.contract_host_protocol import (
     IHostCleanupProtocol,
     IHostSetupProtocol,
 )
-from shared.src.host.taxonomy_host_request import HostAction, HostRequest, HostResult
+from host.src.taxonomy_host_request import HostAction, HostRequest, HostResult
+from shared.src.taxonomy_sdc_error import HostError
 
 _SETUP_ACTION = HostAction("setup")
 _CLEANUP_ACTION = HostAction("cleanup")

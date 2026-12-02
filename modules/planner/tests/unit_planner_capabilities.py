@@ -6,26 +6,23 @@ Covers FR-PLAN-001 (parse), FR-PLAN-002 (validate), and FR-PLAN-003 (compute).
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 # ─── Bootstrap sys.path via the shared helper ──────────────────────────
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-import pytest  # noqa: E402
-
-from shared.src.common.taxonomy_sdc_error import PlanParseError, PlanUsageError  # noqa: E402
-from shared.src.common.taxonomy_sdc_vo import PrEntry  # noqa: E402
-from shared.src.planner.taxonomy_planner_request import (  # noqa: E402
+import pytest
+from planner.src.agent_planner_orchestrator import AgentPlanner
+from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
+from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
+from planner.src.capabilities_validate_dag import CapabilitiesValidateDag
+from planner.src.taxonomy_planner_request import (
     PlanRequest,
     PrEntryList,
 )
-from planner.src.agent_planner_orchestrator import AgentPlanner  # noqa: E402
-from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution  # noqa: E402
-from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan  # noqa: E402
-from planner.src.capabilities_validate_dag import CapabilitiesValidateDag  # noqa: E402
-
+from shared.src.taxonomy_sdc_error import PlanParseError, PlanUsageError
+from shared.src.taxonomy_sdc_vo import PrEntry
 
 # ─── Fixtures ──────────────────────────────────────────────────────────
 
@@ -133,7 +130,9 @@ class TestParseUsageErrors:
 
     def test_permission_error_exit_2(self, orchestrator, tmp_path):
         doc = tmp_path / "noread.md"
-        doc.write_text("## PR Plan\n\n### PR 1: X\n- Description: x\n", encoding="utf-8")
+        doc.write_text(
+            "## PR Plan\n\n### PR 1: X\n- Description: x\n", encoding="utf-8"
+        )
         doc.chmod(0o000)
         try:
             with pytest.raises(PlanUsageError) as exc_info:
@@ -286,6 +285,7 @@ class TestSurfaceParseErrorExit4:
     def _wire(self, monkeypatch, parser=None, validator=None, computer=None):
         """Wire real planner capabilities into the CLI surface."""
         from cli.src.surface_sdc_command import reset_capabilities, set_capabilities
+
         reset_capabilities()
         set_capabilities(
             host=__import__("unittest.mock", fromlist=["MagicMock"]).MagicMock(),
@@ -304,7 +304,7 @@ class TestSurfaceParseErrorExit4:
         doc = tmp_path / "plan.md"
         doc.write_text("# Doc\n\nNo plan section here.", encoding="utf-8")
 
-        out, err = self._run(cmd_sdc, ["validate-plan", str(doc)])
+        _out, err = self._run(cmd_sdc, ["validate-plan", str(doc)])
 
         err_text = err.getvalue()
         assert err_text != ""
@@ -317,7 +317,7 @@ class TestSurfaceParseErrorExit4:
         doc = tmp_path / "plan.md"
         doc.write_text("# Doc\n\n## PR Plan\n\n", encoding="utf-8")
 
-        out, err = self._run(cmd_sdc, ["validate-plan", str(doc)])
+        _out, err = self._run(cmd_sdc, ["validate-plan", str(doc)])
 
         err_text = err.getvalue()
         assert err_text != ""
@@ -325,13 +325,12 @@ class TestSurfaceParseErrorExit4:
 
     @staticmethod
     def _run(fn, argv):
-        import sys
         from io import StringIO
 
         old_out, old_err = sys.stdout, sys.stderr
         sys.stdout, sys.stderr = out, err = StringIO(), StringIO()
         try:
-            code = fn(argv)
+            fn(argv)
         finally:
             sys.stdout, sys.stderr = old_out, old_err
         return out, err
@@ -355,9 +354,7 @@ class TestValidateDuplicateId:
     """Two PR entries share the same ID → Duplicate PR ID error."""
 
     def test_reports_duplicate_id(self, validator):
-        entries = PrEntryList(
-            entries=[_entry("pr-1"), _entry("pr-1", title="dup")]
-        )
+        entries = PrEntryList(entries=[_entry("pr-1"), _entry("pr-1", title="dup")])
         result = validator.validate_dag(entries)
 
         assert result.ok is False

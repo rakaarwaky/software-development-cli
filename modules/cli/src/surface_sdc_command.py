@@ -25,7 +25,19 @@ import json
 import sys
 from typing import cast
 
-from shared.src.common.taxonomy_sdc_error import (
+from git.src.taxonomy_git_request import (
+    GitChecksRequest,
+    GitChecksResult,
+    GitGateRequest,
+    GitGateResult,
+    GitWatchlistRequest,
+    GitWatchlistResult,
+)
+from host.src.taxonomy_host_request import HostRequest, HostResult
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from memory.src.taxonomy_memory_request import MemoryRequest, MemoryResult
+from planner.src.taxonomy_planner_request import PlanRequest, PlanResult
+from shared.src.taxonomy_sdc_error import (
     GitError,
     GitNotWiredError,
     GitParseError,
@@ -47,19 +59,7 @@ from shared.src.common.taxonomy_sdc_error import (
     WorktreeSpecError,
     WorktreeUsageError,
 )
-from shared.src.git.taxonomy_git_request import (
-    GitChecksRequest,
-    GitChecksResult,
-    GitGateRequest,
-    GitGateResult,
-    GitWatchlistRequest,
-    GitWatchlistResult,
-)
-from shared.src.host.taxonomy_host_request import HostRequest, HostResult
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.memory.taxonomy_memory_request import MemoryRequest, MemoryResult
-from shared.src.planner.taxonomy_planner_request import PlanRequest, PlanResult
-from shared.src.worktree.taxonomy_worktree_request import (
+from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
@@ -75,23 +75,41 @@ def _build_parser() -> argparse.ArgumentParser:
     # sdc host <setup|cleanup>
     host = sub.add_parser("host", help="Host helpers (artifact root setup/cleanup).")
     host_sub = host.add_subparsers(dest="host_cmd", required=True, metavar="<command>")
-    host_setup = host_sub.add_parser("setup", help="Create artifact root; print JSON {python, scratch_dir, run_id}.")
+    host_setup = host_sub.add_parser(
+        "setup", help="Create artifact root; print JSON {python, scratch_dir, run_id}."
+    )
     host_setup.add_argument(
         "--subdir",
         required=True,
-        choices=["implement", "plan", "planner", "execute", "execute-plan",
-                 "grill", "deep-review", "deep-clean", "dogfood", "debug",
-                 "issue-worker", "issue", "pr-babysit"],
+        choices=[
+            "implement",
+            "plan",
+            "planner",
+            "execute",
+            "execute-plan",
+            "grill",
+            "deep-review",
+            "deep-clean",
+            "dogfood",
+            "debug",
+            "issue-worker",
+            "issue",
+            "pr-babysit",
+        ],
         help="Per-skill artifact subdir under ~/develop/<repo_slug>/ (skill-name aliases accepted).",
     )
-    host_cleanup = host_sub.add_parser("cleanup", help="Unlink files; missing paths are ok.")
+    host_cleanup = host_sub.add_parser(
+        "cleanup", help="Unlink files; missing paths are ok."
+    )
     host_cleanup.add_argument("paths", nargs="+", help="Files to unlink.")
 
     # sdc memory <path|read|update|top>
     mem = sub.add_parser("memory", help="Workspace-scoped memory file manager.")
     mem_sub = mem.add_subparsers(dest="memory_cmd", required=True, metavar="<command>")
     mem_sub.add_parser("path", help="Print the memory file path for this workspace.")
-    mem_sub.add_parser("read", help="Print the memory file contents (empty if missing).")
+    mem_sub.add_parser(
+        "read", help="Print the memory file contents (empty if missing)."
+    )
     mem_update = mem_sub.add_parser(
         "update",
         help="Merge a JSON spec from stdin (or --file) into the memory file under an exclusive lock.",
@@ -127,54 +145,119 @@ def _build_parser() -> argparse.ArgumentParser:
         "issue",
         help="Issue-worker pipeline (spec docs -> GitHub issues).",
     )
-    issue_sub = issue.add_subparsers(dest="issue_cmd", required=True, metavar="<command>")
+    issue_sub = issue.add_subparsers(
+        dest="issue_cmd", required=True, metavar="<command>"
+    )
 
     def _add_common_issue_args(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
-        p.add_argument("--discovery", default="", help="Discovery JSON (feature_schema).")
+        p.add_argument(
+            "--repo-root",
+            default="",
+            help="Absolute path to the AES repo (default: cwd).",
+        )
+        p.add_argument(
+            "--discovery", default="", help="Discovery JSON (feature_schema)."
+        )
         p.add_argument("--out", default="", help="Write JSON here; default: stdout.")
 
-    issue_scan = issue_sub.add_parser("scan", help="Parse AES spec docs into ScanOutput JSON.")
+    issue_scan = issue_sub.add_parser(
+        "scan", help="Parse AES spec docs into ScanOutput JSON."
+    )
     _add_common_issue_args(issue_scan)
-    issue_scan.add_argument("--features", nargs="*", default=None, help="Feature names to scan (default: all).")
+    issue_scan.add_argument(
+        "--features",
+        nargs="*",
+        default=None,
+        help="Feature names to scan (default: all).",
+    )
 
-    issue_classify = issue_sub.add_parser("classify", help="Classify ScanOutput rows deterministically.")
+    issue_classify = issue_sub.add_parser(
+        "classify", help="Classify ScanOutput rows deterministically."
+    )
     _add_common_issue_args(issue_classify)
     issue_classify.add_argument("--scan-out", required=True, help="scan output JSON.")
-    issue_classify.add_argument("--classify-out", default="", help="Write classified JSON here.")
-    issue_classify.add_argument("--trust-mode", choices=["no-trust", "trust"], default="no-trust")
-    issue_classify.add_argument("--today", default="", help="YYYY-MM-DD staleness reference date (tests).")
+    issue_classify.add_argument(
+        "--classify-out", default="", help="Write classified JSON here."
+    )
+    issue_classify.add_argument(
+        "--trust-mode", choices=["no-trust", "trust"], default="no-trust"
+    )
+    issue_classify.add_argument(
+        "--today", default="", help="YYYY-MM-DD staleness reference date (tests)."
+    )
 
-    issue_run = issue_sub.add_parser("run", help="Drive scan -> classify -> issues -> ledger + report -> validate.")
+    issue_run = issue_sub.add_parser(
+        "run", help="Drive scan -> classify -> issues -> ledger + report -> validate."
+    )
     _add_common_issue_args(issue_run)
-    issue_run.add_argument("trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust")
-    issue_run.add_argument("--dry-run", action="store_true", help="Print would-be issues without calling gh.")
+    issue_run.add_argument(
+        "trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust"
+    )
+    issue_run.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print would-be issues without calling gh.",
+    )
     issue_run.add_argument("--scan-out", default="", help=argparse.SUPPRESS)
     issue_run.add_argument("--classify-out", default="", help=argparse.SUPPRESS)
     issue_run.add_argument("--ledger", default="", help=argparse.SUPPRESS)
     issue_run.add_argument("--report", default="", help=argparse.SUPPRESS)
 
-    issue_validate = issue_sub.add_parser("validate", help="Run post-run invariant checks over ledger + report.")
-    issue_validate.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
-    issue_validate.add_argument("--ledger", default="", help="Path to the ledger JSONL.")
-    issue_validate.add_argument("--report", default="", help="Run-report JSON artifact.")
-    issue_validate.add_argument("--gh", action="store_true", help="Enable the network liveness check.")
-    issue_validate.add_argument("--out", default="", help="Write the validate report JSON here.")
+    issue_validate = issue_sub.add_parser(
+        "validate", help="Run post-run invariant checks over ledger + report."
+    )
+    issue_validate.add_argument(
+        "--repo-root", default="", help="Absolute path to the AES repo (default: cwd)."
+    )
+    issue_validate.add_argument(
+        "--ledger", default="", help="Path to the ledger JSONL."
+    )
+    issue_validate.add_argument(
+        "--report", default="", help="Run-report JSON artifact."
+    )
+    issue_validate.add_argument(
+        "--gh", action="store_true", help="Enable the network liveness check."
+    )
+    issue_validate.add_argument(
+        "--out", default="", help="Write the validate report JSON here."
+    )
 
-    issue_verify = issue_sub.add_parser("verify", help="Zero-trust Done-row verification.")
-    issue_verify.add_argument("--repo-root", default="", help="Absolute path to the AES repo.")
+    issue_verify = issue_sub.add_parser(
+        "verify", help="Zero-trust Done-row verification."
+    )
+    issue_verify.add_argument(
+        "--repo-root", default="", help="Absolute path to the AES repo."
+    )
     issue_verify.add_argument("--scan-out", required=True, help="scan output JSON.")
-    issue_verify.add_argument("--classify-out", default="", help="classify output JSON to merge verdicts into.")
-    issue_verify.add_argument("--out", default="", help="Write the verdict JSON here; default: stdout.")
+    issue_verify.add_argument(
+        "--classify-out",
+        default="",
+        help="classify output JSON to merge verdicts into.",
+    )
+    issue_verify.add_argument(
+        "--out", default="", help="Write the verdict JSON here; default: stdout."
+    )
 
-    issue_cache = issue_sub.add_parser("cache", help="Compute the extended feature_schema with per-doc cache flags.")
+    issue_cache = issue_sub.add_parser(
+        "cache", help="Compute the extended feature_schema with per-doc cache flags."
+    )
     _add_common_issue_args(issue_cache)
-    issue_cache.add_argument("--refresh", action="store_true", help="Rewrite the cache and emit.")
+    issue_cache.add_argument(
+        "--refresh", action="store_true", help="Rewrite the cache and emit."
+    )
 
-    issue_ledger = issue_sub.add_parser("ledger", help="Read the ledger back and run the invariant engine.")
-    issue_ledger.add_argument("--repo-root", default="", help="Absolute path to the AES repo (default: cwd).")
-    issue_ledger.add_argument("--ledger", required=True, help="Path to the ledger JSONL.")
-    issue_ledger.add_argument("--out", default="", help="Write the ledger report JSON here.")
+    issue_ledger = issue_sub.add_parser(
+        "ledger", help="Read the ledger back and run the invariant engine."
+    )
+    issue_ledger.add_argument(
+        "--repo-root", default="", help="Absolute path to the AES repo (default: cwd)."
+    )
+    issue_ledger.add_argument(
+        "--ledger", required=True, help="Path to the ledger JSONL."
+    )
+    issue_ledger.add_argument(
+        "--out", default="", help="Write the ledger report JSON here."
+    )
 
     # sdc worktree <create|rm|ls|ensure|git-cwd>
     wt = sub.add_parser(
@@ -189,9 +272,17 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_create.add_argument("--name", required=True, help="Worktree name (manifest id).")
 
     wt_rm = wt_sub.add_parser("rm", help="Remove a git worktree and its manifest.")
-    wt_rm.add_argument("--worktree-id", required=True, help="Manifest name/id to remove.")
-    wt_rm.add_argument("--repo", default="", help="Repo slug (default: slug of the current git toplevel).")
-    wt_rm.add_argument("--force", action="store_true", help="Force git worktree remove.")
+    wt_rm.add_argument(
+        "--worktree-id", required=True, help="Manifest name/id to remove."
+    )
+    wt_rm.add_argument(
+        "--repo",
+        default="",
+        help="Repo slug (default: slug of the current git toplevel).",
+    )
+    wt_rm.add_argument(
+        "--force", action="store_true", help="Force git worktree remove."
+    )
 
     wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
     wt_ls.add_argument("--repo", default="", help="Restrict to one repo slug.")
@@ -200,9 +291,15 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_ensure = wt_sub.add_parser(
         "ensure", help="Create the worktree if its manifest is missing; else return it."
     )
-    wt_ensure.add_argument("--repo", default="", help="Repo slug (default: slug of the current git toplevel).")
+    wt_ensure.add_argument(
+        "--repo",
+        default="",
+        help="Repo slug (default: slug of the current git toplevel).",
+    )
     wt_ensure.add_argument("--name", required=True, help="Worktree name (manifest id).")
-    wt_ensure.add_argument("--base-branch", default="", help="Base branch to branch from.")
+    wt_ensure.add_argument(
+        "--base-branch", default="", help="Base branch to branch from."
+    )
 
     wt_sub.add_parser(
         "git-cwd", help="Probe the current git working tree (toplevel/repo/branch)."
@@ -294,7 +391,10 @@ def _dispatch_host(args: argparse.Namespace) -> int:
         request = HostRequest(action="cleanup", paths=args.paths)
         result = _call_host(request)
         if result.failed_count:
-            print(f"sdc: {result.failed_count} file(s) could not be removed", file=sys.stderr)
+            print(
+                f"sdc: {result.failed_count} file(s) could not be removed",
+                file=sys.stderr,
+            )
         return 1 if result.failed_count else 0
     return 2
 
@@ -327,7 +427,7 @@ def _dispatch_memory(args: argparse.Namespace) -> int:
         return 0
     if args.memory_cmd == "update":
         spec = _read_update_spec(args)
-        from shared.src.memory.taxonomy_memory_request import UpdateSpec
+        from memory.src.taxonomy_memory_request import UpdateSpec
 
         result = _call_memory(
             MemoryRequest(action="update", spec=UpdateSpec(data=spec))
@@ -574,7 +674,13 @@ def set_capabilities(
     git: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _ISSUE_AGENT, _WORKTREE_AGENT, _GIT_AGENT
+    global \
+        _HOST_AGENT, \
+        _MEMORY_CAPABILITY, \
+        _PLANNER_CAPABILITY, \
+        _ISSUE_AGENT, \
+        _WORKTREE_AGENT, \
+        _GIT_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
@@ -585,7 +691,13 @@ def set_capabilities(
 
 def reset_capabilities() -> None:
     """Clear injected capability instances. Enables isolated test wiring."""
-    global _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY, _ISSUE_AGENT, _WORKTREE_AGENT, _GIT_AGENT
+    global \
+        _HOST_AGENT, \
+        _MEMORY_CAPABILITY, \
+        _PLANNER_CAPABILITY, \
+        _ISSUE_AGENT, \
+        _WORKTREE_AGENT, \
+        _GIT_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
@@ -603,7 +715,9 @@ def _call_host(request: HostRequest) -> HostResult:
 
 def _call_memory(request: MemoryRequest) -> MemoryResult:
     if _MEMORY_CAPABILITY is None:
-        raise MemoryHelperError("memory capability not wired; call set_capabilities first")
+        raise MemoryHelperError(
+            "memory capability not wired; call set_capabilities first"
+        )
     return _MEMORY_CAPABILITY.execute(request)
 
 
@@ -617,9 +731,7 @@ def _call_planner(request: PlanRequest) -> PlanResult:
 
 def _call_issue(request: IssueRequest) -> IssueResult:
     if _ISSUE_AGENT is None:
-        raise IssueNotWiredError(
-            "issue agent not wired; call set_capabilities first"
-        )
+        raise IssueNotWiredError("issue agent not wired; call set_capabilities first")
     return _ISSUE_AGENT.execute(request)
 
 
@@ -629,13 +741,13 @@ def _call_worktree(request: WorktreeRequest) -> WorktreeResult:
             "worktree agent not wired; call set_capabilities first"
         )
     return _WORKTREE_AGENT.execute(request)
+
+
 def _call_git(
     request: GitWatchlistRequest | GitChecksRequest | GitGateRequest,
 ) -> GitWatchlistResult | GitChecksResult | GitGateResult:
     if _GIT_AGENT is None:
-        raise GitNotWiredError(
-            "git agent not wired; call set_capabilities first"
-        )
+        raise GitNotWiredError("git agent not wired; call set_capabilities first")
     return _GIT_AGENT.dispatch(request)
 
 
@@ -674,7 +786,12 @@ def cmd_sdc(argv: list[str]) -> int:
     ) as exc:
         print(f"sdc: {exc}", file=sys.stderr)
         return exc.exit_code
-    except (WorktreeError, WorktreeUsageError, WorktreeSpecError, WorktreeNotWiredError) as exc:
+    except (
+        WorktreeError,
+        WorktreeUsageError,
+        WorktreeSpecError,
+        WorktreeNotWiredError,
+    ) as exc:
         print(
             json.dumps(
                 {"error": str(exc), "class": type(exc).__name__},
@@ -700,10 +817,16 @@ def cmd_sdc(argv: list[str]) -> int:
         print(f"sdc: {exc}", file=sys.stderr)
         return exc.exit_code
     except PlanValidationError as exc:
-        print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2), file=sys.stderr)
+        print(
+            json.dumps({"valid": False, "errors": [str(exc)]}, indent=2),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except PlanParseError as exc:
-        print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2), file=sys.stderr)
+        print(
+            json.dumps({"valid": False, "errors": [str(exc)]}, indent=2),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except OSError as exc:
         print(f"sdc: I/O error: {exc}", file=sys.stderr)

@@ -5,13 +5,10 @@ Proves: business requirement met.
 
 from __future__ import annotations
 
-import pytest
-
 from host.src.capabilities_host_cleanup import CapabilitiesHostCleanup
 from host.src.capabilities_host_setup import CapabilitiesHostSetup
-from shared.src.common.taxonomy_sdc_error import HostError
-from shared.src.common.taxonomy_sdc_vo import SkillSubdir
-from shared.src.host.taxonomy_host_request import HostResult
+from host.src.taxonomy_host_request import HostResult
+from shared.src.taxonomy_sdc_vo import SkillSubdir
 
 
 class TestFRHOST001Acceptance:
@@ -30,9 +27,11 @@ class TestFRHOST001Acceptance:
 class TestFRHOST002Acceptance:
     """FR-HOST-002: Cleanup paths — business requirement met."""
 
-    def test_cleanup_removes_all_files(self, tmp_path, isolated_home, monkeypatch) -> None:
+    def test_cleanup_removes_all_files(
+        self, tmp_path, isolated_home, monkeypatch
+    ) -> None:
         monkeypatch.setattr(
-            "shared.src.host.utility_host_helper.develop_root",
+            "host.src.utility_host_helper.develop_root",
             lambda: tmp_path / "develop",
         )
         managed = tmp_path / "develop" / "unit"

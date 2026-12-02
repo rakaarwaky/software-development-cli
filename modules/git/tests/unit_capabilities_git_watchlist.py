@@ -15,11 +15,9 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from shared.src.common.taxonomy_sdc_error import GitError, GitUsageError
-from shared.src.git.taxonomy_git_request import GitWatchlistRequest
-
 from git.src.capabilities_git_watchlist import CapabilitiesGitWatchlist
+from git.src.taxonomy_git_request import GitWatchlistRequest
+from shared.src.taxonomy_sdc_error import GitError, GitUsageError
 
 
 @pytest.fixture()

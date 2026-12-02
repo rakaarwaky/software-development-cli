@@ -9,20 +9,11 @@ Covers:
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
-
-from shared.src.common.taxonomy_sdc_error import HostError
-from shared.src.common.taxonomy_sdc_vo import SkillSubdir
-from shared.src.host.contract_host_protocol import (
-    IHostCleanupProtocol,
-    IHostSetupProtocol,
-)
-from shared.src.host.taxonomy_host_request import HostRequest, HostResult
-
 from host.src.agent_host_orchestrator import HostAgent
-
+from host.src.taxonomy_host_request import HostRequest, HostResult
+from shared.src.taxonomy_sdc_error import HostError
+from shared.src.taxonomy_sdc_vo import SkillSubdir
 
 # ─── Fake capabilities ───────────────────────────────────────────────
 

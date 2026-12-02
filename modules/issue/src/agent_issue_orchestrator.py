@@ -7,9 +7,8 @@ no computation of its own.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import IssueUsageError
-from shared.src.issue.contract_issue_aggregate import IIssueAggregate
-from shared.src.issue.contract_issue_protocol import (
+from issue.src.contract_issue_aggregate import IIssueAggregate
+from issue.src.contract_issue_protocol import (
     IIssueCacheProtocol,
     IIssueClassifyProtocol,
     IIssueLedgerProtocol,
@@ -18,7 +17,8 @@ from shared.src.issue.contract_issue_protocol import (
     IIssueValidateProtocol,
     IIssueVerifyProtocol,
 )
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from shared.src.taxonomy_sdc_error import IssueUsageError
 
 _SCAN_ACTION = "scan"
 _CLASSIFY_ACTION = "classify"

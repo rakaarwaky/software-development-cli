@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 
-from shared.src.common.taxonomy_sdc_vo import PrEntry
-from shared.src.planner.contract_planner_protocol import IPlanValidateProtocol
-from shared.src.planner.taxonomy_planner_request import PrEntryList, ValidateResult
+from planner.src.contract_planner_protocol import IPlanValidateProtocol
+from planner.src.taxonomy_planner_request import PrEntryList, ValidateResult
+from shared.src.taxonomy_sdc_vo import PrEntry
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
 
@@ -65,9 +65,7 @@ def _detect_cycles(entries: list[PrEntry]) -> list[str]:
             children[dep].append(entry.id)
             in_degree[entry.id] += 1
 
-    queue: deque[str] = deque(
-        eid for eid, deg in in_degree.items() if deg == 0
-    )
+    queue: deque[str] = deque(eid for eid, deg in in_degree.items() if deg == 0)
     visited = 0
 
     while queue:

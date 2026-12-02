@@ -7,15 +7,15 @@ a trailing-comma-tolerant parser and saved atomically.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import GitError, GitUsageError
-from shared.src.git.contract_git_protocol import IGitWatchlistProtocol
-from shared.src.git.taxonomy_git_constant import VALID_WATCHLIST_ACTIONS
-from shared.src.git.taxonomy_git_request import GitWatchlistRequest, GitWatchlistResult
-from shared.src.git.utility_git_helper import (
+from git.src.contract_git_protocol import IGitWatchlistProtocol
+from git.src.taxonomy_git_constant import VALID_WATCHLIST_ACTIONS
+from git.src.taxonomy_git_request import GitWatchlistRequest, GitWatchlistResult
+from git.src.utility_git_helper import (
     load_watchlist,
     save_watchlist,
     watchlist_path,
 )
+from shared.src.taxonomy_sdc_error import GitError, GitUsageError
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
 
@@ -90,9 +90,7 @@ class CapabilitiesGitWatchlist(IGitWatchlistProtocol):
             if not (r.get("owner") == request.owner and r.get("name") == request.name)
         ]
         if len(data["repos"]) == before:
-            raise GitError(
-                f"git: no entry for {request.owner}/{request.name}"
-            )
+            raise GitError(f"git: no entry for {request.owner}/{request.name}")
         save_watchlist(path, data)
         return GitWatchlistResult(action="remove", removed=True)
 

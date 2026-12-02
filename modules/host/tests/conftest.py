@@ -6,25 +6,25 @@ isolated develop roots, and shared helpers.
 
 from __future__ import annotations
 
-import os
 import stat
 import subprocess
 import sys
 from pathlib import Path
 
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+_MODULES_ROOT = Path(__file__).resolve().parents[2]
+if str(_MODULES_ROOT) not in sys.path:
+    sys.path.append(str(_MODULES_ROOT))
+
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
 import pytest
-
-from shared.src.common.taxonomy_sdc_constant import (
+from shared.src.taxonomy_sdc_constant import (
     SKILL_SUBDIR_EXECUTE,
     SKILL_SUBDIR_IMPLEMENT,
     SKILL_SUBDIR_PLAN,
 )
-from shared.src.common.taxonomy_sdc_vo import SkillSubdir
-
 
 # ─── Isolated home / develop root ─────────────────────────────────────
 
@@ -104,9 +104,7 @@ def not_a_git_repo(tmp_path, monkeypatch):
     """
     plain = tmp_path / "plain"
     plain.mkdir()
-    monkeypatch.setenv(
-        "GIT_CEILING_DIRECTORIES", str(tmp_path.parent)
-    )
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     monkeypatch.chdir(plain)
     return plain
 

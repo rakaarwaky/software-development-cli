@@ -5,17 +5,13 @@ Proves: full request lifecycle.
 
 from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
-
-from shared.src.worktree.taxonomy_worktree_request import WorktreeRequest
+from worktree.src.taxonomy_worktree_request import WorktreeRequest
 
 
 def _make_orchestrator():
+    from worktree.src.agent_worktree_orchestrator import WorktreeAgent
     from worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
     from worktree.src.capabilities_worktree_manifest import CapabilitiesWorktreeManifest
-    from worktree.src.agent_worktree_orchestrator import WorktreeAgent
 
     return WorktreeAgent(
         git_cap=CapabilitiesWorktreeGit(),

@@ -10,15 +10,15 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-from shared.src.worktree.taxonomy_worktree_request import (
+from worktree.src.agent_worktree_orchestrator import WorktreeAgent
+from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
-from worktree.src.agent_worktree_orchestrator import WorktreeAgent
 
 
 def test_create_derives_branch_base_branch_force_parent() -> None:
@@ -30,12 +30,15 @@ def test_create_derives_branch_base_branch_force_parent() -> None:
     )
     agent = WorktreeAgent(git_cap=git_cap, manifest_cap=manifest_cap)
 
-    with patch(
-        "worktree.src.agent_worktree_orchestrator.git_toplevel",
-        return_value="/tmp/probe-repo",
-    ), patch(
-        "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
-        return_value="probe-repo",
+    with (
+        patch(
+            "worktree.src.agent_worktree_orchestrator.git_toplevel",
+            return_value="/tmp/probe-repo",
+        ),
+        patch(
+            "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
+            return_value="probe-repo",
+        ),
     ):
         req = WorktreeRequest(action="create", name="feat")
         result = agent.execute(req)
@@ -65,12 +68,15 @@ def test_rm_resolves_repo_from_git_toplevel() -> None:
     )
     agent = WorktreeAgent(git_cap=git_cap, manifest_cap=manifest_cap)
 
-    with patch(
-        "worktree.src.agent_worktree_orchestrator.git_toplevel",
-        return_value="/tmp/probe-repo",
-    ), patch(
-        "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
-        return_value="probe-repo",
+    with (
+        patch(
+            "worktree.src.agent_worktree_orchestrator.git_toplevel",
+            return_value="/tmp/probe-repo",
+        ),
+        patch(
+            "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
+            return_value="probe-repo",
+        ),
     ):
         req = WorktreeRequest(action="rm", worktree_id="feat")
         result = agent.execute(req)

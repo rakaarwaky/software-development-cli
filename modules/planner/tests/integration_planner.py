@@ -12,7 +12,7 @@ from planner.src.agent_planner_orchestrator import AgentPlanner
 from planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
 from planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
 from planner.src.capabilities_validate_dag import CapabilitiesValidateDag
-from shared.src.planner.contract_planner_aggregate import IPlanAggregate
+from planner.src.contract_planner_aggregate import IPlanAggregate
 
 
 class TestPlannerDIWiring:

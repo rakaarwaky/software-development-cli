@@ -18,16 +18,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from shared.src.issue import utility_issue_cache as cache
-from shared.src.issue import utility_issue_classify as classify
-from shared.src.issue import utility_issue_ledger as ledger
-from shared.src.issue import utility_issue_scan as scan
-from shared.src.issue import utility_issue_validate as validate
-from shared.src.issue import utility_issue_verify as verify
-from shared.src.issue.contract_issue_protocol import IIssueRunProtocol
-from shared.src.issue.taxonomy_issue_constant import CATEGORY_LABELS
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.issue.utility_issue_helper import (
+from issue.src import utility_issue_cache as cache
+from issue.src import utility_issue_classify as classify
+from issue.src import utility_issue_ledger as ledger
+from issue.src import utility_issue_scan as scan
+from issue.src import utility_issue_validate as validate
+from issue.src import utility_issue_verify as verify
+from issue.src.contract_issue_protocol import IIssueRunProtocol
+from issue.src.taxonomy_issue_constant import CATEGORY_LABELS
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.utility_issue_helper import (
     GhAuthError,
     GhRateLimited,
     artifact_dir,
@@ -92,11 +92,15 @@ def _folder_body(folder: str, rows: list[dict[str, Any]]) -> str:
     date = _now_iso()[:10]
     count = len(rows)
     lines: list[str] = []
-    lines.append(f"Source: {folder} | {count} actionable rows | scanned by /issue-worker on {date}")
+    lines.append(
+        f"Source: {folder} | {count} actionable rows | scanned by /issue-worker on {date}"
+    )
     lines.append("")
     lines.append("## Rows")
     lines.append("")
-    lines.append("| Row | State | Priority | Classification | Task / Next Action | Evidence |")
+    lines.append(
+        "| Row | State | Priority | Classification | Task / Next Action | Evidence |"
+    )
     lines.append("| --- | --- | --- | --- | --- | --- |")
     for r in rows:
         row_id = r.get("row_id") or r.get("id") or ""
@@ -110,11 +114,17 @@ def _folder_body(folder: str, rows: list[dict[str, Any]]) -> str:
         )
     lines.append("")
     lines.append("## Roll-up check")
-    claimed = rows[0].get("claimed") or rows[0].get("claimed_state") or rows[0].get("state", "Done")
+    claimed = (
+        rows[0].get("claimed")
+        or rows[0].get("claimed_state")
+        or rows[0].get("state", "Done")
+    )
     effective = rows[0].get("effective") or rows[0].get("effective_state") or "Done"
     offending = ", ".join(r.get("row_id") or r.get("id") or "?" for r in rows)
-    lines.append(f"{folder}: roll-up claims {claimed}; backlog effective state {effective}; "
-                 f"offending rows: {offending}.")
+    lines.append(
+        f"{folder}: roll-up claims {claimed}; backlog effective state {effective}; "
+        f"offending rows: {offending}."
+    )
     lines.append("")
     lines.append("## Closing conditions")
     lines.append("One per row, in the same order as the table above:")
@@ -142,12 +152,18 @@ def _dominant_category(classifications: list[str]) -> str:
     return max(counts, key=lambda k: counts[k])
 
 
-def _run_validate(repo_root: str, ledger_path: str, report_path: str | None) -> dict[str, Any]:
-    result = validate.run_checks(Path(ledger_path), Path(report_path) if report_path else None)
+def _run_validate(
+    repo_root: str, ledger_path: str, report_path: str | None
+) -> dict[str, Any]:
+    result = validate.run_checks(
+        Path(ledger_path), Path(report_path) if report_path else None
+    )
     return result
 
 
-def _enrich_rows(classified: dict[str, Any], scan_payload: dict[str, Any]) -> list[dict[str, Any]]:
+def _enrich_rows(
+    classified: dict[str, Any], scan_payload: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Merge scan row data into classified rows (classify.py drops most fields)."""
     scan_rows = {r.get("id"): r for r in scan_payload.get("rows", [])}
     enriched: list[dict[str, Any]] = []
@@ -159,14 +175,16 @@ def _enrich_rows(classified: dict[str, Any], scan_payload: dict[str, Any]) -> li
     return enriched
 
 
-def run(repo_root: str,
-        discovery: str | None,
-        scan_out: str | None,
-        classify_out: str | None,
-        trust_mode: str,
-        dry_run: bool,
-        ledger_path: str | None = None,
-        report_path: str | None = None) -> int:
+def run(
+    repo_root: str,
+    discovery: str | None,
+    scan_out: str | None,
+    classify_out: str | None,
+    trust_mode: str,
+    dry_run: bool,
+    ledger_path: str | None = None,
+    report_path: str | None = None,
+) -> int:
     started = _now_iso()
     repo = Path(repo_root).resolve()
     if not repo.is_dir():
@@ -198,15 +216,21 @@ def run(repo_root: str,
         try:
             cache_status = cache.check(repo, Path(disc), out=cache_artifact, quiet=True)
             uncached_docs: list[str] = [
-                e.get("path", "") for e in cache_status.get("root", []) if not e.get("cached")
+                e.get("path", "")
+                for e in cache_status.get("root", [])
+                if not e.get("cached")
             ]
             for feat in cache_status.get("features", []):
                 uncached_docs.extend(
-                    e.get("path", "") for e in feat.get("docs", []) if not e.get("cached")
+                    e.get("path", "")
+                    for e in feat.get("docs", [])
+                    if not e.get("cached")
                 )
             docs_cached = len(uncached_docs) == 0
             if not docs_cached:
-                log(f"cache invalidated ({len(uncached_docs)} uncached doc(s): {', '.join(uncached_docs[:5])}); rescanning")
+                log(
+                    f"cache invalidated ({len(uncached_docs)} uncached doc(s): {', '.join(uncached_docs[:5])}); rescanning"
+                )
             else:
                 log("cache hit: all discovery docs cached with matching sha256")
         except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
@@ -231,18 +255,22 @@ def run(repo_root: str,
         classified = json.loads(Path(classify_out).read_text(encoding="utf-8"))
         # Verify trust_mode matches cached classification
         if classified.get("trust_mode") != trust_mode:
-            log(f"cached classify has trust_mode={classified.get('trust_mode')}, expected {trust_mode}; reclassifying")
+            log(
+                f"cached classify has trust_mode={classified.get('trust_mode')}, expected {trust_mode}; reclassifying"
+            )
             classified = classify.classify_scan(scan_payload, trust_mode=trust_mode)
             if classify_out:
                 Path(classify_out).write_text(
-                    json.dumps(classified, indent=2) + "\n", encoding="utf-8")
+                    json.dumps(classified, indent=2) + "\n", encoding="utf-8"
+                )
         else:
             log(f"read existing classify output: {classify_out}")
     else:
         classified = classify.classify_scan(scan_payload, trust_mode=trust_mode)
         if classify_out:
             Path(classify_out).write_text(
-                json.dumps(classified, indent=2) + "\n", encoding="utf-8")
+                json.dumps(classified, indent=2) + "\n", encoding="utf-8"
+            )
 
     # Step 2b — zero-trust verify (no-trust mode only).
     if trust_mode == "no-trust":
@@ -254,7 +282,8 @@ def run(repo_root: str,
         )
         if classify_out:
             Path(classify_out).write_text(
-                json.dumps(classified, indent=2) + "\n", encoding="utf-8")
+                json.dumps(classified, indent=2) + "\n", encoding="utf-8"
+            )
 
     rows = _enrich_rows(classified, scan_payload)
     fr_orphans = classified.get("fr_orphans", [])
@@ -264,13 +293,26 @@ def run(repo_root: str,
     rollup_mismatches = classified.get("rollup_mismatches", [])
 
     # Phase 1 report fields.
-    actionable = {"open", "incomplete", "proof_demand", "doc_sync", "unverified", "rollup_mismatch",
-                  "fr_orphan", "ds_orphan", "dt_orphan", "pr_orphan",
-                  "next_action_complete", "next_action_pending"}
+    actionable = {
+        "open",
+        "incomplete",
+        "proof_demand",
+        "doc_sync",
+        "unverified",
+        "rollup_mismatch",
+        "fr_orphan",
+        "ds_orphan",
+        "dt_orphan",
+        "pr_orphan",
+        "next_action_complete",
+        "next_action_pending",
+    }
     incomplete = sum(1 for r in rows if r["classification"] == "incomplete")
     doc_sync = sum(1 for r in rows if r["classification"] == "doc_sync")
     unverified = sum(1 for r in rows if r["classification"] == "unverified")
-    skipped = sum(1 for r in rows if r["classification"] in ("skip", "skip_next_action"))
+    skipped = sum(
+        1 for r in rows if r["classification"] in ("skip", "skip_next_action")
+    )
 
     # Actionable rows.
     issued_rows: list[dict[str, Any]] = []
@@ -317,7 +359,9 @@ def run(repo_root: str,
             target_doc = o.get("target_doc") or "BACKLOG.md"
             row_id = o.get("id", "")
             if not item.get("closing_condition"):
-                item["closing_condition"] = f"Reconcile {row_id} in {target_doc}: set row {row_id} to Done"
+                item["closing_condition"] = (
+                    f"Reconcile {row_id} in {target_doc}: set row {row_id} to Done"
+                )
             issued_rows.append(item)
 
     for rm in rollup_mismatches:
@@ -329,7 +373,9 @@ def run(repo_root: str,
         if not item.get("source_doc"):
             item["source_doc"] = f"{feat}/BACKLOG.md"
         if not item.get("closing_condition"):
-            item["closing_condition"] = f"Reconcile {feat}/src/ state with roll-up claim; gate: python3 -m pytest {feat}/tests -q passes"
+            item["closing_condition"] = (
+                f"Reconcile {feat}/src/ state with roll-up claim; gate: python3 -m pytest {feat}/tests -q passes"
+            )
         issued_rows.append(item)
 
     actionable_verdict_count = len(issued_rows)
@@ -355,9 +401,13 @@ def run(repo_root: str,
     if dry_run:
         by_folder: dict[str, list[dict[str, Any]]] = {}
         for r in issued_rows:
-            by_folder.setdefault(r.get("folder", r.get("feature", "root")), []).append(r)
-        log(f"DRY-RUN: {len(by_folder)} would-be folder issue(s); "
-            f"{len(issued_rows)} total actionable rows; {len(pending_infra)} pending-infra")
+            by_folder.setdefault(r.get("folder", r.get("feature", "root")), []).append(
+                r
+            )
+        log(
+            f"DRY-RUN: {len(by_folder)} would-be folder issue(s); "
+            f"{len(issued_rows)} total actionable rows; {len(pending_infra)} pending-infra"
+        )
         for folder in sorted(by_folder):
             rows = by_folder[folder]
             counts: dict[str, int] = {}
@@ -378,16 +428,23 @@ def run(repo_root: str,
         if report_path:
             report = dict(report_phase1)
             report["pending_infra"] = pending_infra
-            report["invariant_ok"] = (len(pending_infra) == 0)
-            Path(report_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            report["invariant_ok"] = len(pending_infra) == 0
+            Path(report_path).write_text(
+                json.dumps(report, indent=2) + "\n", encoding="utf-8"
+            )
         return 0
 
     # Step 3-5 — open issues (live) + ledger.
     ledger_entries: list[dict[str, Any]] = []
     run_id = started[:10]
 
-    def emit_ledger(row: dict[str, Any], cls: str, issue: int | None,
-                    action: str, evidence: str = "") -> None:
+    def emit_ledger(
+        row: dict[str, Any],
+        cls: str,
+        issue: int | None,
+        action: str,
+        evidence: str = "",
+    ) -> None:
         fr = row.get("fr_refs") or []
         if not fr and row.get("fr"):
             fr = row["fr"]
@@ -408,7 +465,10 @@ def run(repo_root: str,
             "issue": int(issue or 0),
             "action": action,
         }
-        if entry["action"] in ("created", "commented") and not entry["closing_condition"]:
+        if (
+            entry["action"] in ("created", "commented")
+            and not entry["closing_condition"]
+        ):
             entry["closing_condition"] = "—"
         ledger_entries.append(entry)
 
@@ -416,12 +476,27 @@ def run(repo_root: str,
     commented_count = 0
 
     try:
-        _ensure_labels(["spec-issue", "incomplete", "proof_demand", "open", "doc_sync",
-                       "unverified", "next_action_pending", "pr_orphan", "fr_orphan",
-                       "ds_orphan", "dt_orphan", "rollup_mismatch"])
+        _ensure_labels(
+            [
+                "spec-issue",
+                "incomplete",
+                "proof_demand",
+                "open",
+                "doc_sync",
+                "unverified",
+                "next_action_pending",
+                "pr_orphan",
+                "fr_orphan",
+                "ds_orphan",
+                "dt_orphan",
+                "rollup_mismatch",
+            ]
+        )
         by_folder = {}
         for r in issued_rows:
-            by_folder.setdefault(r.get("folder", r.get("feature", "root")), []).append(r)
+            by_folder.setdefault(r.get("folder", r.get("feature", "root")), []).append(
+                r
+            )
         for folder in sorted(by_folder):
             rows = by_folder[folder]
             counts = {}
@@ -446,8 +521,13 @@ def run(repo_root: str,
             created_count += 1
             for r in rows:
                 cls = r.get("classification", "")
-                emit_ledger(r, cls, issue, "created",
-                            evidence=f"{cls}: {r.get('row_text','')[:120]}")
+                emit_ledger(
+                    r,
+                    cls,
+                    issue,
+                    "created",
+                    evidence=f"{cls}: {r.get('row_text', '')[:120]}",
+                )
             ledger_p = Path(ledger_path)
             if not ledger_p.parent.is_dir():
                 ledger_p.parent.mkdir(parents=True, exist_ok=True)
@@ -461,9 +541,11 @@ def run(repo_root: str,
             report["created"] = created_count
             report["commented"] = commented_count
             report["pending_infra"] = pending_infra
-            report["invariant_ok"] = (len(pending_infra) == 0)
+            report["invariant_ok"] = len(pending_infra) == 0
             report["actionable_verdict_count"] = created_count + commented_count
-            Path(report_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            Path(report_path).write_text(
+                json.dumps(report, indent=2) + "\n", encoding="utf-8"
+            )
     except GhAuthError as exc:
         log(f"GH_AUTH_REQUIRED: {exc}")
         return 1
@@ -478,7 +560,9 @@ def run(repo_root: str,
     try:
         result = _run_validate(str(repo), ledger_path, report_path)
     except GhAuthError:
-        log("GH_AUTH_REQUIRED: resolve auth with the github-workflow skill, or pass --dry-run")
+        log(
+            "GH_AUTH_REQUIRED: resolve auth with the github-workflow skill, or pass --dry-run"
+        )
         return 1
     except RuntimeError as exc:
         log(f"validation failed: {exc}")
@@ -490,11 +574,15 @@ def run(repo_root: str,
     violations = result.get("violations", [])
     if violations:
         for v in violations:
-            log(f"violation [{v.get('field')}] row {v.get('row_id')}: {v.get('message')}")
+            log(
+                f"violation [{v.get('field')}] row {v.get('row_id')}: {v.get('message')}"
+            )
         return 1
 
-    log(f"run complete: {created_count} created, {commented_count} commented, "
-        f"{len(pending_infra)} pending-infra, validate ok")
+    log(
+        f"run complete: {created_count} created, {commented_count} commented, "
+        f"{len(pending_infra)} pending-infra, validate ok"
+    )
     return 0
 
 
@@ -530,7 +618,9 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="run.py")
-    parser.add_argument("trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust")
+    parser.add_argument(
+        "trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust"
+    )
     parser.add_argument("--repo-root", default=None)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--discovery", default=None)

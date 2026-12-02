@@ -12,36 +12,28 @@ from __future__ import annotations
 import json
 import sys
 from io import StringIO
-from pathlib import Path
 
 # ─── Bootstrap sys.path via the shared helper ──────────────────────────
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-from shared.src.common.taxonomy_sdc_error import (  # noqa: E402
-    HostError,
-    PlanUsageError,
-    SdcError,
-)
-from shared.src.host.taxonomy_host_request import (  # noqa: E402
-    HostRequest,
-    HostResult,
-)
-from shared.src.memory.taxonomy_memory_request import (  # noqa: E402
-    MemoryRequest,
-    MemoryResult,
-)
-from shared.src.planner.taxonomy_planner_request import (  # noqa: E402
-    PlanRequest,
-    PlanResult,
-)
-from cli.src.surface_sdc_command import (  # noqa: E402
+from unittest.mock import MagicMock
+
+from cli.src.surface_sdc_command import (
     cmd_sdc,
     reset_capabilities,
     set_capabilities,
 )
-from unittest.mock import MagicMock  # noqa: E402
+from host.src.taxonomy_host_request import (
+    HostResult,
+)
+from memory.src.taxonomy_memory_request import (
+    MemoryResult,
+)
+from planner.src.taxonomy_planner_request import (
+    PlanResult,
+)
 
 
 def _wire(cap_host=None, cap_memory=None, cap_planner=None, git=None) -> None:
@@ -75,6 +67,7 @@ class _Capture:
 
 # ── host ────────────────────────────────────────────────────────────────
 
+
 def test_host_setup_prints_json_and_exits_zero():
     cap = MagicMock()
     cap.dispatch.return_value = HostResult(
@@ -93,7 +86,11 @@ def test_host_setup_prints_json_and_exits_zero():
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 0
     data = json.loads(out.getvalue())
-    assert data == {"python": "/usr/bin/python3", "scratch_dir": "/tmp/scratch", "run_id": "abc12345"}
+    assert data == {
+        "python": "/usr/bin/python3",
+        "scratch_dir": "/tmp/scratch",
+        "run_id": "abc12345",
+    }
     assert err.getvalue() == ""
 
 
@@ -130,6 +127,7 @@ def test_host_cleanup_all_success_exits_zero():
 
 
 # ── memory ──────────────────────────────────────────────────────────────
+
 
 def test_memory_path_prints_path():
     cap = MagicMock()
@@ -178,6 +176,7 @@ def test_memory_read_empty_no_extra_newline():
 
 # ── validate-plan ───────────────────────────────────────────────────────
 
+
 def test_validate_plan_valid_exits_zero():
     cap = MagicMock()
     cap.execute.return_value = PlanResult(valid=True, pr_count=2, errors=[])
@@ -216,7 +215,7 @@ def test_validate_plan_invalid_writes_stderr_exits_one():
 
 def test_validate_plan_raises_plan_validation_error():
     """When the planner raises PlanValidationError, output goes to stderr."""
-    from shared.src.common.taxonomy_sdc_error import PlanValidationError
+    from shared.src.taxonomy_sdc_error import PlanValidationError
 
     cap = MagicMock()
     cap.execute.side_effect = PlanValidationError("DAG has a cycle: PR 1 -> PR 2")
@@ -236,6 +235,7 @@ def test_validate_plan_raises_plan_validation_error():
 
 
 # ── error taxonomy ──────────────────────────────────────────────────────
+
 
 def test_unwired_planner_exits_one_not_two():
     """Unwired planner is a runtime failure (exit 1), not a usage error (exit 2)."""
@@ -285,18 +285,26 @@ def test_missing_required_arg_exits_two():
 
 # ── capability injection / reset ────────────────────────────────────────
 
+
 def test_set_and_reset_capabilities_isolated():
     _wire()
     from cli.src.surface_sdc_command import _HOST_AGENT
+
     assert _HOST_AGENT is not None
     reset_capabilities()
-    from cli.src.surface_sdc_command import _HOST_AGENT, _MEMORY_CAPABILITY, _PLANNER_CAPABILITY
+    from cli.src.surface_sdc_command import (
+        _HOST_AGENT,
+        _MEMORY_CAPABILITY,
+        _PLANNER_CAPABILITY,
+    )
+
     assert _HOST_AGENT is None
     assert _MEMORY_CAPABILITY is None
     assert _PLANNER_CAPABILITY is None
 
 
 # ── unexpected error path ───────────────────────────────────────────────
+
 
 def test_unexpected_error_prints_error_exits_one():
     cap = MagicMock()
@@ -316,9 +324,9 @@ def test_unexpected_error_prints_error_exits_one():
 
 # ── new behavior contracts ──────────────────────────────────────────────
 
+
 def test_invalid_dag_report_goes_to_stdout_full_schema():
     """Invalid DAG → full 7-field JSON report on stdout, exit code 1."""
-    from shared.src.common.taxonomy_sdc_error import PlanNotWiredError
 
     cap = MagicMock()
     cap.execute.return_value = PlanResult(
@@ -351,7 +359,8 @@ def test_invalid_dag_report_goes_to_stdout_full_schema():
 
 def test_bad_json_via_file_names_the_file_in_error():
     """--file with invalid JSON → 'invalid JSON in <file>', not 'on stdin'."""
-    import tempfile, os
+    import os
+    import tempfile
 
     bad_file = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
     bad_file.write("{not valid json}")
@@ -413,18 +422,23 @@ def test_host_setup_json_is_indented():
         sys.stdout = old_out
     assert code == 0
     data = json.loads(out.getvalue())
-    assert data == {"python": "/usr/bin/python3", "scratch_dir": "/tmp/scratch", "run_id": "abc12345"}
+    assert data == {
+        "python": "/usr/bin/python3",
+        "scratch_dir": "/tmp/scratch",
+        "run_id": "abc12345",
+    }
     # indent=2 produces multi-line output
     assert out.getvalue().count("\n") >= 2
 
 
 # ── memory top ───────────────────────────────────────────────────────────
 
+
 def _run_top(argv, result):
     cap = MagicMock()
     cap.execute.return_value = result
     _wire(cap_memory=cap)
-    cap2 = MagicMock()
+    MagicMock()
     out = StringIO()
     err = StringIO()
     old_out, old_err = sys.stdout, sys.stderr
@@ -458,7 +472,7 @@ def test_memory_top_prints_json():
 
 def test_memory_top_n_and_category_flags():
     res = MemoryResult(top_patterns=[], top_total=0, top_exists=False)
-    code, data, _, cap = _run_top(
+    code, _data, _, cap = _run_top(
         ["memory", "top", "--n", "5", "--category", "Planning"], res
     )
     assert code == 0
@@ -484,6 +498,7 @@ def test_memory_top_invalid_n_exits_two():
 
 
 # ── worktree ─────────────────────────────────────────────────────────────
+
 
 def _run_worktree(argv: list[str], result):
     cap = MagicMock()
@@ -522,12 +537,10 @@ def _run_git(argv, result):
 
 
 def test_worktree_create_prints_manifest_exits_zero():
-    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+    from worktree.src.taxonomy_worktree_request import WorktreeResult
 
     res = WorktreeResult(payload={"name": "feat", "status": "active"}, exit_code=0)
-    code, data, err, cap = _run_worktree(
-        ["worktree", "create", "--name", "feat"], res
-    )
+    code, data, err, cap = _run_worktree(["worktree", "create", "--name", "feat"], res)
     assert code == 0
     assert data["name"] == "feat"
     assert err == ""
@@ -537,10 +550,10 @@ def test_worktree_create_prints_manifest_exits_zero():
 
 
 def test_worktree_rm_forwards_worktree_id():
-    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+    from worktree.src.taxonomy_worktree_request import WorktreeResult
 
     res = WorktreeResult(payload={"name": "feat"}, exit_code=0)
-    code, data, _, cap = _run_worktree(
+    code, _data, _, cap = _run_worktree(
         ["worktree", "rm", "--worktree-id", "feat", "--force"], res
     )
     assert code == 0
@@ -551,7 +564,7 @@ def test_worktree_rm_forwards_worktree_id():
 
 
 def test_worktree_ls_prints_listing():
-    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+    from worktree.src.taxonomy_worktree_request import WorktreeResult
 
     res = WorktreeResult(payload={"worktrees": [], "count": 0}, exit_code=0)
     code, data, _, cap = _run_worktree(["worktree", "ls", "--repo", "r"], res)
@@ -563,17 +576,18 @@ def test_worktree_ls_prints_listing():
 
 
 def test_worktree_git_cwd_prints_probe():
-    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+    from worktree.src.taxonomy_worktree_request import WorktreeResult
 
     res = WorktreeResult(
         payload={"toplevel": "/x", "repo": "x", "branch": "main"}, exit_code=0
     )
-    code, data, _, cap = _run_worktree(["worktree", "git-cwd"], res)
+    code, data, _, _cap = _run_worktree(["worktree", "git-cwd"], res)
     assert code == 0
     assert data["repo"] == "x"
+
+
 def test_worktree_classified_error_emits_json_object_to_stderr():
-    from shared.src.common.taxonomy_sdc_error import WorktreeError
-    from shared.src.worktree.taxonomy_worktree_request import WorktreeResult
+    from shared.src.taxonomy_sdc_error import WorktreeError
 
     cap = MagicMock()
     cap.execute.side_effect = WorktreeError("worktree: not inside a git repository")
@@ -612,7 +626,7 @@ def test_worktree_not_wired_exits_one():
 
 
 def test_git_watchlist_list_prints_repos():
-    from shared.src.git.taxonomy_git_request import GitWatchlistResult
+    from git.src.taxonomy_git_request import GitWatchlistResult
 
     res = GitWatchlistResult(action="list", entries=[{"owner": "o", "name": "n"}])
     code, data, err, cap = _run_git(["git", "watchlist", "list"], res)
@@ -624,7 +638,7 @@ def test_git_watchlist_list_prints_repos():
 
 
 def test_git_checks_green_exits_zero():
-    from shared.src.git.taxonomy_git_request import GitChecksResult
+    from git.src.taxonomy_git_request import GitChecksResult
 
     res = GitChecksResult(state="green", green=True)
     code, data, err, _ = _run_git(["git", "checks", "--pr", "42"], res)
@@ -635,7 +649,7 @@ def test_git_checks_green_exits_zero():
 
 
 def test_git_checks_red_exits_one():
-    from shared.src.git.taxonomy_git_request import GitChecksResult
+    from git.src.taxonomy_git_request import GitChecksResult
 
     res = GitChecksResult(state="red", green=False, per_check=[{"x": 1}])
     code, data, _, _ = _run_git(["git", "checks", "--pr", "42"], res)
@@ -644,7 +658,7 @@ def test_git_checks_red_exits_one():
 
 
 def test_git_gate_ok_exits_zero():
-    from shared.src.git.taxonomy_git_request import GitGateResult
+    from git.src.taxonomy_git_request import GitGateResult
 
     res = GitGateResult(ok=True, author="rakaarwaky")
     cap = MagicMock()
@@ -663,7 +677,7 @@ def test_git_gate_ok_exits_zero():
 
 
 def test_git_gate_refused_exits_one():
-    from shared.src.git.taxonomy_git_request import GitGateResult
+    from git.src.taxonomy_git_request import GitGateResult
 
     res = GitGateResult(ok=False, author="stranger", reason="author=stranger")
     cap = MagicMock()
@@ -698,7 +712,7 @@ def test_git_not_wired_emits_json_error():
 
 
 def test_git_usage_error_emits_json_error():
-    from shared.src.common.taxonomy_sdc_error import GitUsageError
+    from shared.src.taxonomy_sdc_error import GitUsageError
 
     cap = MagicMock()
     cap.dispatch.side_effect = GitUsageError("git: unknown watchlist action 'bogus'")

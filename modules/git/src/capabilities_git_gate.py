@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 
-from shared.src.common.taxonomy_sdc_error import GitError, GitParseError
-from shared.src.git.contract_git_protocol import IGitGhGateProtocol
-from shared.src.git.taxonomy_git_constant import DEFAULT_GATE_AUTHOR
-from shared.src.git.taxonomy_git_request import GitGateRequest, GitGateResult
-from shared.src.git.utility_git_helper import gh_run, strip_ansi
+from git.src.contract_git_protocol import IGitGhGateProtocol
+from git.src.taxonomy_git_constant import DEFAULT_GATE_AUTHOR
+from git.src.taxonomy_git_request import GitGateRequest, GitGateResult
+from git.src.utility_git_helper import gh_run, strip_ansi
+from shared.src.taxonomy_sdc_error import GitError, GitParseError
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
 
@@ -31,7 +31,9 @@ class CapabilitiesGitGate(IGitGhGateProtocol):
     def gate(self, request: GitGateRequest) -> GitGateResult:
         result = self._runner(self._gate_args(request))
         if result.returncode != 0:
-            raise GitError(f"git: gh pr view failed: {result.stderr.strip() or result.returncode}")
+            raise GitError(
+                f"git: gh pr view failed: {result.stderr.strip() or result.returncode}"
+            )
         raw = strip_ansi(result.stdout.strip())
         if not raw:
             return GitGateResult(ok=False, reason="no PR data")

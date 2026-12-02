@@ -12,9 +12,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from shared.src.issue.contract_issue_protocol import IIssueLedgerProtocol
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.issue.utility_issue_ledger import (
+from issue.src.contract_issue_protocol import IIssueLedgerProtocol
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.utility_issue_ledger import (
     read_ledger,
     verify_ledger_invariants,
 )

@@ -9,8 +9,8 @@ Verifies that git capabilities implement their protocol interfaces:
 
 from __future__ import annotations
 
-from shared.src.git.contract_git_aggregate import IGitAggregate
-from shared.src.git.contract_git_protocol import (
+from git.src.contract_git_aggregate import IGitAggregate
+from git.src.contract_git_protocol import (
     IGitGhChecksProtocol,
     IGitGhGateProtocol,
     IGitWatchlistProtocol,

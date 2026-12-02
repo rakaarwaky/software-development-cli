@@ -14,11 +14,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-from memory.src.capabilities_memory_top import CapabilitiesTop
 from memory.src.capabilities_memory_writer import CapabilitiesWriter
-from shared.src.common.taxonomy_sdc_error import SpecError
-from shared.src.memory.taxonomy_memory_request import MemoryResult
+from memory.src.taxonomy_memory_request import MemoryResult
+from shared.src.taxonomy_sdc_error import SpecError
 
 
 class TestCapabilitiesWriterValidation:
@@ -215,14 +213,12 @@ class TestCapabilitiesWriterWorkflowPrefixValidation:
 def _concurrent_worker(spec: dict, home_dir: str, repo_dir: str) -> None:
     """Worker function for concurrency test running in separate process."""
     import os
-    import sys
-    from pathlib import Path
 
     os.environ["HOME"] = home_dir
     os.chdir(repo_dir)
     # The forkserver does not inherit the parent's sys.path mutations, so
     # re-bootstrap the module roots before importing memory.src.*.
-    from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+    from shared.src.utility_sdc_common import bootstrap_ns_roots
 
     bootstrap_ns_roots()
     from memory.src.capabilities_memory_writer import CapabilitiesWriter

@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import sys
 
-from shared.src.common.taxonomy_sdc_error import MemoryHelperError
-from shared.src.common.taxonomy_sdc_vo import MemoryContent, WorkspaceId
-from shared.src.memory.contract_memory_protocol import IMemoryReaderProtocol
-from shared.src.memory.utility_memory_helper import get_workspace_id, memory_paths
+from memory.src.contract_memory_protocol import IMemoryReaderProtocol
+from memory.src.utility_memory_helper import get_workspace_id, memory_paths
+from shared.src.taxonomy_sdc_error import MemoryHelperError
+from shared.src.taxonomy_sdc_vo import MemoryContent, WorkspaceId
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

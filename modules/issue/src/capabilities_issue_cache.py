@@ -5,9 +5,9 @@ Implements IIssueCacheProtocol: thin wrapper over the shared ``utility_issue_cac
 
 from __future__ import annotations
 
-from shared.src.issue.contract_issue_protocol import IIssueCacheProtocol
-from shared.src.issue.taxonomy_issue_request import IssueRequest, IssueResult
-from shared.src.issue.utility_issue_cache import check
+from issue.src.contract_issue_protocol import IIssueCacheProtocol
+from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
+from issue.src.utility_issue_cache import check
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -19,6 +19,7 @@ class CapabilitiesIssueCache(IIssueCacheProtocol):
 
     def cache(self, request: IssueRequest) -> IssueResult:
         from pathlib import Path
+
         result = check(
             Path(request.repo_root).resolve(),
             Path(request.discovery),

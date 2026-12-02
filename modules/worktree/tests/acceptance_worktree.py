@@ -5,12 +5,13 @@ Proves: business requirement met.
 
 from __future__ import annotations
 
-import pytest
+from worktree.src.taxonomy_worktree_request import WorktreeRequest
 
 from modules.worktree.src.agent_worktree_orchestrator import WorktreeAgent
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
-from modules.worktree.src.capabilities_worktree_manifest import CapabilitiesWorktreeManifest
-from shared.src.worktree.taxonomy_worktree_request import WorktreeRequest
+from modules.worktree.src.capabilities_worktree_manifest import (
+    CapabilitiesWorktreeManifest,
+)
 
 
 def _make_orchestrator() -> WorktreeAgent:
@@ -35,7 +36,7 @@ class TestFRWORKTREE002Acceptance:
 
     def test_manifest_write_and_read(self, tmp_path, monkeypatch) -> None:
         monkeypatch.setattr(
-            "shared.src.worktree.utility_worktree_helper.worktree_root",
+            "worktree.src.utility_worktree_helper.worktree_root",
             lambda: tmp_path / "worktrees",
         )
         cap = CapabilitiesWorktreeManifest()

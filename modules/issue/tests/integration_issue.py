@@ -16,7 +16,7 @@ from issue.src.capabilities_issue_run import CapabilitiesIssueRun
 from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
 from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
-from shared.src.issue.contract_issue_aggregate import IIssueAggregate
+from issue.src.contract_issue_aggregate import IIssueAggregate
 
 
 def _make_agent() -> IssueAgent:

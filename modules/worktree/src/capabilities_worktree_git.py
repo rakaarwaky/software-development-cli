@@ -11,13 +11,13 @@ into concrete capabilities.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import WorktreeUsageError
-from shared.src.worktree.contract_worktree_protocol import IWorktreeGitProtocol
-from shared.src.worktree.taxonomy_worktree_request import (
+from shared.src.taxonomy_sdc_error import WorktreeUsageError
+from worktree.src.contract_worktree_protocol import IWorktreeGitProtocol
+from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
-from shared.src.worktree.utility_worktree_helper import (
+from worktree.src.utility_worktree_helper import (
     current_branch,
     git_toplevel,
     git_worktree_add,
@@ -57,9 +57,7 @@ class CapabilitiesWorktreeGit(IWorktreeGitProtocol):
                 payload={"worktrees": entries, "count": len(entries)},
                 exit_code=0,
             )
-        raise WorktreeUsageError(
-            f"worktree git: unsupported action {request.action!r}"
-        )
+        raise WorktreeUsageError(f"worktree git: unsupported action {request.action!r}")
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

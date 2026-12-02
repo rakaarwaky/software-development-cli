@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shared.src.issue.contract_issue_aggregate import IIssueAggregate
+from issue.src.contract_issue_aggregate import IIssueAggregate
 
 from modules.issue.src.agent_issue_orchestrator import IssueAgent
 from modules.issue.src.capabilities_issue_cache import CapabilitiesIssueCache

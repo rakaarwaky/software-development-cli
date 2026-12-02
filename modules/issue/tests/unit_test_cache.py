@@ -10,26 +10,68 @@ import json
 from pathlib import Path
 from typing import Any
 
-from shared.src.issue import utility_issue_cache as cache
+from issue.src import utility_issue_cache as cache
 
 REPO = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
 
+
 def _discovery(tmp_path: Path) -> Path:
     disc = tmp_path / "test-discovery.json"
-    disc.write_text(json.dumps({
-        "root": ["ROADMAP.md"],
-        "features": [
-            {"name": "modules/featurename", "dir": "modules/featurename", "docs": ["modules/featurename/BACKLOG.md"]},
-            {"name": "modules/surfacename", "dir": "modules/surfacename", "docs": ["modules/surfacename/BACKLOG.md"]},
-            {"name": "modules/shared", "dir": "modules/shared", "docs": ["modules/shared/BACKLOG.md"]},
-            {"name": "packages/featurename", "dir": "packages/featurename", "docs": ["packages/featurename/BACKLOG.md"]},
-            {"name": "packages/surfacename", "dir": "packages/surfacename", "docs": ["packages/surfacename/BACKLOG.md"]},
-            {"name": "packages/shared", "dir": "packages/shared", "docs": ["packages/shared/BACKLOG.md"]},
-            {"name": "crates/featurename", "dir": "crates/featurename", "docs": ["crates/featurename/BACKLOG.md"]},
-            {"name": "crates/surfacename", "dir": "crates/surfacename", "docs": ["crates/surfacename/BACKLOG.md"]},
-            {"name": "crates/shared", "dir": "crates/shared", "docs": ["crates/shared/BACKLOG.md"]},
-        ],
-    }), encoding="utf-8")
+    disc.write_text(
+        json.dumps(
+            {
+                "root": ["ROADMAP.md"],
+                "features": [
+                    {
+                        "name": "modules/featurename",
+                        "dir": "modules/featurename",
+                        "docs": ["modules/featurename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "modules/surfacename",
+                        "dir": "modules/surfacename",
+                        "docs": ["modules/surfacename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "modules/shared",
+                        "dir": "modules/shared",
+                        "docs": ["modules/shared/BACKLOG.md"],
+                    },
+                    {
+                        "name": "packages/featurename",
+                        "dir": "packages/featurename",
+                        "docs": ["packages/featurename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "packages/surfacename",
+                        "dir": "packages/surfacename",
+                        "docs": ["packages/surfacename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "packages/shared",
+                        "dir": "packages/shared",
+                        "docs": ["packages/shared/BACKLOG.md"],
+                    },
+                    {
+                        "name": "crates/featurename",
+                        "dir": "crates/featurename",
+                        "docs": ["crates/featurename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "crates/surfacename",
+                        "dir": "crates/surfacename",
+                        "docs": ["crates/surfacename/BACKLOG.md"],
+                    },
+                    {
+                        "name": "crates/shared",
+                        "dir": "crates/shared",
+                        "docs": ["crates/shared/BACKLOG.md"],
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     return disc
 
 

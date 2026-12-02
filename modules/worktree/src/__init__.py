@@ -1,0 +1,28 @@
+"""Worktree feature crate — taxonomy, contract, capabilities, agent, root layers."""
+
+__all__ = [
+    "WORKTREE_ACTIONS",
+    "CapabilitiesWorktreeGit",
+    "CapabilitiesWorktreeManifest",
+    "IWorktreeAggregate",
+    "IWorktreeGitProtocol",
+    "IWorktreeManifestProtocol",
+    "WorktreeAgent",
+    "WorktreeRequest",
+    "WorktreeResult",
+    "build_manifest",
+    "create_worktree_feature",
+    "git_toplevel",
+    "git_worktree_add",
+    "git_worktree_list",
+    "git_worktree_remove",
+    "list_manifests",
+    "manifest_dir",
+    "manifest_path",
+    "parse_porcelain",
+    "read_manifest",
+    "slugify",
+    "transition_status",
+    "worktree_root",
+    "write_manifest",
+]

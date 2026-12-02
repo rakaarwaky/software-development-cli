@@ -6,15 +6,15 @@ Implements IHostSetupProtocol: creates the per-repo artifact root under
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_constant import VALID_SKILL_SUBDIRS
-from shared.src.common.taxonomy_sdc_error import HostError
-from shared.src.common.taxonomy_sdc_vo import SkillSubdir
-from shared.src.host.contract_host_protocol import IHostSetupProtocol
-from shared.src.host.taxonomy_host_request import HostResult
-from shared.src.host.utility_host_helper import (
+from host.src.contract_host_protocol import IHostSetupProtocol
+from host.src.taxonomy_host_request import HostResult
+from host.src.utility_host_helper import (
     make_setup_result,
     resolve_subdir,
 )
+from shared.src.taxonomy_sdc_constant import VALID_SKILL_SUBDIRS
+from shared.src.taxonomy_sdc_error import HostError
+from shared.src.taxonomy_sdc_vo import SkillSubdir
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 

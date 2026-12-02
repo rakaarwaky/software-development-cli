@@ -6,38 +6,84 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
 
+
 def _discovery() -> str:
     """Generate discovery JSON for the 3-tier sample repo fixture."""
-    return json.dumps({
-        "root": ["ROADMAP.md"],
-        "features": [
-            {"name": "modules/featurename", "dir": "modules/featurename", "docs": ["modules/featurename/BACKLOG.md"]},
-            {"name": "modules/surfacename", "dir": "modules/surfacename", "docs": ["modules/surfacename/BACKLOG.md"]},
-            {"name": "modules/shared", "dir": "modules/shared", "docs": ["modules/shared/BACKLOG.md"]},
-            {"name": "packages/featurename", "dir": "packages/featurename", "docs": ["packages/featurename/BACKLOG.md"]},
-            {"name": "packages/surfacename", "dir": "packages/surfacename", "docs": ["packages/surfacename/BACKLOG.md"]},
-            {"name": "packages/shared", "dir": "packages/shared", "docs": ["packages/shared/BACKLOG.md"]},
-            {"name": "crates/featurename", "dir": "crates/featurename", "docs": ["crates/featurename/BACKLOG.md"]},
-            {"name": "crates/surfacename", "dir": "crates/surfacename", "docs": ["crates/surfacename/BACKLOG.md"]},
-            {"name": "crates/shared", "dir": "crates/shared", "docs": ["crates/shared/BACKLOG.md"]},
-        ],
-    })
+    return json.dumps(
+        {
+            "root": ["ROADMAP.md"],
+            "features": [
+                {
+                    "name": "modules/featurename",
+                    "dir": "modules/featurename",
+                    "docs": ["modules/featurename/BACKLOG.md"],
+                },
+                {
+                    "name": "modules/surfacename",
+                    "dir": "modules/surfacename",
+                    "docs": ["modules/surfacename/BACKLOG.md"],
+                },
+                {
+                    "name": "modules/shared",
+                    "dir": "modules/shared",
+                    "docs": ["modules/shared/BACKLOG.md"],
+                },
+                {
+                    "name": "packages/featurename",
+                    "dir": "packages/featurename",
+                    "docs": ["packages/featurename/BACKLOG.md"],
+                },
+                {
+                    "name": "packages/surfacename",
+                    "dir": "packages/surfacename",
+                    "docs": ["packages/surfacename/BACKLOG.md"],
+                },
+                {
+                    "name": "packages/shared",
+                    "dir": "packages/shared",
+                    "docs": ["packages/shared/BACKLOG.md"],
+                },
+                {
+                    "name": "crates/featurename",
+                    "dir": "crates/featurename",
+                    "docs": ["crates/featurename/BACKLOG.md"],
+                },
+                {
+                    "name": "crates/surfacename",
+                    "dir": "crates/surfacename",
+                    "docs": ["crates/surfacename/BACKLOG.md"],
+                },
+                {
+                    "name": "crates/shared",
+                    "dir": "crates/shared",
+                    "docs": ["crates/shared/BACKLOG.md"],
+                },
+            ],
+        }
+    )
 
 
-from shared.src.issue import utility_issue_scan as scan
+from issue.src import utility_issue_scan as scan
 
 
-def _run(tmp_path: Path | None = None, features_filter: list[str] | None = None) -> dict[str, Any]:
+def _run(
+    tmp_path: Path | None = None, features_filter: list[str] | None = None
+) -> dict[str, Any]:
     if tmp_path is not None:
         disc_path = tmp_path / "test-discovery.json"
         disc_path.write_text(_discovery(), encoding="utf-8")
-        return scan.run_scan(str(REPO_ROOT), str(disc_path), features_filter=features_filter)
+        return scan.run_scan(
+            str(REPO_ROOT), str(disc_path), features_filter=features_filter
+        )
     # Fallback for callers that don't pass tmp_path
     import tempfile
+
     with tempfile.TemporaryDirectory() as td:
         disc_path = Path(td) / "test-discovery.json"
         disc_path.write_text(_discovery(), encoding="utf-8")
-        return scan.run_scan(str(REPO_ROOT), str(disc_path), features_filter=features_filter)
+        return scan.run_scan(
+            str(REPO_ROOT), str(disc_path), features_filter=features_filter
+        )
 
 
 def test_output_doc_paths_include_all_backlogs() -> None:
@@ -52,8 +98,13 @@ def test_output_doc_paths_include_all_backlogs() -> None:
     # rows) → expected "zero rows" warning. All feature BACKLOGs are clean.
     by_doc = {d["doc"]: d for d in result["docs"]}
     assert by_doc["ROADMAP.md"]["warning"] is not None
-    for name in ["modules/featurename", "modules/surfacename", "modules/shared",
-                 "packages/featurename", "crates/shared"]:
+    for name in [
+        "modules/featurename",
+        "modules/surfacename",
+        "modules/shared",
+        "packages/featurename",
+        "crates/shared",
+    ]:
         d = by_doc[f"{name}/BACKLOG.md"]
         assert d["warning"] is None, f"unexpected warning for {d['doc']}"
 
@@ -114,7 +165,11 @@ def test_unreadable_doc_emits_empty_rows_and_warning(tmp_path: Path) -> None:
     )
     result = scan.run_scan(str(REPO_ROOT), str(discovery))
     assert result["docs"] == [
-        {"doc": "ghost/BACKLOG.md", "rows": [], "warning": "unreadable: ghost/BACKLOG.md"}
+        {
+            "doc": "ghost/BACKLOG.md",
+            "rows": [],
+            "warning": "unreadable: ghost/BACKLOG.md",
+        }
     ]
     assert result["rows"] == []
     assert "unreadable doc: ghost/BACKLOG.md" in result["warnings"]
@@ -148,16 +203,24 @@ def test_fr_groups_keyed_per_feature() -> None:
     assert "FR-FEAT-001" in groups["modules/featurename"]["fr_referenced"]
     assert "FR-FEAT-002" in groups["modules/featurename"]["fr_referenced"]
     # crates/featurename declares FR-CRATE-001 and FR-CRATE-002.
-    assert groups["crates/featurename"]["fr_declared"] == ["FR-CRATE-001", "FR-CRATE-002"]
+    assert groups["crates/featurename"]["fr_declared"] == [
+        "FR-CRATE-001",
+        "FR-CRATE-002",
+    ]
     # Root group has PR IDs.
     assert groups["root"]["pr_declared"] == ["PR-PLATFORM-001", "PR-SURFACE-001"]
 
 
 def test_doc_state_line_captured_for_backlog_owned_feature() -> None:
     # modules/featurename/BACKLOG.md has `State: In Progress`; check parse_doc surfaces it.
-    text = (REPO_ROOT / "modules/featurename" / "BACKLOG.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "modules/featurename" / "BACKLOG.md").read_text(
+        encoding="utf-8"
+    )
     parsed = scan.parse_doc(
-        "modules/featurename/BACKLOG.md", text, "modules/featurename", "modules/featurename"
+        "modules/featurename/BACKLOG.md",
+        text,
+        "modules/featurename",
+        "modules/featurename",
     )
     assert parsed.doc_state == "In Progress"
     assert "FR-FEAT-001" in parsed.ids["fr_declared"]
@@ -186,9 +249,7 @@ def test_roadmap_status_entry_becomes_rollup_claim() -> None:
     parsed = scan.parse_doc("ROADMAP.md", _AES_ROADMAP, "root", ".")
     assert parsed.rows == []
     assert parsed.ids["fr_referenced"] == []
-    assert parsed.rollups == [
-        {"feature": "crates/filesystem", "claimed_state": "Done"}
-    ]
+    assert parsed.rollups == [{"feature": "crates/filesystem", "claimed_state": "Done"}]
     assert parsed.warnings == []
 
 
@@ -208,7 +269,9 @@ _AES_BACKLOG = """# BACKLOG — filesystem
 
 def test_backlog_status_entry_becomes_task_row_without_next_action() -> None:
     parsed = scan.parse_doc(
-        "crates/filesystem/BACKLOG.md", _AES_BACKLOG, "crates/filesystem",
+        "crates/filesystem/BACKLOG.md",
+        _AES_BACKLOG,
+        "crates/filesystem",
         "crates/filesystem",
     )
     assert parsed.rollups == []
@@ -250,7 +313,9 @@ def test_bare_id_entry_heading_without_colon_is_a_row() -> None:
 | PRD.md | spec |
 """
     parsed = scan.parse_doc(
-        "crates/filesystem/BACKLOG.md", text, "crates/filesystem",
+        "crates/filesystem/BACKLOG.md",
+        text,
+        "crates/filesystem",
         "crates/filesystem",
     )
     # Mixed-case scopes register as declared too (FR_ID_RE is case-faithful).
@@ -354,26 +419,28 @@ def test_parse_doc_ds_dt_pr_backlog_status() -> None:
 | State | Done |
 | Updated | 2026-10-18 |
 """
-    parsed = scan.parse_doc("crates/filesystem/BACKLOG.md", text, "crates/filesystem", "crates/filesystem")
-    
+    parsed = scan.parse_doc(
+        "crates/filesystem/BACKLOG.md", text, "crates/filesystem", "crates/filesystem"
+    )
+
     # All three entries should be recognized as task rows
     assert len(parsed.rows) == 3
-    
+
     # Check DS entry
     ds_row = next(r for r in parsed.rows if r["id"] == "DS-FS-001")
     assert ds_row["state"] == "Ready"
     assert "DS-FS-001" in parsed.ids["ds_referenced"]
-    
+
     # Check DT entry
     dt_row = next(r for r in parsed.rows if r["id"] == "DT-FS-002")
     assert dt_row["state"] == "In Progress"
     assert "DT-FS-002" in parsed.ids["dt_referenced"]
-    
+
     # Check PR entry
     pr_row = next(r for r in parsed.rows if r["id"] == "PR-FS-003")
     assert pr_row["state"] == "Done"
     assert "PR-FS-003" in parsed.ids["pr_referenced"]
-    
+
     # All declared
     assert "DS-FS-001" in parsed.ids["ds_declared"]
     assert "DT-FS-002" in parsed.ids["dt_declared"]

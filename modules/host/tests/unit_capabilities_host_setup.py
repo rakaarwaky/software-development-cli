@@ -12,22 +12,18 @@ Covers FRD FR-HOST-001 test cases:
 from __future__ import annotations
 
 import os
-import stat
 import time
 
 import pytest
-
-from shared.src.common.taxonomy_sdc_constant import (
+from host.src.capabilities_host_setup import CapabilitiesHostSetup
+from host.src.taxonomy_host_request import HostResult
+from shared.src.taxonomy_sdc_constant import (
     SKILL_SUBDIR_EXECUTE,
     SKILL_SUBDIR_IMPLEMENT,
     SKILL_SUBDIR_PLAN,
 )
-from shared.src.common.taxonomy_sdc_error import HostError
-from shared.src.common.taxonomy_sdc_vo import SkillSubdir
-from shared.src.host.taxonomy_host_request import HostResult
-
-from host.src.capabilities_host_setup import CapabilitiesHostSetup
-
+from shared.src.taxonomy_sdc_error import HostError
+from shared.src.taxonomy_sdc_vo import SkillSubdir
 
 # ─── Fixtures ────────────────────────────────────────────────────────
 
@@ -139,15 +135,11 @@ class TestSetupUnknownSubdir:
 class TestSetupNotInGitRepo:
     """Not inside a git repository → HostError("not inside a git repository")."""
 
-    def test_raises_host_error(
-        self, setup_cap, not_a_git_repo, develop_root
-    ):
+    def test_raises_host_error(self, setup_cap, not_a_git_repo, develop_root):
         with pytest.raises(HostError, match="not inside a git repository"):
             setup_cap.setup(SkillSubdir(SKILL_SUBDIR_IMPLEMENT))
 
-    def test_no_directory_created(
-        self, setup_cap, not_a_git_repo, develop_root
-    ):
+    def test_no_directory_created(self, setup_cap, not_a_git_repo, develop_root):
         # Record what existed before
         before = set(develop_root.iterdir())
 
@@ -201,6 +193,4 @@ class TestSetupPerformance:
         p95_index = int(n * 0.95)
         p95 = durations[p95_index]
 
-        assert p95 < 100.0, (
-            f"p95 latency {p95:.2f}ms exceeds 100ms threshold"
-        )
+        assert p95 < 100.0, f"p95 latency {p95:.2f}ms exceeds 100ms threshold"

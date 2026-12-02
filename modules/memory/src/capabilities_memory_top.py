@@ -7,19 +7,19 @@ the top-N common issue patterns, optionally filtered by category.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import MemoryHelperError
-from shared.src.common.taxonomy_sdc_vo import (
-    PatternCategory,
-    PatternCount,
-    WorkspaceId,
-)
-from shared.src.memory.contract_memory_protocol import IMemoryTopProtocol
-from shared.src.memory.taxonomy_memory_request import MemoryResult
-from shared.src.memory.utility_memory_helper import (
+from memory.src.contract_memory_protocol import IMemoryTopProtocol
+from memory.src.taxonomy_memory_request import MemoryResult
+from memory.src.utility_memory_helper import (
     get_workspace_id,
     memory_paths,
     parse_memory_file,
     top_patterns,
+)
+from shared.src.taxonomy_sdc_error import MemoryHelperError
+from shared.src.taxonomy_sdc_vo import (
+    PatternCategory,
+    PatternCount,
+    WorkspaceId,
 )
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────

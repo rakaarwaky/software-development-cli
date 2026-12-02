@@ -18,12 +18,10 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from shared.src.common.taxonomy_sdc_error import GitError, GitParseError
-from shared.src.git.taxonomy_git_request import GitChecksRequest, GitGateRequest
-
 from git.src.capabilities_git_checks import CapabilitiesGitChecks
 from git.src.capabilities_git_gate import CapabilitiesGitGate
+from git.src.taxonomy_git_request import GitChecksRequest, GitGateRequest
+from shared.src.taxonomy_sdc_error import GitError, GitParseError
 
 
 class _Result:
@@ -52,7 +50,7 @@ def _cap(result):
 
 
 def _gate_cap(result):
-    from git.src.capabilities_git_gate import CapabilitiesGitGate
+
     return CapabilitiesGitGate(runner=_Runner(result))
 
 
@@ -125,7 +123,9 @@ class TestChecksErrors:
             cap.checks(GitChecksRequest(pr=42))
 
     def test_ansi_is_stripped_before_parse(self):
-        raw = json.dumps({"statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]})
+        raw = json.dumps(
+            {"statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]}
+        )
         colored = "\x1b[32m" + raw + "\x1b[0m"
         result = _cap(_Result(stdout=colored)).checks(GitChecksRequest(pr=42))
         assert result.state == "green"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shared.src.host.contract_host_aggregate import IHostAggregate
+from host.src.contract_host_aggregate import IHostAggregate
 
 from modules.host.src.agent_host_orchestrator import HostAgent
 from modules.host.src.capabilities_host_cleanup import CapabilitiesHostCleanup

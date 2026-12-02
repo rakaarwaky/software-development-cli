@@ -13,23 +13,20 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
-from shared.src.common.taxonomy_sdc_error import (  # noqa: E402
+from shared.src.taxonomy_sdc_error import (
     WorktreeError,
     WorktreeUsageError,
 )
-from shared.src.worktree.taxonomy_worktree_request import (  # noqa: E402
-    WorktreeRequest,
-)
-
-from worktree.src.capabilities_worktree_git import (  # noqa: E402
+from worktree.src.capabilities_worktree_git import (
     CapabilitiesWorktreeGit,
 )
-
+from worktree.src.taxonomy_worktree_request import (
+    WorktreeRequest,
+)
 
 # ─── Fixtures ────────────────────────────────────────────────────────
 
@@ -37,7 +34,10 @@ from worktree.src.capabilities_worktree_git import (  # noqa: E402
 def _git_init(path: Path) -> None:
     subprocess.run(["git", "init"], cwd=path, capture_output=True, check=True)
     subprocess.run(
-        ["git", "config", "user.email", "t@t.t"], cwd=path, capture_output=True, check=True
+        ["git", "config", "user.email", "t@t.t"],
+        cwd=path,
+        capture_output=True,
+        check=True,
     )
     subprocess.run(
         ["git", "config", "user.name", "t"], cwd=path, capture_output=True, check=True
@@ -124,9 +124,7 @@ class TestAddListRemove:
         (wt / "untracked.txt").write_text("x", encoding="utf-8")
         with pytest.raises(WorktreeError, match="git worktree remove failed"):
             git_cap.git(WorktreeRequest(action="remove", path=str(wt)))
-        res = git_cap.git(
-            WorktreeRequest(action="remove", path=str(wt), force=True)
-        )
+        res = git_cap.git(WorktreeRequest(action="remove", path=str(wt), force=True))
         assert res.exit_code == 0
         assert not wt.exists()
 

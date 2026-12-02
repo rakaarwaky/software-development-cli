@@ -26,7 +26,7 @@ for _m in ("shared", "cli", "planner", "memory", "host", "issue", "worktree", "g
 if str(_MODULES_ROOT) not in sys.path:
     sys.path.append(str(_MODULES_ROOT))
 
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 

@@ -9,15 +9,13 @@ Covers:
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from memory.src.capabilities_memory_reader import CapabilitiesReader
-from shared.src.common.taxonomy_sdc_error import MemoryHelperError
-from shared.src.memory.utility_memory_helper import memory_paths
+from memory.src.utility_memory_helper import memory_paths
+from shared.src.taxonomy_sdc_error import MemoryHelperError
 
 
 class TestCapabilitiesReader:

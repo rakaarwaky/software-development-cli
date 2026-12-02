@@ -14,8 +14,8 @@ from memory.src.capabilities_memory_path import CapabilitiesPath
 from memory.src.capabilities_memory_reader import CapabilitiesReader
 from memory.src.capabilities_memory_top import CapabilitiesTop
 from memory.src.capabilities_memory_writer import CapabilitiesWriter
-from shared.src.memory.contract_memory_aggregate import IMemoryAggregate
-from shared.src.memory.contract_memory_protocol import (
+from memory.src.contract_memory_aggregate import IMemoryAggregate
+from memory.src.contract_memory_protocol import (
     IMemoryPathProtocol,
     IMemoryReaderProtocol,
     IMemoryTopProtocol,

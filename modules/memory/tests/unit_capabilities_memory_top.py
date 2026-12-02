@@ -12,10 +12,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from memory.src.capabilities_memory_top import CapabilitiesTop
 from memory.src.capabilities_memory_writer import CapabilitiesWriter
-from shared.src.common.taxonomy_sdc_error import MemoryUsageError
+from shared.src.taxonomy_sdc_error import MemoryUsageError
 
 
 @pytest.fixture()

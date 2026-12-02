@@ -1,26 +1,29 @@
 """Root container tests for the planner feature (AES test layer)."""
 
-import sys
 import unittest
-from pathlib import Path
 
-from shared.src.common.utility_sdc_common import bootstrap_ns_roots
+from shared.src.utility_sdc_common import bootstrap_ns_roots
 
 bootstrap_ns_roots()
 
 from parameterized import parameterized
-
-from modules.planner.src.agent_planner_orchestrator import AgentPlanner
-from modules.planner.src.capabilities_compute_execution import CapabilitiesComputeExecution
-from modules.planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
-from modules.planner.src.capabilities_validate_dag import CapabilitiesValidateDag
-from modules.planner.src.root_planner_container import PlannerContainer, create_planner_feature
-from shared.src.common.taxonomy_sdc_error import PlanUsageError
-from shared.src.planner.contract_planner_aggregate import IPlanAggregate
-from shared.src.planner.contract_planner_protocol import (
+from planner.src.contract_planner_aggregate import IPlanAggregate
+from planner.src.contract_planner_protocol import (
     IPlanComputeProtocol,
     IPlanParseProtocol,
     IPlanValidateProtocol,
+)
+from shared.src.taxonomy_sdc_error import PlanUsageError
+
+from modules.planner.src.agent_planner_orchestrator import AgentPlanner
+from modules.planner.src.capabilities_compute_execution import (
+    CapabilitiesComputeExecution,
+)
+from modules.planner.src.capabilities_parse_pr_plan import CapabilitiesParsePrPlan
+from modules.planner.src.capabilities_validate_dag import CapabilitiesValidateDag
+from modules.planner.src.root_planner_container import (
+    PlannerContainer,
+    create_planner_feature,
 )
 
 
@@ -50,14 +53,20 @@ class TestPlannerContainer(unittest.TestCase):
         self.assertIsInstance(feature._validator, IPlanValidateProtocol)
         self.assertIsInstance(feature._computer, IPlanComputeProtocol)
 
-    @parameterized.expand([
-        ("first", "validate", "nonexistent.md"),
-        ("second", "validate", "nonexistent.md"),
-    ])
+    @parameterized.expand(
+        [
+            ("first", "validate", "nonexistent.md"),
+            ("second", "validate", "nonexistent.md"),
+        ]
+    )
     def test_container_dispatch_raises_usage_error_for_missing_file(
-        self, _case: str, action: str, path: str,
+        self,
+        _case: str,
+        action: str,
+        path: str,
     ) -> None:
-        from shared.src.planner.taxonomy_planner_request import PlanRequest
+        from planner.src.taxonomy_planner_request import PlanRequest
+
         with self.assertRaises(PlanUsageError):
             self.container.aggregate.execute(
                 PlanRequest(action=action, path=path),

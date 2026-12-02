@@ -7,18 +7,18 @@ matching typed result. Pure dispatch — no I/O, no computation.
 
 from __future__ import annotations
 
-from shared.src.common.taxonomy_sdc_error import GitUsageError
-from shared.src.git.contract_git_aggregate import GitRequest, GitResult, IGitAggregate
-from shared.src.git.contract_git_protocol import (
+from git.src.contract_git_aggregate import GitRequest, GitResult, IGitAggregate
+from git.src.contract_git_protocol import (
     IGitGhChecksProtocol,
     IGitGhGateProtocol,
     IGitWatchlistProtocol,
 )
-from shared.src.git.taxonomy_git_request import (
+from git.src.taxonomy_git_request import (
     GitChecksRequest,
     GitGateRequest,
     GitWatchlistRequest,
 )
+from shared.src.taxonomy_sdc_error import GitUsageError
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
 

@@ -13,16 +13,20 @@ from dataclasses import dataclass, field
 class GitWatchlistRequest:
     """Request dispatched to the watchlist capability.
 
-    ``action`` is one of ``list``, ``get``, ``add``, or ``remove``.
-    ``owner``/``name`` identify a repo entry (``owner/name``); ``path``
-    and ``base_branch`` are only read on ``add``.
+    ``action`` is one of ``list``, ``add``, or ``remove``.
+    ``name`` identifies a repo entry; ``path``, ``url``, ``branch``,
+    ``ci_yaml``, ``mergify_yaml``, and ``release_yaml`` are read on
+    ``add``.
     """
 
     action: str = "list"
-    owner: str = ""
     name: str = ""
     path: str = ""
-    base_branch: str = ""
+    url: str = ""
+    branch: str = ""
+    ci_yaml: str = ""
+    mergify_yaml: str = ""
+    release_yaml: str = ""
 
 
 @dataclass(frozen=True)

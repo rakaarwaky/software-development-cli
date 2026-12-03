@@ -21,7 +21,7 @@ def _make_orchestrator() -> AgentGit:
 
 
 class TestGitE2E:
-    """Full lifecycle: watchlist -> checks -> gate."""
+    """Full lifecycle: watchlist list/add/remove."""
 
     def test_watchlist_list_returns_entries(self, repo_json, isolated_home) -> None:
         agent = _make_orchestrator()
@@ -29,18 +29,24 @@ class TestGitE2E:
         assert result.action == "list"
         assert len(result.entries) == 2
 
-    def test_watchlist_get_existing(self, repo_json, isolated_home) -> None:
+    def test_watchlist_add_new_entry(self, repo_json, isolated_home) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(
-            GitWatchlistRequest(action="get", owner="rakaarwaky", name="my-repo")
+            GitWatchlistRequest(
+                action="add",
+                name="new-repo",
+                path="/tmp/new-repo",
+                url="https://github.com/rakaarwaky/new-repo.git",
+                branch="main",
+            )
         )
-        assert result.action == "get"
-        assert result.entry["name"] == "my-repo"
+        assert result.action == "add"
+        assert result.entry["name"] == "new-repo"
 
-    def test_watchlist_get_missing(self, repo_json, isolated_home) -> None:
+    def test_watchlist_remove_entry(self, repo_json, isolated_home) -> None:
         agent = _make_orchestrator()
         result = agent.dispatch(
-            GitWatchlistRequest(action="get", owner="rakaarwaky", name="nope")
+            GitWatchlistRequest(action="remove", name="my-repo")
         )
-        assert result.action == "get"
-        assert result.entry == {}
+        assert result.action == "remove"
+        assert result.removed is True

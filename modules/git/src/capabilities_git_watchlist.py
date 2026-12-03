@@ -1,6 +1,6 @@
 """Watchlist capability (AES capabilities layer).
 
-Implements IGitWatchlistProtocol: list/get/add/remove entries in the
+Implements IGitWatchlistProtocol: list/add/remove entries in the
 per-user repo watchlist ``~/develop/repo.json``. The file is loaded with
 a trailing-comma-tolerant parser and saved atomically.
 """
@@ -38,8 +38,6 @@ class CapabilitiesGitWatchlist(IGitWatchlistProtocol):
 
         if request.action == "list":
             return self._list(data)
-        if request.action == "get":
-            return self._get(data, request)
         if request.action == "add":
             return self._add(path, data, request)
         return self._remove(path, data, request)
@@ -47,12 +45,12 @@ class CapabilitiesGitWatchlist(IGitWatchlistProtocol):
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 
     @staticmethod
-    def _entry(data: dict, owner: str, name: str) -> dict | None:
+    def _find_by_name(data: dict, name: str) -> dict | None:
         return next(
             (
                 r
                 for r in data.get("repos", [])
-                if r.get("owner") == owner and r.get("name") == name
+                if r.get("name") == name
             ),
             None,
         )
@@ -60,22 +58,23 @@ class CapabilitiesGitWatchlist(IGitWatchlistProtocol):
     def _list(self, data: dict) -> GitWatchlistResult:
         return GitWatchlistResult(action="list", entries=data.get("repos", []))
 
-    def _get(self, data: dict, request: GitWatchlistRequest) -> GitWatchlistResult:
-        entry = self._entry(data, request.owner, request.name)
-        return GitWatchlistResult(action="get", entry=entry or {})
-
     def _add(
         self, path, data: dict, request: GitWatchlistRequest
     ) -> GitWatchlistResult:
-        entry = self._entry(data, request.owner, request.name)
+        entry = self._find_by_name(data, request.name)
         if entry:
             return GitWatchlistResult(action="add", entry=entry)
-        new_entry = {
-            "owner": request.owner,
-            "name": request.name,
-            "path": request.path,
-            "base_branch": request.base_branch,
-        }
+        new_entry: dict = {"name": request.name, "path": request.path}
+        if request.url:
+            new_entry["url"] = request.url
+        if request.branch:
+            new_entry["branch"] = request.branch
+        if request.ci_yaml:
+            new_entry["ci.yaml"] = request.ci_yaml
+        if request.mergify_yaml:
+            new_entry["mergify.yaml"] = request.mergify_yaml
+        if request.release_yaml:
+            new_entry["release.yaml"] = request.release_yaml
         data.setdefault("repos", []).append(new_entry)
         save_watchlist(path, data)
         return GitWatchlistResult(action="add", entry=new_entry)
@@ -87,10 +86,10 @@ class CapabilitiesGitWatchlist(IGitWatchlistProtocol):
         data["repos"] = [
             r
             for r in data.get("repos", [])
-            if not (r.get("owner") == request.owner and r.get("name") == request.name)
+            if r.get("name") != request.name
         ]
         if len(data["repos"]) == before:
-            raise GitError(f"git: no entry for {request.owner}/{request.name}")
+            raise GitError(f"git: no entry for {request.name!r}")
         save_watchlist(path, data)
         return GitWatchlistResult(action="remove", removed=True)
 

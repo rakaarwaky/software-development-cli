@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess  # nosec: trusted system git calls
 from datetime import datetime, timezone
@@ -29,21 +28,11 @@ from shared.src.taxonomy_sdc_error import WorktreeError, WorktreeSpecError
 #: Python 3.9-compatible alias for the UTC tzinfo object.
 UTC = timezone.utc
 
-#: Slug pattern: lowercase alphanumerics plus dashes.
-_SLUG_INVALID_RE = re.compile(r"[^a-z0-9-]+")
-_SLUG_DASH_RE = re.compile(r"-{2,}")
-
 
 def _git_executable() -> str:
     """Return the absolute path to the git executable, or ``git`` as fallback."""
     found = shutil.which("git")
     return found if found is not None else "git"
-
-
-def slugify(name: str) -> str:
-    """Slugify ``name`` to lowercase-alphanumeric-plus-dash."""
-    slug = _SLUG_INVALID_RE.sub("-", name.lower()).strip("-")
-    return _SLUG_DASH_RE.sub("-", slug)
 
 
 def worktree_root() -> Path:
@@ -111,14 +100,6 @@ def current_branch() -> str:
     if result.returncode != 0:
         return ""
     return result.stdout.strip()
-
-
-def repo_slug_from_path(path: str) -> str:
-    """Derive a repo slug from a git toplevel path's directory name."""
-    slug = slugify(Path(path).name)
-    if not slug:
-        raise WorktreeError(f"worktree: could not derive repo slug from {path!r}")
-    return slug
 
 
 def git_worktree_add(

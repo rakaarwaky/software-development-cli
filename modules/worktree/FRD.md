@@ -30,7 +30,7 @@ the current git working tree (toplevel, repo slug, branch) for the `git-cwd`
 verb.
 
 #### Business Logic
-- `git-cwd` resolves the current working tree via `git rev-parse --show-toplevel` and `git rev-parse --abbrev-ref HEAD`, returning `{toplevel, repo, branch}`.
+- `git-cwd` resolves the current working tree via `git rev-parse --show-toplevel` and `git rev-parse --abbrev-ref HEAD`, returning `{toplevel, repo, branch}`. The `repo` field is the repository slug: the `origin` remote repository name when an origin remote is configured, falling back to the git toplevel directory name otherwise (see FR-WORKTREE-003).
 - `add` runs `git worktree add [-b <branch> <base_branch>] <path>`, passing `--force` when requested.
 - `remove` runs `git worktree remove [--force] <path>`.
 - `list` parses `git worktree list --porcelain` into a list of `{worktree, branch, head, bare, detached}` dicts.
@@ -107,6 +107,54 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 | Target Metric | Value |
 |---------------|-------|
 | Manifest round-trip fidelity | 100% of fields preserved |
+
+### FR-WORKTREE-003: Repo slug resolution (remote name, folder fallback)
+
+**Description:**
+When `create`, `ensure`, and `rm` are invoked without an explicit `--repo`,
+the feature shall resolve the repository slug from the `origin` remote
+repository name, falling back to the git toplevel directory name when no
+origin remote is configured. This mirrors the host layer's slug resolution
+(`shared.utility_sdc_common.repo_slug`) so worktrees land under
+`~/develop/worktrees/<repo-name>/` using the GitHub repository name rather
+than the local folder name.
+
+#### Business Logic
+- `repo` defaults to the `origin` remote repository name (`.git` suffix and
+  path components stripped, slugified) when `git remote get-url origin`
+  succeeds.
+- When no origin remote is configured or the URL yields an empty slug, the
+  slug falls back to the slugified name of the git toplevel directory.
+- The resolved slug is used as the `repo` field, the manifest directory, and
+  the `parent` field in the worktree path `~/develop/worktrees/<repo>/<name>`.
+- An explicit `--repo` flag always wins over the derived slug.
+
+#### Edge Cases
+- A git toplevel whose directory name differs from the remote repository
+  name (e.g. a checkout nested at `.../tools`) resolves to the remote name,
+  not the folder name.
+- A repository with no origin remote resolves to the toplevel directory name.
+
+#### Technical Specification
+| Aspect | Detail |
+|--------|--------|
+| **Input** | `repo` (empty by default); source: CLI `--repo` flag, otherwise the shared-kernel resolver `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback) |
+| **Output** | The resolved repository slug, used as the manifest `repo`/`parent` field and the `~/develop/worktrees/<repo>/<name>` path |
+| **Protocol** | `IWorktreeGitProtocol` (git-cwd); `WorktreeAgent._resolve_repo` (create/rm/ensure) |
+| **Method** | `repo_slug()` |
+| **Event** | `worktree_git_mutated` |
+| **Error** | `WorktreeError` when not inside a git repository or the slug cannot be derived |
+
+#### Test
+| Context | When Action | Then Observable Result |
+|---------|-------------|------------------------|
+| Checkout nested at `.../tools` with origin `github.com/owner/software-development-cli` | Call `create --name x` without `--repo` | Manifest `repo` and path use `software-development-cli`, not `tools` |
+| Local repo with no origin remote, toplevel dir `my-repo` | Call `git-cwd` | `repo` is `my-repo` |
+
+#### Metric
+| Target Metric | Value |
+|---------------|-------|
+| Slug source priority | 100% of slugs prefer the remote name over the folder name |
 
 ## Public Interface
 

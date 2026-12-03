@@ -12,6 +12,7 @@ into concrete capabilities.
 from __future__ import annotations
 
 from shared.src.taxonomy_sdc_error import WorktreeUsageError
+from shared.src.utility_sdc_common import repo_slug
 from worktree.src.contract_worktree_protocol import IWorktreeGitProtocol
 from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
@@ -23,7 +24,6 @@ from worktree.src.utility_worktree_helper import (
     git_worktree_add,
     git_worktree_list,
     git_worktree_remove,
-    repo_slug_from_path,
 )
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
@@ -66,7 +66,7 @@ class CapabilitiesWorktreeGit(IWorktreeGitProtocol):
         return WorktreeResult(
             payload={
                 "toplevel": toplevel,
-                "repo": repo_slug_from_path(toplevel),
+                "repo": repo_slug(),
                 "branch": current_branch(),
             },
             exit_code=0,

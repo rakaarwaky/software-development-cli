@@ -30,15 +30,9 @@ def test_create_derives_branch_base_branch_force_parent() -> None:
     )
     agent = WorktreeAgent(git_cap=git_cap, manifest_cap=manifest_cap)
 
-    with (
-        patch(
-            "worktree.src.agent_worktree_orchestrator.git_toplevel",
-            return_value="/tmp/probe-repo",
-        ),
-        patch(
-            "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
-            return_value="probe-repo",
-        ),
+    with patch(
+        "worktree.src.agent_worktree_orchestrator.repo_slug",
+        return_value="probe-repo",
     ):
         req = WorktreeRequest(action="create", name="feat")
         result = agent.execute(req)
@@ -59,6 +53,44 @@ def test_create_derives_branch_base_branch_force_parent() -> None:
     assert write_req.branch == "feat"
 
 
+def test_create_uses_remote_repo_name_not_folder_name() -> None:
+    """Regression: the repo slug comes from the origin remote name, not the
+    local toplevel folder name. When the user omits ``--repo``, create must
+    call ``repo_slug`` (shared-kernel resolver) and use its result for both
+    the manifest and the worktree path.
+    """
+    git_cap = MagicMock()
+    manifest_cap = MagicMock()
+    manifest_cap.manifest.return_value = WorktreeResult(
+        payload={
+            "name": "git-watchlist-schema",
+            "repo": "software-development-cli",
+            "path": "/home/raka/develop/worktrees/software-development-cli/git-watchlist-schema",
+            "branch": "git-watchlist-schema",
+        },
+        exit_code=0,
+    )
+    agent = WorktreeAgent(git_cap=git_cap, manifest_cap=manifest_cap)
+
+    with patch(
+        "worktree.src.agent_worktree_orchestrator.repo_slug",
+        return_value="software-development-cli",
+    ) as mocked:
+        req = WorktreeRequest(action="create", name="git-watchlist-schema")
+        result = agent.execute(req)
+
+    assert result.exit_code == 0
+    # repo_slug must be consulted when the request omits --repo.
+    mocked.assert_called_once_with()
+    # The git add sub-request targets the remote-derived folder, not "tools".
+    add_req = git_cap.git.call_args[0][0]
+    assert "/worktrees/software-development-cli/git-watchlist-schema" in add_req.path
+    # The manifest write records the remote repo name as repo/parent.
+    write_req = manifest_cap.manifest.call_args[0][0]
+    assert write_req.repo == "software-development-cli"
+    assert write_req.parent == "software-development-cli"
+
+
 def test_rm_resolves_repo_from_git_toplevel() -> None:
     git_cap = MagicMock()
     manifest_cap = MagicMock()
@@ -68,15 +100,9 @@ def test_rm_resolves_repo_from_git_toplevel() -> None:
     )
     agent = WorktreeAgent(git_cap=git_cap, manifest_cap=manifest_cap)
 
-    with (
-        patch(
-            "worktree.src.agent_worktree_orchestrator.git_toplevel",
-            return_value="/tmp/probe-repo",
-        ),
-        patch(
-            "worktree.src.agent_worktree_orchestrator.repo_slug_from_path",
-            return_value="probe-repo",
-        ),
+    with patch(
+        "worktree.src.agent_worktree_orchestrator.repo_slug",
+        return_value="probe-repo",
     ):
         req = WorktreeRequest(action="rm", worktree_id="feat")
         result = agent.execute(req)

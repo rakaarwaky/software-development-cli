@@ -29,6 +29,16 @@ aggregate. No Orca binary is required.
 | Risk         | None                                         |
 | Updated      | 2026-11-30                                   |
 
+### FR-WORKTREE-003: Repo slug resolution (remote name, folder fallback)
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `WorktreeAgent._resolve_repo` and `CapabilitiesWorktreeGit` use `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback); removed the folder-name-only `repo_slug_from_path` helper |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-12-04                                   |
+
 ## Reference
 
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)

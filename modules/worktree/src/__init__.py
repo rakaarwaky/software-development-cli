@@ -21,7 +21,6 @@ __all__ = [
     "manifest_path",
     "parse_porcelain",
     "read_manifest",
-    "slugify",
     "transition_status",
     "worktree_root",
     "write_manifest",

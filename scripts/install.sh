@@ -101,7 +101,11 @@ step "Creating Python venv (uv)"
 if [[ -d "$VENV_DIR" ]] && [[ -f "$VENV_DIR/bin/activate" ]]; then
   ok "venv already exists: $VENV_DIR"
 else
-  uv venv "$VENV_DIR" && ok "Created venv: $VENV_DIR" || die "Failed to create venv at $VENV_DIR"
+  if uv venv "$VENV_DIR"; then
+  ok "Created venv: $VENV_DIR"
+else
+  die "Failed to create venv at $VENV_DIR"
+fi
 fi
 
 if [[ -f "$TOOLS_DIR/pyproject.toml" ]] || [[ -f "$TOOLS_DIR/uv.lock" ]]; then
@@ -109,9 +113,11 @@ if [[ -f "$TOOLS_DIR/pyproject.toml" ]] || [[ -f "$TOOLS_DIR/uv.lock" ]]; then
   # uv sync targets the project's .venv by discovery; pin it to VENV_DIR via
   # the UV_PROJECT_ENVIRONMENT env var (--venv was removed from `uv sync` in
   # uv 0.13.x and the flag is no longer accepted).
-  (cd "$TOOLS_DIR" && UV_PROJECT_ENVIRONMENT="$VENV_DIR" uv sync) \
-    && ok "uv sync complete" \
-    || warn "uv sync completed with warnings (non-fatal)"
+  if (cd "$TOOLS_DIR" && UV_PROJECT_ENVIRONMENT="$VENV_DIR" uv sync); then
+  ok "uv sync complete"
+else
+  warn "uv sync completed with warnings (non-fatal)"
+fi
 else
   info "No pyproject.toml/uv.lock in tools tree; skipping uv sync."
 fi

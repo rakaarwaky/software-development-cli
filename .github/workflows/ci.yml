@@ -59,6 +59,26 @@ jobs:
           fi
           echo "lint-arwaky: 0 blocking violations — PASS (LOW findings tolerated)"
 
+  release-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends shellcheck
+      - name: Run shellcheck on release scripts
+        run: |
+          shellcheck scripts/bump.sh scripts/changelog.sh scripts/install.sh
+      - name: Lint workflow YAML
+        run: |
+          python3 -c "import yaml; [yaml.safe_load(open(p)) for p in ('.github/workflows/release.yml', '.github/workflows/ci.yml')]; print('workflow YAML OK')"
+      - name: Run release pipeline tests
+        run: |
+          python3 -m pip install pytest
+          python3 -m pytest tests/scripts/test_release_pipeline.py -q
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

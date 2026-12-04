@@ -2,8 +2,10 @@
 
 __all__ = [
     "WORKTREE_ACTIONS",
+    "CapabilitiesWorktreeCoordinator",
     "CapabilitiesWorktreeGit",
     "CapabilitiesWorktreeManifest",
+    "ICapabilitiesProtocol",
     "IWorktreeAggregate",
     "IWorktreeGitProtocol",
     "IWorktreeManifestProtocol",

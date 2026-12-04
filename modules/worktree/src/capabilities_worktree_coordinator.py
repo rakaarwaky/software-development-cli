@@ -7,6 +7,7 @@ Receives the two protocol seams via DI; performs no I/O directly.
 
 from __future__ import annotations
 
+from shared.src.utility_sdc_common import repo_slug
 from worktree.src.contract_worktree_protocol import (
     ICapabilitiesProtocol,
     IWorktreeGitProtocol,
@@ -18,9 +19,7 @@ from worktree.src.taxonomy_worktree_request import (
 )
 from worktree.src.utility_worktree_helper import (
     WORKTREE_MANIFEST_SUBDIR,
-    git_toplevel,
     manifest_path,
-    repo_slug_from_path,
     worktree_root,
 )
 
@@ -112,10 +111,17 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 
     def _resolve_repo(self, request: WorktreeRequest) -> str:
-        """Return the request repo, or derive it from the current git tree."""
+        """Return the request repo, or derive it from the current git tree.
+
+        The slug is the remote ``origin`` repository name (the GitHub repo
+        name) when available, falling back to the git toplevel directory
+        name. This matches the host layer's ``repo_slug`` so worktrees land
+        under ``~/develop/worktrees/<repo-name>/`` rather than the local
+        folder name.
+        """
         if request.repo:
             return request.repo
-        return repo_slug_from_path(git_toplevel())
+        return repo_slug()
 
     def _worktree_path(self, repo: str, name: str) -> str:
         """Return the target path ``~/develop/worktrees/<repo>/<name>``."""

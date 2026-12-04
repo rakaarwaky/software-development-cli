@@ -106,7 +106,12 @@ fi
 
 if [[ -f "$TOOLS_DIR/pyproject.toml" ]] || [[ -f "$TOOLS_DIR/uv.lock" ]]; then
   step "Syncing uv dependencies"
-  uv sync --venv "$VENV_DIR" && ok "uv sync complete" || warn "uv sync completed with warnings (non-fatal)"
+  # uv sync targets the project's .venv by discovery; pin it to VENV_DIR via
+  # the UV_PROJECT_ENVIRONMENT env var (--venv was removed from `uv sync` in
+  # uv 0.13.x and the flag is no longer accepted).
+  (cd "$TOOLS_DIR" && UV_PROJECT_ENVIRONMENT="$VENV_DIR" uv sync) \
+    && ok "uv sync complete" \
+    || warn "uv sync completed with warnings (non-fatal)"
 else
   info "No pyproject.toml/uv.lock in tools tree; skipping uv sync."
 fi

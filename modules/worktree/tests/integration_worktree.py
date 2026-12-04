@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 
 from cli.src.surface_sdc_command import reset_capabilities, set_capabilities
 from worktree.src.agent_worktree_orchestrator import WorktreeAgent
+from worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
 from worktree.src.contract_worktree_aggregate import IWorktreeAggregate
 
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
@@ -28,9 +29,11 @@ class TestWorktreeDIWiring:
 
     def test_set_capabilities_accepts_worktree_aggregate(self) -> None:
         reset_capabilities()
+        git_cap = CapabilitiesWorktreeGit()
+        manifest_cap = CapabilitiesWorktreeManifest()
         worktree = WorktreeAgent(
-            git_cap=CapabilitiesWorktreeGit(),
-            manifest_cap=CapabilitiesWorktreeManifest(),
+            git_cap=git_cap,
+            capabilities=CapabilitiesWorktreeCoordinator(git_cap=git_cap, manifest_cap=manifest_cap),
         )
         set_capabilities(
             host=MagicMock(),

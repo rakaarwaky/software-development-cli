@@ -8,6 +8,7 @@ from __future__ import annotations
 from worktree.src.taxonomy_worktree_request import WorktreeRequest
 
 from modules.worktree.src.agent_worktree_orchestrator import WorktreeAgent
+from modules.worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
 from modules.worktree.src.capabilities_worktree_manifest import (
     CapabilitiesWorktreeManifest,
@@ -15,9 +16,11 @@ from modules.worktree.src.capabilities_worktree_manifest import (
 
 
 def _make_orchestrator() -> WorktreeAgent:
+    git_cap = CapabilitiesWorktreeGit()
+    manifest_cap = CapabilitiesWorktreeManifest()
     return WorktreeAgent(
-        git_cap=CapabilitiesWorktreeGit(),
-        manifest_cap=CapabilitiesWorktreeManifest(),
+        git_cap=git_cap,
+        capabilities=CapabilitiesWorktreeCoordinator(git_cap=git_cap, manifest_cap=manifest_cap),
     )
 
 

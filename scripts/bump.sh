@@ -50,8 +50,11 @@ VERSION_FILE="VERSION"
 # Overridable so tests can inject a failing lock command without editing the script.
 LOCK_FILE="${SDC_BUMP_LOCK_FILE:-}"
 LOCK_CMD="${SDC_BUMP_LOCK_CMD:-}"
+# shellcheck disable=SC2034 # unused config vars are intentional for downstream users of bump.sh
 BUILD_CMD=""
+# shellcheck disable=SC2034 # unused config vars are intentional for downstream users of bump.sh
 CLI_ENTRY=""
+# shellcheck disable=SC2034 # unused config vars are intentional for downstream users of bump.sh
 DIST_DIR=""
 CHANGELOG="CHANGELOG.md"
 CLIFF_TOML="cliff.toml"
@@ -359,10 +362,15 @@ fi
 # ── Commit ────────────────────────────────────────────────────────────────────
 
 if [[ "$NO_COMMIT" = false ]]; then
+  # shellcheck disable=SC2086 # intentional word splitting: NESTED_VERSION_FILES is a space-separated list of file paths
   git add "$VERSION_FILE" $NESTED_VERSION_FILES "$TS_VERSION_FILE" "$TS_LOCK_FILE" "$CHANGELOG" 2>/dev/null || true
-  [[ -f "$CLIFF_TOML" ]] && git add "$CLIFF_TOML" 2>/dev/null || true
+  if [[ -f "$CLIFF_TOML" ]]; then
+    git add "$CLIFF_TOML" 2>/dev/null || true
+  fi
   [[ -f "scripts/bump.sh" ]] && git add "scripts/bump.sh"
-  [[ -n "$LOCK_FILE" && -f "$LOCK_FILE" ]] && git add "$LOCK_FILE" 2>/dev/null || true
+  if [[ -n "$LOCK_FILE" && -f "$LOCK_FILE" ]]; then
+    git add "$LOCK_FILE" 2>/dev/null || true
+  fi
   if git diff --cached --quiet; then
     echo "  No version files changed — nothing to commit"
   else

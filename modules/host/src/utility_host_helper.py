@@ -28,6 +28,18 @@ def make_run_id() -> str:
 _VALID_SUBDIRS = VALID_SKILL_SUBDIRS
 
 
+def _slugify(name: str) -> str:
+    """Slugify ``name`` to lowercase-alphanumeric-plus-dash.
+
+    Mirrors ``shared.src.utility_sdc_common.slugify``: replaces runs of
+    non-slug characters with a single dash, then strips leading/trailing
+    dashes. The two copies must stay byte-identical — the cross-module
+    consistency test ``unit_utility_consistency`` enforces that.
+    """
+    slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
+    return re.sub(r"-{2,}", "-", slug)
+
+
 def resolve_subdir(subdir: str) -> str:
     if subdir not in _VALID_SUBDIRS:
         raise HostError(
@@ -78,13 +90,12 @@ def repo_slug() -> str:
             url = url.rsplit(":", 1)[-1]
         name = url.rsplit("/", 1)[-1]
         if name:
-            slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
-            slug = re.sub(r"-{2,}", "-", slug)
+            slug = _slugify(name)
             if slug:
                 return slug
 
     name = Path(toplevel_result.stdout.strip()).name
-    slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
+    slug = _slugify(name)
     if not slug:
         raise HostError("host: could not derive project repo name from git root")
     return slug

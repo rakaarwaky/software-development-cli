@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Final
 
 #: Valid ``sdc git watchlist`` actions.
-VALID_WATCHLIST_ACTIONS: Final = ("list", "get", "add", "remove")
+VALID_WATCHLIST_ACTIONS: Final = ("list", "add", "remove")
 
 #: Check verdict states reported by ``GitChecksResult.state``.
 GIT_CHECK_GREEN: Final = "green"

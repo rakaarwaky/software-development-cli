@@ -45,16 +45,22 @@ def repo_json(develop_root):
             {
                 "repos": [
                     {
-                        "owner": "rakaarwaky",
                         "name": "my-repo",
                         "path": "/tmp/my-repo",
-                        "base_branch": "main",
+                        "url": "https://github.com/rakaarwaky/my-repo.git",
+                        "branch": "main",
+                        "ci.yaml": "ready",
+                        "mergify.yaml": "ready",
+                        "release.yaml": "need-setup",
                     },
                     {
-                        "owner": "rakaarwaky",
                         "name": "other-repo",
                         "path": "/tmp/other-repo",
-                        "base_branch": "develop",
+                        "url": "https://github.com/rakaarwaky/other-repo.git",
+                        "branch": "develop",
+                        "ci.yaml": "ready",
+                        "mergify.yaml": "need-setup",
+                        "release.yaml": "need-setup",
                     },
                 ]
             }
@@ -68,8 +74,10 @@ def repo_json_trailing_comma(develop_root):
     """Write a ``repo.json`` with a trailing comma (strict JSON rejects)."""
     path = develop_root / "repo.json"
     path.write_text(
-        '{\n  "repos": [\n    {\n      "owner": "rakaarwaky",\n'
-        '      "name": "my-repo",\n      "path": "/tmp/my-repo",\n'
-        '      "base_branch": "main",\n    },\n  ],\n}\n'
+        '{\n  "repos": [\n    {\n      "name": "my-repo",\n'
+        '      "path": "/tmp/my-repo",\n      "url": "https://github.com/rakaarwaky/my-repo.git",\n'
+        '      "branch": "main",\n'
+        '      "ci.yaml": "ready",\n      "mergify.yaml": "ready",\n'
+        '      "release.yaml": "need-setup",\n    },\n  ],\n}\n'
     )
     return path

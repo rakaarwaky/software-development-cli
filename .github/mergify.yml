@@ -1,0 +1,67 @@
+# Mergify configuration for rakaarwaky/software-development-cli.
+#
+# Automatic queue model: every PR authored by rakaarwaky targeting `main` is
+# queued and merged automatically upon passing quality gates.
+
+merge_queue:
+  max_parallel_checks: 1
+  status_comments: outcomes
+  queue_controls_comment: true
+
+defaults:
+  queue_rule:
+    # `merge` avoids force-pushes so the config is compatible with GitHub
+    # rulesets that use strict_required_status_checks_policy.
+    update_method: merge
+    merge_method: squash
+    checks_timeout: 15m
+    merge_conditions:
+      - check-success = lint
+      - check-success = test
+
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base = main
+      - author = rakaarwaky
+
+merge_protections_settings:
+  auto_merge_conditions:
+    - base = main
+    - -draft
+    - -conflict
+    - author = rakaarwaky
+  post_comment: true
+  reporting_method: check-runs
+
+pull_request_rules:
+  - name: warn-on-conflicts
+    conditions:
+      - conflict
+      - -merged
+      - -closed
+    actions:
+      label:
+        add:
+          - conflict
+
+  - name: auto-merge-queue
+    conditions:
+      - -draft
+      - -closed
+      - author = rakaarwaky
+    actions:
+      queue:
+        name: default
+
+  - name: merged-notification
+    conditions:
+      - merged
+      - base = main
+    actions:
+      comment:
+        message: Merged via the merge queue. Thanks for the contribution!
+
+scopes:
+  source:
+    files: {}

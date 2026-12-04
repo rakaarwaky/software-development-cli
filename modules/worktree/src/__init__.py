@@ -2,8 +2,10 @@
 
 __all__ = [
     "WORKTREE_ACTIONS",
+    "CapabilitiesWorktreeCoordinator",
     "CapabilitiesWorktreeGit",
     "CapabilitiesWorktreeManifest",
+    "ICapabilitiesProtocol",
     "IWorktreeAggregate",
     "IWorktreeGitProtocol",
     "IWorktreeManifestProtocol",
@@ -12,7 +14,6 @@ __all__ = [
     "WorktreeResult",
     "build_manifest",
     "create_worktree_feature",
-    "git_toplevel",
     "git_worktree_add",
     "git_worktree_list",
     "git_worktree_remove",

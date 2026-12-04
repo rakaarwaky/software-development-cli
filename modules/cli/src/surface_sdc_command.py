@@ -309,13 +309,16 @@ def _build_parser() -> argparse.ArgumentParser:
     git = sub.add_parser("git", help="Repo/GitHub awareness (watchlist, checks, gate).")
     git_sub = git.add_subparsers(dest="git_cmd", required=True, metavar="<command>")
     git_wl = git_sub.add_parser(
-        "watchlist", help="list | get | add | remove against ~/develop/repo.json."
+        "watchlist", help="list | add | remove against ~/develop/repo.json."
     )
-    git_wl.add_argument("watchlist", choices=["list", "get", "add", "remove"])
-    git_wl.add_argument("--owner", default="", help="Repo owner (get/add/remove).")
-    git_wl.add_argument("--name", default="", help="Repo name (get/add/remove).")
+    git_wl.add_argument("watchlist", choices=["list", "add", "remove"])
+    git_wl.add_argument("--name", default="", help="Repo name (add/remove).")
     git_wl.add_argument("--path", default="", help="Repo path (add).")
-    git_wl.add_argument("--base-branch", default="", help="Base branch (add).")
+    git_wl.add_argument("--url", default="", help="Repo URL (add).")
+    git_wl.add_argument("--branch", default="", help="Base branch (add).")
+    git_wl.add_argument("--ci-yaml", default="", help="ci.yaml status (add).")
+    git_wl.add_argument("--mergify-yaml", default="", help="mergify.yaml status (add).")
+    git_wl.add_argument("--release-yaml", default="", help="release.yaml status (add).")
     git_checks = git_sub.add_parser(
         "checks", help="gh pr checks with a green/red/pending verdict."
     )
@@ -577,10 +580,13 @@ def _dispatch_git(args: argparse.Namespace) -> int:
     if args.git_cmd == "watchlist":
         request = GitWatchlistRequest(
             action=args.watchlist,
-            owner=args.owner,
             name=args.name,
             path=args.path,
-            base_branch=args.base_branch,
+            url=args.url,
+            branch=args.branch,
+            ci_yaml=args.ci_yaml,
+            mergify_yaml=args.mergify_yaml,
+            release_yaml=args.release_yaml,
         )
         result = cast(GitWatchlistResult, _call_git(request))
         payload: dict = {"action": result.action}

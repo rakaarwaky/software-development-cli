@@ -176,11 +176,11 @@ class TestGateRefused:
 
 class TestGateErrors:
     def test_gh_nonzero_raises_git_error(self):
-        cap = _cap(_Result(returncode=1, stderr="gh: bad ref"))
+        cap = _gate_cap(_Result(returncode=1, stderr="gh: bad ref"))
         with pytest.raises(GitError, match="gh pr view failed"):
             cap.gate(GitGateRequest(pr=42))
 
     def test_unparseable_output_raises_parse_error(self):
-        cap = _cap(_Result(stdout="not json{"))
+        cap = _gate_cap(_Result(stdout="not json{"))
         with pytest.raises(GitParseError, match="could not parse gh pr view"):
             cap.gate(GitGateRequest(pr=42))

@@ -140,7 +140,7 @@ than the local folder name.
 |--------|--------|
 | **Input** | `repo` (empty by default); source: CLI `--repo` flag, otherwise the shared-kernel resolver `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback) |
 | **Output** | The resolved repository slug, used as the manifest `repo`/`parent` field and the `~/develop/worktrees/<repo>/<name>` path |
-| **Protocol** | `IWorktreeGitProtocol` (git-cwd); `WorktreeAgent._resolve_repo` (create/rm/ensure) |
+| **Protocol** | `ICapabilitiesProtocol` (create/rm/ensure/ls); `IWorktreeGitProtocol` (git-cwd) |
 | **Method** | `repo_slug()` |
 | **Event** | `worktree_git_mutated` |
 | **Error** | `WorktreeError` when not inside a git repository or the slug cannot be derived |

@@ -2,7 +2,6 @@
 
 Covers FRD FR-GIT-001 test cases:
 - list returns the full repos array
-- get returns one entry by owner+name, or {} when absent
 - add appends a missing entry; existing entry returned unchanged
 - remove drops the entry; missing entry raises GitError
 - trailing-comma repo.json loads via the fallback parser
@@ -37,24 +36,6 @@ class TestWatchlistList:
         assert names == {"my-repo", "other-repo"}
 
 
-# ─── get ─────────────────────────────────────────────────────────────
-
-
-class TestWatchlistGet:
-    def test_get_existing_entry(self, cap, repo_json):
-        result = cap.watchlist(
-            GitWatchlistRequest(action="get", owner="rakaarwaky", name="my-repo")
-        )
-        assert result.entry["name"] == "my-repo"
-        assert result.entry["base_branch"] == "main"
-
-    def test_get_missing_entry_returns_empty(self, cap, repo_json):
-        result = cap.watchlist(
-            GitWatchlistRequest(action="get", owner="rakaarwaky", name="nope")
-        )
-        assert result.entry == {}
-
-
 # ─── add ─────────────────────────────────────────────────────────────
 
 
@@ -63,10 +44,13 @@ class TestWatchlistAdd:
         result = cap.watchlist(
             GitWatchlistRequest(
                 action="add",
-                owner="rakaarwaky",
                 name="new-repo",
                 path="/tmp/new-repo",
-                base_branch="main",
+                url="https://github.com/rakaarwaky/new-repo.git",
+                branch="main",
+                ci_yaml="ready",
+                mergify_yaml="ready",
+                release_yaml="need-setup",
             )
         )
         assert result.entry["name"] == "new-repo"
@@ -77,13 +61,12 @@ class TestWatchlistAdd:
         result = cap.watchlist(
             GitWatchlistRequest(
                 action="add",
-                owner="rakaarwaky",
                 name="my-repo",
                 path="/tmp/ignored",
-                base_branch="ignored",
+                branch="ignored",
             )
         )
-        assert result.entry["base_branch"] == "main"
+        assert result.entry["branch"] == "main"
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 2
 
@@ -94,7 +77,7 @@ class TestWatchlistAdd:
 class TestWatchlistRemove:
     def test_remove_drops_entry(self, cap, repo_json):
         result = cap.watchlist(
-            GitWatchlistRequest(action="remove", owner="rakaarwaky", name="my-repo")
+            GitWatchlistRequest(action="remove", name="my-repo")
         )
         assert result.removed is True
         data = json.loads(repo_json.read_text())
@@ -103,7 +86,7 @@ class TestWatchlistRemove:
     def test_remove_missing_raises_git_error(self, cap, repo_json):
         with pytest.raises(GitError, match="no entry"):
             cap.watchlist(
-                GitWatchlistRequest(action="remove", owner="rakaarwaky", name="nope")
+                GitWatchlistRequest(action="remove", name="nope")
             )
 
 

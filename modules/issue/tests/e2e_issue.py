@@ -41,14 +41,26 @@ class TestIssueE2E:
         disc.write_text('{"root": [], "features": []}', encoding="utf-8")
         result = agent.dispatch(
             IssueRequest(
-                action="scan", repo_root=str(repo_root), discovery_json=str(disc)
+                action="scan", repo_root=str(repo_root), discovery=str(disc)
             )
         )
         assert result is not None
 
-    def test_classify_returns_output(self) -> None:
+    def test_classify_returns_output(self, tmp_path) -> None:
         agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="classify"))
+        from pathlib import Path
+
+        repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
+        disc = tmp_path / "discovery.json"
+        disc.write_text('{"root": [], "features": []}', encoding="utf-8")
+        scan_out = tmp_path / "scan.json"
+        agent.dispatch(
+            IssueRequest(action="scan", repo_root=str(repo_root), discovery=str(disc),
+                        out=str(scan_out))
+        )
+        result = agent.dispatch(
+            IssueRequest(action="classify", scan_out=str(scan_out))
+        )
         assert result is not None
 
     def test_run_returns_output(self) -> None:
@@ -66,20 +78,28 @@ class TestIssueE2E:
         result = agent.dispatch(IssueRequest(action="verify"))
         assert result is not None
 
-    def test_cache_returns_output(self) -> None:
+    def test_cache_returns_output(self, tmp_path) -> None:
         agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="cache"))
+        from pathlib import Path
+
+        repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
+        disc = tmp_path / "discovery.json"
+        disc.write_text('{"root": [], "features": []}', encoding="utf-8")
+        result = agent.dispatch(
+            IssueRequest(action="cache", repo_root=str(repo_root), discovery=str(disc))
+        )
         assert result is not None
 
     def test_ledger_returns_output(self) -> None:
         agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="ledger"))
+        from pathlib import Path
+
+        ledger = Path(__file__).resolve().parent / "fixtures" / "sample_ledger.jsonl"
+        result = agent.dispatch(IssueRequest(action="ledger", ledger=str(ledger)))
         assert result is not None
 
     def test_unknown_action_raises_usage_error(self) -> None:
         agent = _make_orchestrator()
         with pytest.raises(Exception) as exc_info:
             agent.dispatch(IssueRequest(action="bogus"))
-        assert "unknown request type" in str(exc_info.value) or "bogus" in str(
-            exc_info.value
-        )
+        assert "unknown" in str(exc_info.value) and "bogus" in str(exc_info.value)

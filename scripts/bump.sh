@@ -26,7 +26,9 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# SDC_BUMP_PROJECT_ROOT lets tests point the script at a throwaway git repo
+# instead of the real project; the real project root is the default.
+PROJECT_ROOT="${SDC_BUMP_PROJECT_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 cd "$PROJECT_ROOT"
 
 # ── Config (fill these in) ────────────────────────────────────────────────────
@@ -43,10 +45,11 @@ cd "$PROJECT_ROOT"
 #   Rust workspace       : "crates/*/Cargo.toml"  (members with version.workspace inherit automatically)
 #   Node monorepo        : "packages/*/package.json"
 #   Set to an empty string "" to disable nested discovery.
-PROJECT_NAME="software-development-cli"
+PROJECT_NAME="${SDC_BUMP_PROJECT_NAME:-software-development-cli}"
 VERSION_FILE="VERSION"
-LOCK_FILE=""
-LOCK_CMD=""
+# Overridable so tests can inject a failing lock command without editing the script.
+LOCK_FILE="${SDC_BUMP_LOCK_FILE:-}"
+LOCK_CMD="${SDC_BUMP_LOCK_CMD:-}"
 BUILD_CMD=""
 CLI_ENTRY=""
 DIST_DIR=""
@@ -115,8 +118,18 @@ current_version() {
 
 bump_version() {
   local cur="$1" type="$2"
-  IFS='.' read -r major minor patch <<< "${cur//[^0-9.]}"
-  major="${major:-0}"; minor="${minor:-0}"; patch="${patch:-0}"
+  # The caller validates $cur against ^[0-9]+(\.[0-9]+)*$ before invoking this;
+  # the extra slot catches a 4+ component version that slips through.
+  # For 6+-component versions, extra contains the remaining dot-separated
+  # components (e.g. '3.4.5.6' for a 7-component version).
+  IFS='.' read -r major minor patch extra <<< "${cur//[^0-9.]}"
+  if [[ -n "$extra" ]]; then
+    echo "Cannot bump version '$cur': more than 3 components" >&2
+    return 1
+  fi
+  major=$((10#${major:-0}))
+  minor=$((10#${minor:-0}))
+  patch=$((10#${patch:-0}))
   case "$type" in
     patch) patch=$((patch + 1)) ;;
     minor) minor=$((minor + 1)); patch=0 ;;
@@ -269,12 +282,20 @@ sync_lockfile() {
     echo "  · ${LOCK_CMD%% *} not installed — skipping lock sync"
     return
   fi
-  $LOCK_CMD 2>/dev/null || true
-  if git diff --quiet "$LOCK_FILE" 2>/dev/null; then
+  # Working-tree diff before staging: pre-existing unstaged modifications to
+  # the lock file are not silently swallowed into the release commit.
+  if ! git diff --quiet -- "$LOCK_FILE" 2>/dev/null; then
+    echo "  ⚠ $LOCK_FILE has unstaged modifications — lock sync may not reflect a clean tree" >&2
+  fi
+  if ! $LOCK_CMD; then
+    echo "  ✗ $LOCK_CMD failed — lock file out of sync; aborting to avoid publishing a release that cannot install. Fix the lock command and re-run." >&2
+    return 1
+  fi
+  if git diff --quiet -- "$LOCK_FILE" 2>/dev/null; then
     echo "  ✓ $LOCK_FILE unchanged"
   else
     git add "$LOCK_FILE"
-    echo "  ✓ Regenerated $LOCK_FILE for $NEW"
+    echo "  ✓ Regenerated $LOCK_FILE"
   fi
 }
 
@@ -292,19 +313,24 @@ if ! [[ "$CUR" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
 fi
 
 if [[ -n "$BUMP_TYPE" ]]; then
-  NEW="$(bump_version "$CUR" "$BUMP_TYPE")"
+  NEW="$(bump_version "$CUR" "$BUMP_TYPE")" || {
+    echo "bump_version failed for '$CUR'/'$BUMP_TYPE'" >&2; exit 1
+  }
 else
   NEW="$EXPLICIT_VERSION"
 fi
 
 echo ""
-echo "  Project:  $PROJECT_NAME"
-echo "  Current:  $CUR"
-echo "  New:      $NEW"
+echo "  Project: $PROJECT_NAME"
+echo "  Current: $CUR"
+echo "  New: $NEW"
 echo ""
 
 if $DRY_RUN; then
   echo "[DRY-RUN] Would update: $VERSION_FILE, nested packages, $TS_VERSION_FILE, $CHANGELOG"
+  if [[ -n "$LOCK_CMD" ]]; then
+    echo "[DRY-RUN] Lock sync ($LOCK_CMD) is not tested in dry-run mode; a failure aborts the real run"
+  fi
   exit 0
 fi
 
@@ -325,7 +351,10 @@ if ! $NO_CHANGELOG; then
   echo "  ✓ Updated $CHANGELOG"
 fi
 
-sync_lockfile "$NEW"
+if ! sync_lockfile; then
+  echo "  ✗ sync_lockfile failed — aborting bump" >&2
+  exit 1
+fi
 
 # ── Commit ────────────────────────────────────────────────────────────────────
 

@@ -8,6 +8,12 @@ name: Release
 #   workflow_dispatch: compute next version → open chore(release): PR
 #   pull_request (merged to main, release label): create and push tag
 #   push tags v*: test → verify installer → publish GitHub Release
+#
+# Release prerequisites:
+#   - BOT_RELEASE_TOKEN secret: a fine-grained PAT with contents:write
+#     configured under Settings → Secrets and variables → Actions. The
+#     create-tag job uses it to push the release tag; the workflow fails
+#     fast with a clear error if the secret is missing.
 
 on:
   push:
@@ -23,7 +29,7 @@ on:
         type: string
         default: "patch"
       tag:
-        description: "Existing tag to create a GitHub Release for (leave empty to use the tag push)"
+        description: "Existing tag to publish a GitHub Release for, e.g. 'v0.9.1'. Leave empty to use the tag push path."
         required: false
         type: string
         default: ""
@@ -68,10 +74,16 @@ jobs:
           fi
           IFS='.' read -r major minor patch <<< "$base"
           BUMP="${{ inputs.bump }}"
+          BUMP="${BUMP//[[:space:]]/}"
+          if [[ ! "$BUMP" =~ ^(patch|minor|major)$ ]]; then
+            echo "::error::Invalid bump type: '$BUMP'. Use one of: patch, minor, major (case-sensitive, no spaces)." >&2
+            exit 1
+          fi
           case "$BUMP" in
             major) major=$((major + 1)); minor=0; patch=0 ;;
             minor) minor=$((minor + 1)); patch=0 ;;
-            *)     patch=$((patch + 1)) ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::Invalid bump type: '$BUMP'. Use one of: patch, minor, major." >&2; exit 1 ;;
           esac
           NEW="${major}.${minor}.${patch}"
           echo "new_version=${NEW}" >> "$GITHUB_OUTPUT"
@@ -87,6 +99,13 @@ jobs:
           else
             echo "No bump.sh found — stamp version manually" >&2
             exit 1
+          fi
+          missing=()
+          for p in VERSION CHANGELOG.md cliff.toml scripts/; do
+            [ -e "$p" ] || missing+=("$p")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::git add skipped missing path(s): ${missing[*]}"
           fi
           git add VERSION CHANGELOG.md cliff.toml scripts/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
@@ -105,19 +124,18 @@ jobs:
             --base main \
             --head "$branch" \
             --title "chore(release): v${VERSION}" \
-            --body "Automated release prep for v${VERSION}." \
-            --label release
+            --body "Automated release prep for v${VERSION}."
 
   # ── On merged release PR: create and push the tag ────────────────────────
   create-tag:
     name: Create tag
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Gate on the title prefix; the PR opener no longer applies a release label.
     if: >
       github.event_name == 'pull_request' &&
       github.event.pull_request.merged == true &&
       github.event.pull_request.base.ref == 'main' &&
-      contains(github.event.pull_request.labels.*.name, 'release') &&
       startsWith(github.event.pull_request.title, 'chore(release):')
     permissions:
       contents: write
@@ -129,14 +147,22 @@ jobs:
       - name: Extract version from PR title
         id: version
         run: |
-          RAW_SUBJECT=$(git log -1 --format=%s "${{ github.event.pull_request.merge_commit_sha }}")
-          VERSION=$(echo "$RAW_SUBJECT" | sed -E -e 's/^chore\\(release\\):[[:space:]]*v?//' -e 's/[[:space:]]*\\(#[0-9]+\\)$//' | xargs)
+          RAW_TITLE="${{ github.event.pull_request.title }}"
+          VERSION=$(echo "$RAW_TITLE" | sed -E -e 's/^chore\\(release\\):[[:space:]]*v?//' | xargs)
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Could not parse version from PR title: $RAW_TITLE" >&2
+            exit 1
+          fi
           echo "tag=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Create and push tag
         env:
-          GITHUB_TOKEN: ${{ secrets.BOT_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BOT_RELEASE_TOKEN }}
         run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::BOT_RELEASE_TOKEN secret not configured — add it under Settings → Secrets and variables → Actions → New repository secret (fine-grained PAT with contents:write)." >&2
+            exit 1
+          fi
           git tag "v${{ steps.version.outputs.tag }}" "${{ github.event.pull_request.merge_commit_sha }}"
           git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v${{ steps.version.outputs.tag }}"
 
@@ -145,26 +171,49 @@ jobs:
     name: Release test suite
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event_name == 'push'
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     steps:
+      # On a tag push, `inputs.tag` is empty and the checkout falls back to
+      # `github.ref_name` (the pushed tag).
+      # When an operator supplies `inputs.tag`, the checkout is pinned to that tag.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      - name: Validate tag input
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        run: |
+          if [[ ! "${{ inputs.tag }}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid tag input: '${{ inputs.tag }}'. Expected semver, e.g. 'v1.2.3' or '1.2.3'." >&2
+            exit 1
+          fi
+
       - name: Run tests
         run: |
-          python3 -m pip install pytest
-          python3 -m pytest -q
+          python3 -m pip install uv
+          uv sync --locked
+          uv run python -m pytest -q
 
   verify-installer:
     name: Verify installer
     runs-on: ubuntu-latest
     needs: test
-    if: github.event_name == 'push'
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     steps:
+      # On a tag push, `inputs.tag` is empty and the checkout falls back to
+      # `github.ref_name` (the pushed tag).
+      # When an operator supplies `inputs.tag`, the checkout is pinned to that tag.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -175,7 +224,10 @@ jobs:
 
       - name: Verify launcher script
         run: |
-          test -f modules/root_sdc_entry.py
+          if [ ! -f modules/root_sdc_entry.py ]; then
+            echo "::error::Launcher modules/root_sdc_entry.py is missing — install.sh will fail at runtime"
+            exit 1
+          fi
           echo "launcher present"
 
   release:

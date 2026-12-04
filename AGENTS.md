@@ -64,14 +64,8 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/                # capabilities_issue_*
     │   ├── FRD.md
     │   └── BACKLOG.md
-    ├── shared/                 # Shared kernel
-    │   ├── src/common/         # taxonomy + utility
-    │   ├── src/host/           # host contracts + taxonomy
-    │   ├── src/memory/         # memory contracts + taxonomy
-    │   ├── src/git/            # git contracts + taxonomy
-    │   ├── src/planner/        # planner contracts + taxonomy
-    │   ├── src/issue/          # issue contracts + taxonomy
-    │   ├── src/worktree/       # worktree contracts + taxonomy
+    ├── shared/                 # Shared kernel (flat src/)
+    │   ├── src/                # taxonomy_sdc_constant / _error / _vo + utility_sdc_common
     │   ├── DATA.md
     │   └── BACKLOG.md
     ├── worktree/               # Native git worktree manager
@@ -101,3 +95,12 @@ keep every flag and subcommand term in lockstep across `README.md`,
 | ARCHITECTURE | Layer contract for every crate             | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | ROADMAP      | What ships next, in order                  | [ROADMAP.md](ROADMAP.md) |
 | PRD          | What the product does and why              | [PRD.md](PRD.md) |
+
+The main clone (default-branch checkout) is read-only by convention; agents do all
+branch/checkout work through `sdc worktree create --repo software-development-cli
+--name <task-slug>` and target the returned path. `modules/` is the only editable
+region; every subcommand and flag above is wired by `modules/root_sdc_entry.py`.
+`shared/src/` is flat (taxonomy + `utility_sdc_common.py` at its root, no
+per-domain subfolders). At HEAD the only open quality-gate finding is a `ruff::I001`
+import-ordering violation in `modules/worktree/src/agent_worktree_orchestrator.py`
+(last observed 2026-12-05).

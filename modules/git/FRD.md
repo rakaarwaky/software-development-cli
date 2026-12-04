@@ -15,6 +15,8 @@ The **Git Helper** feature provides repo/GitHub awareness as a sibling of the ho
 
 The watchlist loader tolerates the trailing commas the live `repo.json` carries (strict JSON rejects them; a fallback strips `,<close>` pairs and retries). The `gh` runner strips ANSI color escapes from `gh --json` output before parsing, because `gh` colorizes its JSON payload even when stdout is not a TTY.
 
+The watchlist is keyed by repo `name` and carries the fields that live in `repo.json`: `name`, `path`, `url`, `branch`, `ci.yaml`, `mergify.yaml`, and `release.yaml`. It supports `list` (full array), `add` (append-or-return entry), and `remove` (drop the matching entry) actions; there is no `get` action.
+
 Capabilities are injected into the agent via `AgentGit.create(watchlist_cap=..., checks_cap=..., gate_cap=...)`. Each verb follows the sdc exit-code contract (0 success, 1 classified runtime, 2 usage, 3 timeout, 4 spec/parse) and emits a JSON error object `{"error": "<message>", "class": "<error-class>"}` to stderr on a classified failure.
 
 ## Functional Requirements
@@ -22,13 +24,12 @@ Capabilities are injected into the agent via `AgentGit.create(watchlist_cap=...,
 ### FR-GIT-001: Watchlist read/write
 
 **Description:**
-The feature shall list, get, add, or remove entries in the per-user repo watchlist `~/develop/repo.json`. The file is loaded with a trailing-comma-tolerant parser and saved atomically (temp file + rename).
+The feature shall list, add, or remove entries in the per-user repo watchlist `~/develop/repo.json`, keyed by repo `name`. The file is loaded with a trailing-comma-tolerant parser and saved atomically (temp file + rename). Entries carry the fields that live in `repo.json`: `name`, `path`, `url`, `branch`, `ci.yaml`, `mergify.yaml`, and `release.yaml`.
 
 #### Business Logic
 - `list` returns the full `repos` array.
-- `get` returns the entry matching `owner`+`name`, or `{}` when absent.
-- `add` appends an entry (`owner`, `name`, `path`, `base_branch`) when missing; an existing entry is returned unchanged.
-- `remove` drops the entry matching `owner`+`name`; a missing entry raises `GitError`.
+- `add` appends an entry (`name`, `path`, `url`, `branch`, `ci.yaml`, `mergify.yaml`, `release.yaml`) when missing; an existing entry (matched by `name`) is returned unchanged.
+- `remove` drops the entry matching `name`; a missing entry raises `GitError`.
 - The loader tries a strict JSON parse first; on failure it strips `,<close>` pairs and retries; if that still fails it raises `GitError` with the verbatim error.
 - A missing `repo.json` raises `GitError`.
 - An unknown action raises `GitUsageError` (exit code 2).
@@ -36,13 +37,13 @@ The feature shall list, get, add, or remove entries in the per-user repo watchli
 #### Edge Cases
 - Trailing comma before `}` or `]` → loaded via the fallback parser.
 - `remove` of an absent entry → `GitError` (exit code 1), file unchanged.
-- `add` of an existing entry → no duplicate appended.
+- `add` of an existing entry (matched by `name`) → no duplicate appended; the existing entry is returned.
 
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`list`/`get`/`add`/`remove`), `owner`, `name`, `path`, `base_branch`; source: CLI `sdc git watchlist ...` |
-| **Output** | JSON object to stdout: `{action, repos}` on `list`, `{action, entry}` on `get`/`add`, `{action, removed}` on `remove` |
+| **Input** | `action` (`list`/`add`/`remove`), `name`, `path`, `url`, `branch`, `ci_yaml`, `mergify_yaml`, `release_yaml`; source: CLI `sdc git watchlist ...` |
+| **Output** | JSON object to stdout: `{action, repos}` on `list`, `{action, entry}` on `add`, `{action, removed}` on `remove` |
 | **Protocol** | `IGitWatchlistProtocol` |
 | **Method** | `watchlist(request)` |
 | **Event** | none |
@@ -52,11 +53,9 @@ The feature shall list, get, add, or remove entries in the per-user repo watchli
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
 | Two entries present | `sdc git watchlist list` | JSON `{action: "list", repos: [...]}` with 2 entries; exit 0 |
-| Entry present | `sdc git watchlist get --owner o --name n` | JSON `{action: "get", entry: {...}}`; exit 0 |
-| Entry absent | `sdc git watchlist get --owner o --name x` | JSON `{action: "get", entry: {}}`; exit 0 |
-| New entry | `sdc git watchlist add --owner o --name n --path p --base-branch b` | Entry appended; JSON `{action: "add", entry: {...}}`; exit 0 |
-| Existing entry | `sdc git watchlist add` (existing) | Entry returned unchanged; no duplicate; exit 0 |
-| Entry present | `sdc git watchlist remove --owner o --name n` | Entry dropped; JSON `{action: "remove", removed: true}`; exit 0 |
+| New entry | `sdc git watchlist add --name n --path p --url u --branch b --ci-yaml c --mergify-yaml m --release-yaml r` | Entry appended; JSON `{action: "add", entry: {...}}`; exit 0 |
+| Existing entry | `sdc git watchlist add --name n` (existing by `name`) | Entry returned unchanged; no duplicate; exit 0 |
+| Entry present | `sdc git watchlist remove --name n` | Entry dropped; JSON `{action: "remove", removed: true}`; exit 0 |
 | Trailing-comma file | `sdc git watchlist list` | Loaded via fallback; exit 0 |
 | No repo.json | `sdc git watchlist list` | JSON error to stderr; exit 1 |
 

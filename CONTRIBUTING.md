@@ -50,3 +50,13 @@ Contribute changes that keep every `sdc` subcommand and flag in lockstep across 
 | Architecture | Layer contract and linter rules | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Agent guide | How to work safely in this repo | [AGENTS.md](AGENTS.md) |
 | Roadmap | What ships next, in order | [ROADMAP.md](ROADMAP.md) |
+
+CI (`.github/workflows/ci.yml`) runs two jobs: an architecture scan via
+`lint-arwaky-cli scan --format json` that fails on any HIGH/MEDIUM/CRITICAL
+violation (LOW tolerated), and a test job via `uv run python -m pytest -v`.
+Mergify (`.github/mergify.yml`) routes auto-merges through the pr-babysit queue.
+The CalVer release pipeline lives in `.github/workflows/release.yml` plus
+`cliff.toml` and `VERSION`; the install script uses `UV_PROJECT_ENVIRONMENT`
+instead of the removed `uv sync --venv` flag. The only open lint finding at HEAD
+is a `ruff::I001` import-ordering violation in
+`modules/worktree/src/agent_worktree_orchestrator.py`.

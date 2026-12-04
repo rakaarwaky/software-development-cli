@@ -10,24 +10,25 @@ contract aggregates, and renders JSON output to stdout.
 
 ### FR-CLI-001: Subcommand Dispatch
 
-**Description:** Parse argv and route `sdc <host|memory|validate-plan>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
+**Description:** Parse argv and route `sdc <host|memory|validate-plan|issue|worktree|git>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
 
 #### Business Logic
-- Validate the subcommand is one of `host`, `memory`, or `validate-plan`.
+- Validate the subcommand is one of `host`, `memory`, `validate-plan`, `issue`, `worktree`, or `git`.
 - Validate required flags and positional arguments for each subcommand.
 - Route the request to the injected capability aggregate and return its result.
 
 #### Edge Cases
 - Unknown subcommand exits with code 2 and no stdout output.
 - Missing required argument exits with code 2 and no stdout output.
-- Unwired capability raises a classified error with its configured exit code.
+- Unwired capability raises a classified `*NotWiredError` with its configured exit code.
+- Worktree and git classified failures emit a JSON `{"error", "class"}` object to stderr; other classified failures emit a plain `sdc: <message>` line to stderr.
 
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `sdc <host|memory|validate-plan> [flags]` |
+| **Input** | `sdc <host|memory|validate-plan|issue|worktree|git> [flags]` |
 | **Output** | JSON on stdout, exit code on stderr |
-| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate` |
+| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate`, `IIssueAggregate`, `IWorktreeAggregate`, `IGitAggregate` |
 | **Method** | `cmd_sdc(argv)` → `int` |
 | **Event** | none |
 | **Error** | `SdcError` subclasses → formatted to stderr with exit code |
@@ -50,9 +51,9 @@ contract aggregates, and renders JSON output to stdout.
 **Description:** Create a per-run artifact root via `sdc host setup`, or unlink file paths via `sdc host cleanup`.
 
 #### Business Logic
-- Validate `subdir` is one of `implement`, `plan`, `execute`; reject unknown values with `HostError`.
+- `setup` accepts `--subdir` as one of the 13 skill-name values: `implement`, `plan`, `planner`, `execute`, `execute-plan`, `grill`, `deep-review`, `deep-clean`, `dogfood`, `debug`, `issue-worker`, `issue`, `pr-babysit`; skill-name aliases normalize to canonical subdirs (`planner`→`plan`, `execute-plan`→`execute`, `grill`→`plan`, `issue-worker`→`issue`).
 - Create `~/develop/<repo-slug>/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call and `<repo-slug>` is resolved from the git origin remote (fallback: toplevel dir name).
-- Unlink each cleanup path independently, skipping missing paths silently.
+- Unlink each cleanup path independently, skipping missing paths silently; exit `1` when any removal fails, else `0`.
 
 #### Edge Cases
 - Not inside a git repository raises `HostError("not inside a git repository")`.
@@ -62,8 +63,8 @@ contract aggregates, and renders JSON output to stdout.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `sdc host setup --subdir <implement|plan|execute>` or `sdc host cleanup <paths...>` |
-| **Output** | JSON `{python, scratch_dir, run_id}` for setup; exit 0 for cleanup |
+| **Input** | `sdc host setup --subdir <implement\|plan\|planner\|execute\|execute-plan\|grill\|deep-review\|deep-clean\|dogfood\|debug\|issue-worker\|issue\|pr-babysit>` or `sdc host cleanup <paths...>` |
+| **Output** | JSON `{python, scratch_dir, run_id}` for setup; exit 0/1 for cleanup |
 | **Protocol** | `IHostAggregate` |
 | **Method** | `HostAgent.dispatch(HostRequest) → HostResult` |
 | **Event** | none |
@@ -171,12 +172,18 @@ contract aggregates, and renders JSON output to stdout.
 - `IHostAggregate.dispatch(HostRequest) → HostResult`
 - `IMemoryAggregate.execute(MemoryRequest) → MemoryResult`
 - `IPlanAggregate.execute(PlanRequest) → PlanResult`
+- `IIssueAggregate.execute(IssueRequest) → IssueResult`
+- `IWorktreeAggregate.execute(WorktreeRequest) → WorktreeResult`
+- `IGitAggregate.dispatch(request) → result`
 
 ### Aggregate API
 
 - `HostAgent` implements `IHostAggregate`
 - `AgentMemory` implements `IMemoryAggregate`
 - `AgentPlanner` implements `IPlanAggregate`
+- `IssueAgent` implements `IIssueAggregate`
+- `WorktreeAgent` implements `IWorktreeAggregate`
+- `AgentGit` implements `IGitAggregate`
 
 ## Reference
 

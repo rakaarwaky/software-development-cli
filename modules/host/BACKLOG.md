@@ -11,20 +11,20 @@ The host helper feature is complete: per-run artifact roots under `~/develop/<re
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `capabilities_host_setup.py` creates per-repo artifact root `~/develop/<repo-slug>/<subdir>/` with mode `0o700` |
+| Done         | `capabilities_host_setup.py` creates per-repo artifact root `~/develop/<repo-slug>/<subdir>/` with mode `0o700` — commit `324675d` (2026-11-30) |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-18                                   |
+| Updated      | 2026-12-05                                   |
 
 ### FR-HOST-002: Cleanup paths
 
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `capabilities_host_cleanup.py` unlinks file paths independently and reports per-file failures |
+| Done         | `capabilities_host_cleanup.py` unlinks file paths independently and reports per-file failures — commit `014612e` (2026-11-30) |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-18                                   |
+| Updated      | 2026-12-05                                   |
 
 ## Reference
 

@@ -6,7 +6,9 @@
 used by the `software-development` skills (`implement`, `planner`, `execute-plan`)
 into one binary. It provides `sdc <subcommand>` dispatch to the host, memory,
 planner, git, issue, and worktree capabilities, so skill step files stay
-thin and consistent.
+thin and consistent. All seven subcommand groups are implemented and shipped
+through `scripts/install.sh` (as of 2026-12-05); per-feature evidence with
+commit hashes lives in each feature's `BACKLOG.md`.
 
 ## Prerequisites
 
@@ -26,7 +28,7 @@ thin and consistent.
 | 5 | Memory update | `echo '{"patterns":[...]}' \| sdc memory update [--file <path>]` |
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
-| 8 | Git watchlist | `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` |
+| 8 | Git watchlist | `sdc git watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B]` |
 | 10 | Git checks | `sdc git checks --pr <n> [--repo owner/repo]` |
 | 11 | Git gate | `sdc git gate --pr <n> [--draft] [--author login]` |
 | 12 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
@@ -52,11 +54,12 @@ Validates the `## PR Plan` section of a plan document: parses PR entries, valida
 
 Repo/GitHub awareness, sibling of the host helper.
 
-- `watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]`: read/write `~/develop/repo.json` (trailing-comma tolerant). `list` prints `{action, repos}`; `get`/`add` print `{action, entry}`; `remove` prints `{action, removed}`.
-  - `--owner O`: repo owner (used with `--name` to identify `owner/name`; required for get/add/remove).
-  - `--name N`: repo name (used with `--owner` to identify `owner/name`; required for get/add/remove).
-  - `--path P`: repo local path (only read on `add`).
-  - `--base-branch B`: repo base branch (only read on `add`).
+- `watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B] [--ci-yaml C] [--mergify-yaml M] [--release-yaml R]`: read/write `~/develop/repo.json` (trailing-comma tolerant), keying entries by repo `--name`. `list` prints `{action, repos}`; `add` prints `{action, entry}`; `remove` prints `{action, removed}`.
+  - `--name N`: repo name (required for add/remove; the watchlist key).
+  - `--path P`: repo local path (read on `add`).
+  - `--url U`: repo URL (read on `add`).
+  - `--branch B`: base branch (read on `add`).
+  - `--ci-yaml C`, `--mergify-yaml M`, `--release-yaml R`: pipeline-file status strings stored under `ci.yaml`/`mergify.yaml`/`release.yaml` (read on `add`).
 - `checks --pr <n> [--repo owner/repo]`: wrap `gh pr checks` into a green/red/pending verdict. Prints compact JSON `{state, green, rollup, per_check}`. Exit codes: `0` = green, `1` = red or pending.
 - `gate --pr <n> [--repo owner/repo] [--draft] [--author login]`: author/merge gate. Prints `OK: author=<login>` (exit 0) or `REFUSED: <reason>` (exit 1). Default expected author is `rakaarwaky`.
 

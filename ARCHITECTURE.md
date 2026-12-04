@@ -577,3 +577,8 @@ Note: the retired `feature_missing_shared_subfolder` and `feature_has_forbidden_
 | Fires when | `pr_missing_frd` (a module folder holds no FRD.md), `pr_fr_id_mismatch` (a module folder's FRD carries an FR id whose prefix does not match the folder name), `pr_id_mismatch` (a `PR-<segment>` heading names no existing crate folder), or `pr_folder_without_pr_id` (a crate folder is named by no `PR-<segment>` heading) |
 | Scope      | `PRD.md`, `ROADMAP.md`, and feature module folders under `crates/` / `modules/` / `packages/`. `<segment>` is the project's own id token (`LA`, `PSD`, `CALC`, …); each member dir is ordered on its own.                                                                                                                     |
 | Fix        | Create the missing module folder, rename mismatched FR ids to `FR-<Feature>-NNN`, or add the missing FRD.md                                                                                                                                                                                                                   |
+
+The pinned rule catalog above is the source of truth; `lint-arwaky-cli scan modules`
+is its verifier. At HEAD (last observed 2026-12-05) the scan reports a single
+MEDIUM finding — `ruff::I001` in `modules/worktree/src/agent_worktree_orchestrator.py`
+(imports not sorted).

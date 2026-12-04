@@ -89,8 +89,10 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 
 #### Proposed Solution
 
-`sdc git watchlist <list|get|add|remove>` reads/writes `~/develop/repo.json`
-(trailing-comma tolerant). `sdc git checks --pr <n>` wraps `gh pr checks`
+`sdc git watchlist <list|add|remove>` reads/writes `~/develop/repo.json`
+(trailing-comma tolerant), keying entries by repo name and carrying the
+fields that live in `repo.json` (name, path, url, branch, ci.yaml,
+mergify.yaml, release.yaml). `sdc git checks --pr <n>` wraps `gh pr checks`
 into a green/red/pending verdict. `sdc git gate --pr <n>` wraps `gh pr view`
 into an author/merge verdict. Output is JSON to stdout (or `OK`/`REFUSED`
 lines for gate) with exit codes 0/1/2/4; classified failures emit a JSON

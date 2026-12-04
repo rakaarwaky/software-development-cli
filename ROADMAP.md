@@ -2,11 +2,7 @@
 
 ## Progress Overview
 
-All four tracked features of `sdc` — CLI surface, host helper, memory helper,
-and planner helper — are implemented on the AES 7-layer architecture, shipped
-through the XDG installer, and passing the documented quality gates. The
-roadmap below tracks their priority and state; backlog evidence lives in each
-feature's `BACKLOG.md`.
+All seven tracked features of `sdc` — CLI surface, git helper, host helper, memory helper, planner helper, issue worker, and worktree manager — are implemented on the AES 7-layer architecture, shipped through the XDG installer, and passing the documented quality gates. The roadmap below tracks their priority and state; backlog evidence (commit hashes) lives in each feature's `BACKLOG.md`. Condition as of 2026-12-05: no P0/P1/P2 item is `Ready`, `In Progress`, or `In Review`; the only open gate finding is a pre-existing `ruff::I001` import-ordering nit in the worktree orchestrator.
 
 ## Roadmap Status
 

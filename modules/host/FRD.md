@@ -24,7 +24,7 @@ The feature shall create the per-repo, per-skill artifact root directory `~/deve
 #### Business Logic
 - The repository slug must be derived from `git remote get-url origin`, with the `.git` suffix and path components stripped so `https://github.com/user/my-repo.git` yields `my-repo`.
 - When no origin remote is configured, the feature shall fall back to the name of the directory returned by `git rev-parse --show-toplevel`.
-- The subdir value must be one of `implement`, `plan`, or `execute`; any other value causes the feature to raise `HostError`.
+- The subdir value must be one of the 13 skill-name values accepted by the CLI (`implement`, `plan`, `planner`, `execute`, `execute-plan`, `grill`, `deep-review`, `deep-clean`, `dogfood`, `debug`, `issue-worker`, `issue`, `pr-babysit`); after alias normalization the canonical subdirs are `implement`, `plan`, `execute`, `debug`, `deep-review`, `deep-clean`, `dogfood`, `issue`, `pr-babysit`; any other value causes the feature to raise `HostError`.
 - The scratch directory shall be created with mode `0o700`; failure to chmod shall not fail the setup operation.
 - The run id shall be an 8-character lowercase hexadecimal string generated fresh on every setup call.
 - The Python interpreter path shall be the absolute path to a Python 3 interpreter found on the host.

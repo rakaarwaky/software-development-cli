@@ -373,6 +373,177 @@ def load_discovery(path: Path) -> tuple[list[str], dict[str, dict[str, Any]]]:
     return root_docs, features
 
 
+def _parse_backlog_fr_entries(
+    backlog_text: str,
+) -> list[dict[str, str]]:
+    """Extract FR entries from a BACKLOG.md's Backlog Status section.
+
+    Each ``### FR-<SCOPE>-NNN`` heading inside ``## Backlog Status`` is
+    an FR entry with an ``| Aspect | Detail |`` table. Returns a list of
+    dicts with the six fields: id, state, done, in-progress, risk,
+    updated. Blank values are empty strings.
+    """
+    frs: list[dict[str, str]] = []
+    section = ""
+    entry_id = ""
+    in_backlog_status = False
+
+    lines = backlog_text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        h2_match = H2_RE.match(line)
+        if h2_match:
+            section = h2_match.group("title").strip().lower()
+            in_backlog_status = section == "backlog status"
+            entry_id = ""
+        elif in_backlog_status:
+            entry_match = ENTRY_HEADING_RE.match(line)
+            if entry_match:
+                entry_id = entry_match.group("id")
+                if not entry_id.startswith("FR-"):
+                    entry_id = ""
+            elif ANY_HEADING_RE.match(line):
+                entry_id = ""
+        if in_backlog_status and entry_id and line.lstrip().startswith("|"):
+            block = [line]
+            i += 1
+            while i < len(lines) and lines[i].lstrip().startswith("|"):
+                block.append(lines[i])
+                i += 1
+            if len(block) >= 2:
+                headers = _split_row(block[0])
+                aspects: dict[str, str] = {}
+                for row_line in block[1:]:
+                    cells = _split_row(row_line)
+                    if _is_separator(cells):
+                        continue
+                    if not cells:
+                        continue
+                    label = cells[0].strip().lower()
+                    value = cells[1].strip() if len(cells) > 1 else ""
+                    if label:
+                        aspects[label] = value
+                frs.append(
+                    {
+                        "id": entry_id,
+                        "state": aspects.get("state", ""),
+                        "done": aspects.get("done", ""),
+                        "in-progress": aspects.get("in_progress", aspects.get("in progress", "")),
+                        "risk": aspects.get("risk", ""),
+                        "updated": aspects.get("updated", ""),
+                    }
+                )
+                entry_id = ""
+        else:
+            i += 1
+    return frs
+
+
+def build_pr_rollup(repo_root: str) -> list[dict[str, object]]:
+    """Parse ROADMAP.md and build the PR-grouped rollup.
+
+    Reads the repo's ``ROADMAP.md``, extracts every PR entry under
+    ``## Roadmap Status`` (id, title, state, priority, backlog link),
+    then reads each linked BACKLOG.md and extracts its FR entries.
+
+    Returns a list of dicts matching the expected shape::
+
+        {
+            "id": "PR-SDC-001",
+            "title": "CLI Surface",
+            "state": "Done",
+            "priority": "P0",
+            "backlog": "modules/cli/BACKLOG.md",
+            "frs": [
+                {
+                    "id": "FR-CLI-001",
+                    "state": "Done",
+                    "done": "...",
+                    "in-progress": "",
+                    "risk": "",
+                    "updated": "2026-11-18"
+                }
+            ]
+        }
+    """
+    roadmap_path = Path(repo_root) / "ROADMAP.md"
+    if not roadmap_path.is_file():
+        return []
+
+    roadmap_text = roadmap_path.read_text(encoding="utf-8")
+    prs: list[dict[str, object]] = []
+
+    section = ""
+    entry_id = ""
+    in_roadmap_status = False
+
+    lines = roadmap_text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        h2_match = H2_RE.match(line)
+        if h2_match:
+            section = h2_match.group("title").strip().lower()
+            in_roadmap_status = section == "roadmap status"
+            entry_id = ""
+        elif in_roadmap_status:
+            entry_match = ENTRY_HEADING_RE.match(line)
+            if entry_match:
+                entry_id = entry_match.group("id")
+                entry_title = (entry_match.group("title") or "").strip()
+                if not entry_id.startswith("PR-"):
+                    entry_id = ""
+            elif ANY_HEADING_RE.match(line):
+                entry_id = ""
+        if in_roadmap_status and entry_id and line.lstrip().startswith("|"):
+            block = [line]
+            i += 1
+            while i < len(lines) and lines[i].lstrip().startswith("|"):
+                block.append(lines[i])
+                i += 1
+            if len(block) >= 2:
+                headers = _split_row(block[0])
+                aspects: dict[str, str] = {}
+                for row_line in block[1:]:
+                    cells = _split_row(row_line)
+                    if _is_separator(cells):
+                        continue
+                    if not cells:
+                        continue
+                    label = cells[0].strip().lower()
+                    value = cells[1].strip() if len(cells) > 1 else ""
+                    if label:
+                        aspects[label] = value
+
+                backlog_cell = aspects.get("backlog", "")
+                link_match = MD_LINK_RE.search(backlog_cell)
+                backlog_path_rel = link_match.group("path") if link_match else ""
+
+                frs: list[dict[str, str]] = []
+                if backlog_path_rel:
+                    backlog_file = Path(repo_root) / backlog_path_rel
+                    if backlog_file.is_file():
+                        frs = _parse_backlog_fr_entries(
+                            backlog_file.read_text(encoding="utf-8")
+                        )
+
+                prs.append(
+                    {
+                        "id": entry_id,
+                        "title": entry_title,
+                        "state": aspects.get("state", ""),
+                        "priority": aspects.get("priority", ""),
+                        "backlog": backlog_path_rel,
+                        "frs": frs,
+                    }
+                )
+                entry_id = ""
+        else:
+            i += 1
+    return prs
+
+
 def run_scan(
     repo_root: str,
     discovery: str,
@@ -496,6 +667,8 @@ def run_scan(
             "pr_referenced": sorted(set(group_pr_referenced)),
         }
 
+    pr_rollup = build_pr_rollup(repo_root)
+
     output: dict[str, Any] = {
         "docs": docs_out,
         "rows": all_rows,
@@ -511,6 +684,7 @@ def run_scan(
         },
         "fr_groups": fr_groups,
         "rollups": rollups,
+        "prs": pr_rollup,
         "warnings": warnings,
     }
     if out:

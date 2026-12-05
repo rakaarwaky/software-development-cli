@@ -67,7 +67,7 @@ Issue-worker pipeline: one `--path <repo>` flag replaces all the old path/flag a
 
 ### `sdc worktree <create|rm|ls>`
 
-Native git worktree manager (Orca replacement). `create`, `rm`, and `ls` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create` takes `--name` (required), `--repo` (default: slug of the current git toplevel), and `--base-branch` (default: empty); `branch` defaults to name, `parent` defaults to repo, `force` is False, all derived by the orchestrator. `rm` resolves `repo` the same way when `--repo` is omitted. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
+Native git worktree manager (Orca replacement). `create`, `rm`, and `ls` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create --name <name>` takes only the worktree name; the repo slug is derived from the current git toplevel. `rm --name <name>` removes the worktree and its manifest, always forcing the git remove. `ls --repo <slug>` lists manifests for the given repo slug; the flag is required. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
 
 ## Reference
 

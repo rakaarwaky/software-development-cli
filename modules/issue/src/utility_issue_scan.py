@@ -412,7 +412,6 @@ def _parse_backlog_fr_entries(
                 block.append(lines[i])
                 i += 1
             if len(block) >= 2:
-                headers = _split_row(block[0])
                 aspects: dict[str, str] = {}
                 for row_line in block[1:]:
                     cells = _split_row(row_line)
@@ -503,7 +502,6 @@ def build_pr_rollup(repo_root: str) -> list[dict[str, object]]:
                 block.append(lines[i])
                 i += 1
             if len(block) >= 2:
-                headers = _split_row(block[0])
                 aspects: dict[str, str] = {}
                 for row_line in block[1:]:
                     cells = _split_row(row_line)

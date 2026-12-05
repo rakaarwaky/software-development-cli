@@ -110,9 +110,6 @@ class CapabilitiesIssueOpen(IIssueOpenProtocol):
         return "CapabilitiesIssueOpen()"
 
 
-# ─── Validation ────────────────────────────────────────────────────────
-
-
 def _validate_issue_json(data: dict[str, Any]) -> list[str]:
     """Return a list of violations; empty list means the file is valid."""
     violations: list[str] = []
@@ -169,9 +166,6 @@ def _validate_issue_json(data: dict[str, Any]) -> list[str]:
                         )
 
     return violations
-
-
-# ─── CLI entry (used by tests and direct runs) ─────────────────────────
 
 
 def main(argv: list[str] | None = None) -> int:

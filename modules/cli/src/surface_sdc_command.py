@@ -186,7 +186,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _add_path_arg(issue_ledger)
 
-    # sdc worktree <create|rm|ls|ensure|git-cwd>
+    # sdc worktree <create|rm|ls|git-cwd>
     wt = sub.add_parser(
         "worktree",
         help="Native git worktree manager (Orca replacement); JSON manifest under ~/develop.",
@@ -197,6 +197,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "create", help="Create a git worktree and persist its manifest."
     )
     wt_create.add_argument("--name", required=True, help="Worktree name (manifest id).")
+    wt_create.add_argument(
+        "--repo",
+        default="",
+        help="Repo slug (default: slug of the current git toplevel).",
+    )
+    wt_create.add_argument(
+        "--base-branch", default="", help="Base branch to branch from."
+    )
 
     wt_rm = wt_sub.add_parser("rm", help="Remove a git worktree and its manifest.")
     wt_rm.add_argument(
@@ -214,19 +222,6 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
     wt_ls.add_argument("--repo", default="", help="Restrict to one repo slug.")
     wt_ls.add_argument("--json", action="store_true", help="Emit JSON (default).")
-
-    wt_ensure = wt_sub.add_parser(
-        "ensure", help="Create the worktree if its manifest is missing; else return it."
-    )
-    wt_ensure.add_argument(
-        "--repo",
-        default="",
-        help="Repo slug (default: slug of the current git toplevel).",
-    )
-    wt_ensure.add_argument("--name", required=True, help="Worktree name (manifest id).")
-    wt_ensure.add_argument(
-        "--base-branch", default="", help="Base branch to branch from."
-    )
 
     wt_sub.add_parser(
         "git-cwd", help="Probe the current git working tree (toplevel/repo/branch)."
@@ -416,7 +411,12 @@ def _dispatch_issue(args: argparse.Namespace) -> int:
 
 def _dispatch_worktree(args: argparse.Namespace) -> int:
     if args.worktree_cmd == "create":
-        request = WorktreeRequest(action="create", name=args.name)
+        request = WorktreeRequest(
+            action="create",
+            repo=args.repo,
+            name=args.name,
+            base_branch=args.base_branch,
+        )
     elif args.worktree_cmd == "rm":
         request = WorktreeRequest(
             action="rm",
@@ -426,13 +426,6 @@ def _dispatch_worktree(args: argparse.Namespace) -> int:
         )
     elif args.worktree_cmd == "ls":
         request = WorktreeRequest(action="ls", repo=args.repo, json=args.json)
-    elif args.worktree_cmd == "ensure":
-        request = WorktreeRequest(
-            action="ensure",
-            repo=args.repo,
-            name=args.name,
-            base_branch=args.base_branch,
-        )
     elif args.worktree_cmd == "git-cwd":
         request = WorktreeRequest(action="git-cwd")
     else:

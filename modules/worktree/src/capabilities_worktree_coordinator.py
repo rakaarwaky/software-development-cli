@@ -1,7 +1,7 @@
 """Worktree coordination capability (AES capabilities layer).
 
 Implements ICapabilitiesProtocol: coordinates the git and manifest
-capability seams for the composite verbs (create, rm, ensure, ls).
+capability seams for the composite verbs (create, rm, ls).
 Receives the two protocol seams via DI; performs no I/O directly.
 """
 
@@ -41,9 +41,15 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
 
     def create(self, request: WorktreeRequest) -> WorktreeResult:
         repo = self._resolve_repo(request)
-        path = self._worktree_path(repo, request.name)
-        branch = request.branch or request.name
-        parent = repo
+        name = request.name
+        target = manifest_path(repo, name)
+        if target.exists():
+            data = self._manifest.manifest(
+                WorktreeRequest(action="read", repo=repo, name=name)
+            )
+            return WorktreeResult(payload=data.payload, exit_code=0)
+        path = self._worktree_path(repo, name)
+        branch = request.branch or name
         self._git.git(
             WorktreeRequest(
                 action="add",
@@ -57,11 +63,11 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
             WorktreeRequest(
                 action="write",
                 repo=repo,
-                name=request.name,
+                name=name,
                 path=path,
                 branch=branch,
                 base_branch=request.base_branch,
-                parent=parent,
+                parent=repo,
             )
         )
         return WorktreeResult(payload=data.payload, exit_code=0)
@@ -78,32 +84,6 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
             WorktreeRequest(action="remove", repo=repo, name=name)
         )
         return WorktreeResult(payload=removed.payload, exit_code=0)
-
-    def ensure(self, request: WorktreeRequest) -> WorktreeResult:
-        repo = self._resolve_repo(request)
-        name = request.name
-        target = manifest_path(repo, name)
-        if target.exists():
-            data = self._manifest.manifest(
-                WorktreeRequest(action="read", repo=repo, name=name)
-            )
-            return WorktreeResult(payload=data.payload, exit_code=0)
-        path = self._worktree_path(repo, name)
-        self._git.git(
-            WorktreeRequest(action="add", path=path, base_branch=request.base_branch)
-        )
-        data = self._manifest.manifest(
-            WorktreeRequest(
-                action="write",
-                repo=repo,
-                name=name,
-                path=path,
-                branch=name,
-                base_branch=request.base_branch,
-                parent=repo,
-            )
-        )
-        return WorktreeResult(payload=data.payload, exit_code=0)
 
     def ls(self, request: WorktreeRequest) -> WorktreeResult:
         return self._manifest.manifest(request)

@@ -149,30 +149,42 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="issue_cmd", required=True, metavar="<command>"
     )
 
-    issue_sub.add_parser(
+    def _add_path_arg(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--path",
+            default=None,
+            help="Path to the AES repo (default: cwd).",
+        )
+
+    issue_scan = issue_sub.add_parser(
         "scan", help="Parse AES spec docs into ScanOutput JSON."
     )
+    _add_path_arg(issue_scan)
 
     issue_run = issue_sub.add_parser(
         "run", help="Drive scan -> classify -> verify -> issues -> ledger + report -> validate."
     )
+    _add_path_arg(issue_run)
     issue_run.add_argument(
         "--dry-run",
         action="store_true",
         help="Print would-be issues without calling gh.",
     )
 
-    issue_sub.add_parser(
+    issue_validate = issue_sub.add_parser(
         "validate", help="Run post-run invariant checks over the last run's ledger + report."
     )
+    _add_path_arg(issue_validate)
 
-    issue_sub.add_parser(
+    issue_cache = issue_sub.add_parser(
         "cache", help="Refresh the discovery + scan cache for this repo."
     )
+    _add_path_arg(issue_cache)
 
-    issue_sub.add_parser(
+    issue_ledger = issue_sub.add_parser(
         "ledger", help="Read the last run's ledger back and run the invariant engine."
     )
+    _add_path_arg(issue_ledger)
 
     # sdc worktree <create|rm|ls|ensure|git-cwd>
     wt = sub.add_parser(
@@ -377,18 +389,21 @@ def _dispatch_validate_plan(args: argparse.Namespace) -> int:
 
 
 def _dispatch_issue(args: argparse.Namespace) -> int:
+    # Subparser --path (default=None) overrides parent --path (default="").
+    # Use the subparser value when provided; fall back to parent when not.
+    path = args.path if args.path is not None else ""
     if args.issue_cmd == "scan":
-        request = IssueRequest(action="scan", path=args.path)
+        request = IssueRequest(action="scan", path=path)
     elif args.issue_cmd == "run":
         request = IssueRequest(
-            action="run", path=args.path, dry_run=args.dry_run
+            action="run", path=path, dry_run=args.dry_run
         )
     elif args.issue_cmd == "validate":
-        request = IssueRequest(action="validate", path=args.path)
+        request = IssueRequest(action="validate", path=path)
     elif args.issue_cmd == "cache":
-        request = IssueRequest(action="cache", path=args.path)
+        request = IssueRequest(action="cache", path=path)
     elif args.issue_cmd == "ledger":
-        request = IssueRequest(action="ledger", path=args.path)
+        request = IssueRequest(action="ledger", path=path)
     else:
         return 2
 

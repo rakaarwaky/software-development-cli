@@ -10,7 +10,7 @@ description: "AGENTS.md operational guide for software-development-cli (sdc)."
 `sdc` is the single binary that consolidates the helper scripts used by the
 `software-development` skills (`implement`, `planner`, `execute-plan`) into one
 stdlib-only Python CLI. It provides `sdc <subcommand>` dispatch to the host,
-memory, planner, git, issue, and worktree capabilities so skill step files stay thin. Agents generating
+memory, planner, watchlist, issue, and worktree capabilities so skill step files stay thin. Agents generating
 code, docs, or suggestions must only edit files under `modules/` and must
 keep every flag and subcommand term in lockstep across `README.md`,
 `AGENTS.md`, and the FRD.md files in each feature folder.
@@ -56,8 +56,8 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/                # capabilities_host_helper
     │   ├── FRD.md
     │   └── BACKLOG.md
-    ├── git/                    # Repo/GitHub awareness (sibling of worktree)
-    │   ├── src/                # capabilities_git_watchlist + capabilities_git_gh
+    ├── watchlist/              # Repo watchlist (sibling of worktree)
+    │   ├── src/                # capabilities_watchlist_{list,add,remove} + agent + root
     │   ├── FRD.md
     │   └── BACKLOG.md
     ├── issue/                  # Issue worker pipeline
@@ -68,7 +68,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── src/common/         # taxonomy + utility
     │   ├── src/host/           # host contracts + taxonomy
     │   ├── src/memory/         # memory contracts + taxonomy
-    │   ├── src/git/            # git contracts + taxonomy
     │   ├── src/planner/        # planner contracts + taxonomy
     │   ├── src/issue/          # issue contracts + taxonomy
     │   ├── src/worktree/       # worktree contracts + taxonomy

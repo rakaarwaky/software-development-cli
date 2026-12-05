@@ -2,6 +2,10 @@
 
 Pure-data VOs for the issue-worker contract. The CLI surface builds an
 ``IssueRequest`` from argv; the capability returns an ``IssueResult``.
+The user-facing surface is one ``--path`` flag: every artifact path is
+auto-derived from the repo root via ``IssueContext`` (the capability's
+internal helper), so the request carries only the pipeline action, the
+repo root, and the one behavioral toggle ``run`` exposes (``dry_run``).
 The payload is the JSON document produced by each pipeline step
 (scan / classify / run / validate / verify / cache / ledger), kept as an
 opaque dict so the surface stays a thin translator.
@@ -10,15 +14,16 @@ opaque dict so the surface stays a thin translator.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-#: The issue-worker pipeline actions dispatched by the surface.
+#: The issue-worker pipeline actions. ``scan`` / ``run`` / ``validate`` /
+#: ``cache`` / ``ledger`` are the user-facing subcommands; ``classify``
+#: and ``verify`` are internal steps the ``run`` driver folds in.
 ISSUE_ACTIONS: tuple[str, ...] = (
     "scan",
-    "classify",
     "run",
     "validate",
-    "verify",
     "cache",
     "ledger",
 )
@@ -28,26 +33,35 @@ ISSUE_ACTIONS: tuple[str, ...] = (
 class IssueRequest:
     """Request dispatched to the issue capability.
 
-    ``action`` is one of ``scan``, ``classify``, ``run``, ``validate``,
-    ``verify``, ``cache``, ``ledger``. The remaining fields mirror the
-    underlying script flags; unused fields stay at their defaults for a
-    given action.
+    ``action`` is one of ``scan``, ``run``, ``validate``, ``cache``,
+    ``ledger``. ``path`` is the AES repo root (cwd when empty); every
+    other artifact path is derived from it internally. ``dry_run`` is the
+    only behavioral toggle, meaningful for ``run``.
     """
 
     action: str = "scan"
-    repo_root: str = ""
-    discovery: str = ""
-    features: list[str] = field(default_factory=list)
-    scan_out: str = ""
-    classify_out: str = ""
-    out: str = ""
-    trust_mode: str = "no-trust"
-    today: str = ""
+    path: str = ""
     dry_run: bool = False
-    ledger: str = ""
-    report: str = ""
-    gh: bool = False
-    refresh: bool = False
+
+
+@dataclass(frozen=True)
+class IssueContext:
+    """All artifact paths for one ``sdc issue`` invocation, derived from one repo root.
+
+    Each invocation gets its own isolated ``artifact_dir``
+    (``~/develop/<repo>/issue-worker/<run-id>/``) so a single run's
+    artifacts never mix with a later run's. The ``run_id`` is generated
+    once per top-level call and shared by every subcommand in that call.
+    """
+
+    repo_root: Path
+    run_id: str
+    artifact_dir: Path
+    discovery: Path
+    scan_out: Path
+    classify_out: Path
+    ledger: Path
+    report: Path
 
 
 @dataclass(frozen=True)

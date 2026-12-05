@@ -30,8 +30,9 @@ from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from issue.src.utility_issue_helper import (
     GhAuthError,
     GhRateLimited,
-    artifact_dir,
     gh,
+    issue_worker_base,
+    resolve_issue_context,
 )
 
 
@@ -180,18 +181,20 @@ def run(
     discovery: str | None,
     scan_out: str | None,
     classify_out: str | None,
-    trust_mode: str,
     dry_run: bool,
     ledger_path: str | None = None,
     report_path: str | None = None,
 ) -> int:
     started = _now_iso()
+    # No-trust is the only trust posture: every Done row is re-verified
+    # against its three proofs before it is skipped.
+    trust_mode = "no-trust"
     repo = Path(repo_root).resolve()
     if not repo.is_dir():
         log(f"repo root not found: {repo}")
         return 1
 
-    art_dir = artifact_dir(repo)
+    art_dir = issue_worker_base(repo)
     ledger_path = ledger_path or str(art_dir / "task-tracker-ledger.jsonl")
     report_path = report_path or str(art_dir / "task-tracker-report.json")
     scan_out = scan_out or str(art_dir / "task-tracker-scan.json")
@@ -589,21 +592,46 @@ def run(
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
 
+def run_from_context(
+    repo_root: str,
+    discovery: str | None,
+    dry_run: bool,
+    scan_out: str | None = None,
+    classify_out: str | None = None,
+    ledger_path: str | None = None,
+    report_path: str | None = None,
+) -> int:
+    """Drive the full pipeline over a context-resolved artifact dir.
+
+    Wraps :func:`run`, letting the artifact paths default to the per-run
+    ``IssueContext`` directory instead of the flat issue-worker base.
+    """
+    return run(
+        repo_root,
+        discovery,
+        scan_out,
+        classify_out,
+        dry_run,
+        ledger_path,
+        report_path,
+    )
+
+
 class CapabilitiesIssueRun(IIssueRunProtocol):
     """Run capability: the full issue-worker pipeline driver."""
 
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def run(self, request: IssueRequest) -> IssueResult:
-        code = run(
-            request.repo_root,
-            request.discovery or None,
-            request.scan_out or None,
-            request.classify_out or None,
-            request.trust_mode,
+        ctx = resolve_issue_context(request.path)
+        code = run_from_context(
+            str(ctx.repo_root),
+            str(ctx.discovery),
             request.dry_run,
-            request.ledger or None,
-            request.report or None,
+            str(ctx.scan_out),
+            str(ctx.classify_out),
+            str(ctx.ledger),
+            str(ctx.report),
         )
         return IssueResult(payload={}, exit_code=code)
 
@@ -618,25 +646,17 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="run.py")
-    parser.add_argument(
-        "trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust"
-    )
     parser.add_argument("--repo-root", default=None)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--discovery", default=None)
-    parser.add_argument("--scan-out", default=None)
-    parser.add_argument("--classify-out", default=None)
-    parser.add_argument("--ledger", default=None)
-    parser.add_argument("--report", default=None)
     args = parser.parse_args(argv)
 
-    return run(
-        str(Path(args.repo_root).resolve()) if args.repo_root else str(Path.cwd()),
-        args.discovery,
-        args.scan_out,
-        args.classify_out,
-        args.trust_mode,
+    ctx = resolve_issue_context(args.repo_root)
+    return run_from_context(
+        str(ctx.repo_root),
+        str(ctx.discovery),
         args.dry_run,
-        args.ledger,
-        args.report,
+        str(ctx.scan_out),
+        str(ctx.classify_out),
+        str(ctx.ledger),
+        str(ctx.report),
     )

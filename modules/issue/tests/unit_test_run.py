@@ -90,7 +90,6 @@ def _run_dry_run(tmp_path: Path, monkeypatch: Any) -> dict[str, Any]:
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         True,
         str(tmp_path / "ledger.jsonl"),
         str(report),
@@ -136,7 +135,7 @@ def test_run_dry_run_report_phase_fields(tmp_path: Path, monkeypatch: Any) -> No
     assert report["commented"] == 0
 
 
-def test_run_main_cwd_and_trust_mode(tmp_path: Path, monkeypatch: Any) -> None:
+def test_run_main_cwd(tmp_path: Path, monkeypatch: Any) -> None:
     repo = tmp_path / "sample_repo"
     import shutil
 
@@ -201,7 +200,7 @@ def test_run_main_cwd_and_trust_mode(tmp_path: Path, monkeypatch: Any) -> None:
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
 
-    code = run.main(["trust", "--dry-run"])
+    code = run.main(["--dry-run"])
     assert code == 0
 
 
@@ -226,7 +225,6 @@ def test_run_live_success_path_monkeypatched(tmp_path: Path, monkeypatch: Any) -
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         False,
         str(ledger_p),
         str(report),
@@ -281,7 +279,6 @@ def test_run_live_gh_create_failure_handling(tmp_path: Path, monkeypatch: Any) -
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         False,
         str(ledger_p),
         str(report),
@@ -316,7 +313,6 @@ def test_run_live_validation_failure_exits_one(
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         False,
         str(ledger_p),
         str(report),
@@ -347,7 +343,6 @@ def test_run_live_step_3_5_exception_handling(tmp_path: Path, monkeypatch: Any) 
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         False,
         str(ledger_p),
         str(report),
@@ -378,7 +373,6 @@ def test_run_live_gh_auth_error_handling(tmp_path: Path, monkeypatch: Any) -> No
         str(disc),
         str(tmp_path / "scan.json"),
         str(tmp_path / "classified.json"),
-        "no-trust",
         False,
         str(ledger_p),
         str(report),
@@ -408,7 +402,6 @@ def test_run_caching_behavior(tmp_path: Path, monkeypatch: Any) -> None:
         str(disc),
         str(scan_json),
         str(class_json),
-        "no-trust",
         True,
         report_path=str(report),
     )
@@ -429,7 +422,6 @@ def test_run_caching_behavior(tmp_path: Path, monkeypatch: Any) -> None:
         str(disc),
         str(scan_json),
         str(class_json),
-        "no-trust",
         True,
         report_path=str(report),
     )
@@ -447,7 +439,6 @@ def test_run_caching_behavior(tmp_path: Path, monkeypatch: Any) -> None:
         str(disc),
         str(scan_json),
         str(class_json),
-        "no-trust",
         True,
         report_path=str(report),
     )

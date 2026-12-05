@@ -30,37 +30,14 @@ def _make_orchestrator() -> IssueAgent:
 
 
 class TestIssueE2E:
-    """Full lifecycle: scan -> classify -> run -> validate -> verify -> cache -> ledger."""
+    """Full lifecycle over the five user-facing actions."""
 
-    def test_scan_returns_output(self, tmp_path) -> None:
+    def test_scan_returns_output(self) -> None:
         agent = _make_orchestrator()
         from pathlib import Path
 
         repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
-        disc = tmp_path / "discovery.json"
-        disc.write_text('{"root": [], "features": []}', encoding="utf-8")
-        result = agent.dispatch(
-            IssueRequest(
-                action="scan", repo_root=str(repo_root), discovery=str(disc)
-            )
-        )
-        assert result is not None
-
-    def test_classify_returns_output(self, tmp_path) -> None:
-        agent = _make_orchestrator()
-        from pathlib import Path
-
-        repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
-        disc = tmp_path / "discovery.json"
-        disc.write_text('{"root": [], "features": []}', encoding="utf-8")
-        scan_out = tmp_path / "scan.json"
-        agent.dispatch(
-            IssueRequest(action="scan", repo_root=str(repo_root), discovery=str(disc),
-                        out=str(scan_out))
-        )
-        result = agent.dispatch(
-            IssueRequest(action="classify", scan_out=str(scan_out))
-        )
+        result = agent.dispatch(IssueRequest(action="scan", path=str(repo_root)))
         assert result is not None
 
     def test_run_returns_output(self) -> None:
@@ -73,29 +50,14 @@ class TestIssueE2E:
         result = agent.dispatch(IssueRequest(action="validate"))
         assert result is not None
 
-    def test_verify_returns_output(self) -> None:
+    def test_cache_returns_output(self) -> None:
         agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="verify"))
-        assert result is not None
-
-    def test_cache_returns_output(self, tmp_path) -> None:
-        agent = _make_orchestrator()
-        from pathlib import Path
-
-        repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
-        disc = tmp_path / "discovery.json"
-        disc.write_text('{"root": [], "features": []}', encoding="utf-8")
-        result = agent.dispatch(
-            IssueRequest(action="cache", repo_root=str(repo_root), discovery=str(disc))
-        )
+        result = agent.dispatch(IssueRequest(action="cache"))
         assert result is not None
 
     def test_ledger_returns_output(self) -> None:
         agent = _make_orchestrator()
-        from pathlib import Path
-
-        ledger = Path(__file__).resolve().parent / "fixtures" / "sample_ledger.jsonl"
-        result = agent.dispatch(IssueRequest(action="ledger", ledger=str(ledger)))
+        result = agent.dispatch(IssueRequest(action="ledger"))
         assert result is not None
 
     def test_unknown_action_raises_usage_error(self) -> None:

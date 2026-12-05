@@ -1,8 +1,10 @@
 """Issue agent orchestrator (AES agent layer).
 
-Routes issue requests to the correct capability by action (scan,
-classify, run, validate, verify, cache, ledger). Pure dispatch — no I/O,
-no computation of its own.
+Routes issue requests to the correct capability by action. The seven
+capability seams (scan, classify, run, validate, verify, cache, ledger)
+are all wired into the agent. The surface exposes five subcommands
+(scan, run, validate, cache, ledger); classify and verify are internal
+pipeline steps the run driver folds in and are not dispatchable actions.
 """
 
 from __future__ import annotations
@@ -21,10 +23,8 @@ from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from shared.src.taxonomy_sdc_error import IssueUsageError
 
 _SCAN_ACTION = "scan"
-_CLASSIFY_ACTION = "classify"
 _RUN_ACTION = "run"
 _VALIDATE_ACTION = "validate"
-_VERIFY_ACTION = "verify"
 _CACHE_ACTION = "cache"
 _LEDGER_ACTION = "ledger"
 
@@ -36,8 +36,9 @@ class IssueAgent(IIssueAggregate):
     """Agent orchestrator for the issue feature.
 
     Routes each issue request to the owning capability seam. The run
-    capability is the full pipeline driver; the others are the individual
-    steps the surface exposes as subcommands.
+    capability is the full pipeline driver (it folds in classify and
+    verify internally); the others are the individual steps the surface
+    exposes as subcommands.
     """
 
     def __init__(
@@ -63,21 +64,17 @@ class IssueAgent(IIssueAggregate):
     def execute(self, request: IssueRequest) -> IssueResult:
         if request.action == _SCAN_ACTION:
             return self._scan.scan(request)
-        if request.action == _CLASSIFY_ACTION:
-            return self._classify.classify(request)
         if request.action == _RUN_ACTION:
             return self._run.run(request)
         if request.action == _VALIDATE_ACTION:
             return self._validate.validate(request)
-        if request.action == _VERIFY_ACTION:
-            return self._verify.verify(request)
         if request.action == _CACHE_ACTION:
             return self._cache.cache(request)
         if request.action == _LEDGER_ACTION:
             return self._ledger.ledger(request)
         raise IssueUsageError(
             f"issue: unknown action {request.action!r}; expected one of "
-            f"scan, classify, run, validate, verify, cache, ledger"
+            f"scan, run, validate, cache, ledger"
         )
 
     # Backward-compat alias: the aggregate was historically exposed as

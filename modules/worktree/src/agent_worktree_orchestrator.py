@@ -19,7 +19,6 @@ from worktree.src.taxonomy_worktree_request import (
     WorktreeResult,
 )
 
-
 _CREATE_ACTION = "create"
 _RM_ACTION = "rm"
 _LS_ACTION = "ls"

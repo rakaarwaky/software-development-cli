@@ -47,6 +47,17 @@ class TestWatchlistList:
         names = {e["name"] for e in result.entries}
         assert names == {"my-repo", "other-repo"}
 
+    def test_list_filter_returns_single_entry(self, cap_list, repo_json):
+        result = cap_list.list_(WatchlistRequest(action="list", repo="my-repo"))
+        assert result.action == "list"
+        assert len(result.entries) == 1
+        assert result.entries[0]["name"] == "my-repo"
+
+    def test_list_filter_no_match_returns_empty(self, cap_list, repo_json):
+        result = cap_list.list_(WatchlistRequest(action="list", repo="nope"))
+        assert result.action == "list"
+        assert result.entries == []
+
 
 # ─── add ─────────────────────────────────────────────────────────────
 

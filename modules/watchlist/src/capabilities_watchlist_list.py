@@ -37,7 +37,10 @@ class CapabilitiesWatchlistList(IWatchlistListProtocol):
         if not path.exists():
             raise WatchlistError(f"watchlist: no repo.json at {path}")
         data = load_watchlist(path)
-        return WatchlistResult(action="list", entries=data.get("repos", []))
+        repos = data.get("repos", [])
+        if request.repo:
+            repos = [r for r in repos if r.get("name") == request.repo]
+        return WatchlistResult(action="list", entries=repos)
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

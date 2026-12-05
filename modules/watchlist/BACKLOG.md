@@ -4,7 +4,8 @@
 
 The watchlist helper feature is complete: per-user repo watchlist read/write
 (`list`, `add`, `remove`) against `~/develop/repo.json` with a
-trailing-comma-tolerant loader and atomic save.
+trailing-comma-tolerant loader and atomic save. `list` accepts an optional
+`--repo R` filter to return a single entry by repo name.
 
 ## Backlog Status
 
@@ -13,10 +14,10 @@ trailing-comma-tolerant loader and atomic save.
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `capabilities_watchlist_{list,add,remove}.py` implement list/add/remove; `AgentWatchlist` routes by action; `WatchlistContainer` composition root wires all three capabilities |
+| Done         | `capabilities_watchlist_{list,add,remove}.py` implement list/add/remove; `AgentWatchlist` routes by action; `WatchlistContainer` composition root wires all three capabilities; `list` filters by `repo` name via `WatchlistRequest.repo` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-12-05                                   |
+| Updated      | 2026-12-06                                   |
 
 ## Reference
 

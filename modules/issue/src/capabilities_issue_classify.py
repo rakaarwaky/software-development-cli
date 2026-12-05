@@ -39,7 +39,7 @@ class CapabilitiesIssueClassify(IIssueClassifyProtocol):
             scan = json.loads(scan_path.read_text(encoding="utf-8"))
         else:
             scan = {}
-        classified = classify_scan(scan, trust_mode="no-trust", today=None)
+        classified = classify_scan(scan, today=None)
         ctx.classify_out.write_text(
             json.dumps(classified, indent=2) + "\n", encoding="utf-8"
         )

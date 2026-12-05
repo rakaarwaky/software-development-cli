@@ -151,7 +151,6 @@ CATEGORY_LABELS: Final = frozenset(
         "open",
         "doc_sync",
         "unverified",
-        "next_action_pending",
         "pr_orphan",
         "fr_orphan",
         "ds_orphan",

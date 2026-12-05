@@ -15,9 +15,10 @@ Orca's worktree catalog. It drives `git worktree add/remove/list --porcelain`
 directly and persists a JSON manifest per worktree under
 `~/develop/worktrees/<repo>/worktrees/<name>.json` carrying the fields the skills read
 (`name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`,
-`created_at`). No Orca binary is required. The surface exposes five verbs —
-`create`, `rm`, `ls`, `ensure`, and `git-cwd` — over the `WorktreeAgent`
-aggregate.
+`created_at`). No Orca binary is required. The surface exposes four verbs —
+`create`, `rm`, `ls`, and `git-cwd` — over the `WorktreeAgent`
+aggregate. `create` is idempotent: if the manifest for `(repo, name)` already
+exists, it returns the existing manifest without touching git.
 
 ## Functional Requirements
 
@@ -45,7 +46,7 @@ verb.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`git-cwd`/`add`/`remove`/`list`), `path`, `branch`, `base_branch`, `force`; source: CLI flags (`create` exposes only `--name`; `repo`, `branch`, `parent`, `base_branch`, `force` are derived by the orchestrator) |
+| **Input** | `action` (`git-cwd`/`add`/`remove`/`list`), `path`, `branch`, `base_branch`, `force`; source: CLI flags (`create` exposes `--name`, `--repo`, `--base-branch`; `branch`, `parent`, `force` are derived by the orchestrator) |
 | **Output** | JSON object (`{toplevel, repo, branch}` for git-cwd; `{worktrees, count}` for list) written to stdout |
 | **Protocol** | `IWorktreeGitProtocol` |
 | **Method** | `git(request)` |
@@ -111,7 +112,7 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 ### FR-WORKTREE-003: Repo slug resolution (remote name, folder fallback)
 
 **Description:**
-When `create`, `ensure`, and `rm` are invoked without an explicit `--repo`,
+When `create` and `rm` are invoked without an explicit `--repo`,
 the feature shall resolve the repository slug from the `origin` remote
 repository name, falling back to the git toplevel directory name when no
 origin remote is configured. This mirrors the host layer's slug resolution
@@ -140,7 +141,7 @@ than the local folder name.
 |--------|--------|
 | **Input** | `repo` (empty by default); source: CLI `--repo` flag, otherwise the shared-kernel resolver `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback) |
 | **Output** | The resolved repository slug, used as the manifest `repo`/`parent` field and the `~/develop/worktrees/<repo>/<name>` path |
-| **Protocol** | `ICapabilitiesProtocol` (create/rm/ensure/ls); `IWorktreeGitProtocol` (git-cwd) |
+| **Protocol** | `ICapabilitiesProtocol` (create/rm/ls); `IWorktreeGitProtocol` (git-cwd) |
 | **Method** | `repo_slug()` |
 | **Event** | `worktree_git_mutated` |
 | **Error** | `WorktreeError` when not inside a git repository or the slug cannot be derived |

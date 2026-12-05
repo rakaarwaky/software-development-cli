@@ -28,7 +28,7 @@ thin and consistent.
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
 | 8 | Watchlist | `sdc watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]` |
 | 9 | Issue worker | `sdc issue --path <repo> <scan\|run\|validate\|cache\|ledger> [--dry-run]` |
-| 10 | Worktree manager | `sdc worktree <create|rm|ls|ensure|git-cwd> [flags]` |
+| 10 | Worktree manager | `sdc worktree <create|rm|ls|git-cwd> [flags]` |
 
 ### `sdc host <setup|cleanup>`
 
@@ -65,9 +65,9 @@ Issue-worker pipeline: one `--path <repo>` flag replaces all the old path/flag a
 - `cache`: Refresh the XDG discovery + scan cache with current content hashes.
 - `ledger`: Read the last run's ledger back and run the invariant engine. Prints entries, violations, and count.
 
-### `sdc worktree <create|rm|ls|ensure|git-cwd>`
+### `sdc worktree <create|rm|ls|git-cwd>`
 
-Native git worktree manager (Orca replacement). `create`, `rm`, `ls`, `ensure`, and `git-cwd` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/worktrees/<repo>/worktrees/<name>.json`. `create` takes only `--name`; `repo` defaults to the git repository slug — the `origin` remote repository name when an origin remote is configured (the GitHub repo name), falling back to the git toplevel directory name otherwise — `branch` defaults to name, `parent` defaults to repo, `base_branch` is empty, `force` is False, all derived by the orchestrator. `rm` and `ensure` resolve `repo` the same way when `--repo` is omitted. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
+Native git worktree manager (Orca replacement). `create`, `rm`, `ls`, and `git-cwd` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/worktrees/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create` takes `--name` (required), `--repo` (default: slug of the current git toplevel), and `--base-branch` (default: empty); `branch` defaults to name, `parent` defaults to repo, `force` is False, all derived by the orchestrator. `rm` resolves `repo` the same way when `--repo` is omitted. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
 
 ## Reference
 

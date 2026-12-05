@@ -6,7 +6,7 @@ Two capability seams for the native worktree feature:
 
 One composite seam:
   ICapabilitiesProtocol    — the git+manifest coordination operations the
-                             orchestrator performs (create, rm, ensure, ls).
+                             orchestrator performs (create, rm, ls).
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class ICapabilitiesProtocol(ABC):
     """Git+manifest coordination capability seam.
 
     Implements the composite verbs the orchestrator dispatches: create, rm,
-    ensure, ls. Each verb coordinates one or more of the underlying git and
+    ls. Each verb coordinates one or more of the underlying git and
     manifest capability seams.
     """
 
@@ -53,11 +53,6 @@ class ICapabilitiesProtocol(ABC):
     @abstractmethod
     def remove(self, request: WorktreeRequest) -> WorktreeResult:
         """Remove a git worktree and its manifest entry."""
-        ...
-
-    @abstractmethod
-    def ensure(self, request: WorktreeRequest) -> WorktreeResult:
-        """Ensure a worktree exists; create it if missing."""
         ...
 
     @abstractmethod

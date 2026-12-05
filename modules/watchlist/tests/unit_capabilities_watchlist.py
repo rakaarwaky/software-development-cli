@@ -69,16 +69,15 @@ class TestWatchlistAdd:
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 3
 
-    def test_add_existing_entry_unchanged(self, cap_add, repo_json):
+    def test_add_existing_entry_merges_fields(self, cap_add, repo_json):
         result = cap_add.add(
             WatchlistRequest(
                 action="add",
                 name="my-repo",
-                path="/tmp/ignored",
-                branch="ignored",
+                branch="develop",
             )
         )
-        assert result.entry["branch"] == "main"
+        assert result.entry["branch"] == "develop"
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 2
 

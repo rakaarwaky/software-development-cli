@@ -26,7 +26,7 @@ thin and consistent.
 | 5 | Memory update | `echo '{"patterns":[...]}' \| sdc memory update [--file <path>]` |
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
-| 8 | Watchlist | `sdc watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]` |
+| 8 | Watchlist | `sdc watchlist <list\|add\|remove>` — `add`: `--name` required, others optional (merge); `remove`: `--name` required |
 | 9 | Issue worker | `sdc issue --path <repo> <scan\|run\|validate\|cache\|ledger> [--dry-run]` |
 | 10 | Worktree manager | `sdc worktree <create|rm|ls> [flags]` |
 
@@ -50,9 +50,9 @@ Validates the `## PR Plan` section of a plan document: parses PR entries, valida
 
 Repo watchlist, sibling of the host helper.
 
-- `list`: read `~/develop/repo.json` (trailing-comma tolerant). Prints `{action: "list", repos: [...]}`.
-- `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: append an entry to `~/develop/repo.json`; an existing entry is returned unchanged. Prints `{action: "add", entry: {...}}`.
-- `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
+- `list`: read `~/develop/repo.json` (trailing-comma tolerant). Prints `{action: "list", repos: [...]}`. No flags.
+- `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: create or update a repo entry. `--name` is required; all other flags are optional. When the entry already exists, only the provided fields are merged into it — unspecified fields are preserved. Prints `{action: "add", entry: {...}}`.
+- `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. The `--name` flag is required. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
 
 ### `sdc issue --path <repo> <scan|run|validate|cache|ledger>`
 

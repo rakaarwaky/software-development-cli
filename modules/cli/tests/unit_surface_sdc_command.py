@@ -36,14 +36,14 @@ from planner.src.taxonomy_planner_request import (
 )
 
 
-def _wire(cap_host=None, cap_memory=None, cap_planner=None, git=None) -> None:
+def _wire(cap_host=None, cap_memory=None, cap_planner=None, watchlist=None) -> None:
     """Wire fake capabilities into the surface, resetting first."""
     reset_capabilities()
     set_capabilities(
         host=cap_host or MagicMock(),
         memory=cap_memory or MagicMock(),
         planner=cap_planner or MagicMock(),
-        git=git,
+        watchlist=watchlist,
     )
 
 
@@ -518,13 +518,13 @@ def _run_worktree(argv: list[str], result):
     return code, data, err.getvalue(), cap
 
 
-# ── git ─────────────────────────────────────────────────────────────────
+# ── watchlist ──────────────────────────────────────────────────────────
 
 
-def _run_git(argv, result):
+def _run_watchlist(argv, result):
     cap = MagicMock()
     cap.dispatch.return_value = result
-    _wire(git=cap)
+    _wire(watchlist=cap)
     out, err = StringIO(), StringIO()
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = out, err
@@ -625,11 +625,11 @@ def test_worktree_not_wired_exits_one():
     assert "worktree agent not wired" in data["error"]
 
 
-def test_git_watchlist_list_prints_repos():
-    from git.src.taxonomy_git_request import GitWatchlistResult
+def test_watchlist_list_prints_repos():
+    from watchlist.src.taxonomy_watchlist_vo import WatchlistResult
 
-    res = GitWatchlistResult(action="list", entries=[{"owner": "o", "name": "n"}])
-    code, data, err, cap = _run_git(["git", "watchlist", "list"], res)
+    res = WatchlistResult(action="list", entries=[{"owner": "o", "name": "n"}])
+    code, data, err, cap = _run_watchlist(["watchlist", "list"], res)
     assert code == 0
     assert data == {"action": "list", "repos": [{"owner": "o", "name": "n"}]}
     assert err == ""
@@ -637,94 +637,37 @@ def test_git_watchlist_list_prints_repos():
     assert req.action == "list"
 
 
-def test_git_checks_green_exits_zero():
-    from git.src.taxonomy_git_request import GitChecksResult
-
-    res = GitChecksResult(state="green", green=True)
-    code, data, err, _ = _run_git(["git", "checks", "--pr", "42"], res)
-    assert code == 0
-    assert data["state"] == "green"
-    assert data["green"] is True
-    assert err == ""
-
-
-def test_git_checks_red_exits_one():
-    from git.src.taxonomy_git_request import GitChecksResult
-
-    res = GitChecksResult(state="red", green=False, per_check=[{"x": 1}])
-    code, data, _, _ = _run_git(["git", "checks", "--pr", "42"], res)
-    assert code == 1
-    assert data["state"] == "red"
-
-
-def test_git_gate_ok_exits_zero():
-    from git.src.taxonomy_git_request import GitGateResult
-
-    res = GitGateResult(ok=True, author="rakaarwaky")
-    cap = MagicMock()
-    cap.dispatch.return_value = res
-    _wire(git=cap)
-    out, err = StringIO(), StringIO()
-    old_out, old_err = sys.stdout, sys.stderr
-    sys.stdout, sys.stderr = out, err
-    try:
-        code = cmd_sdc(["git", "gate", "--pr", "42"])
-    finally:
-        sys.stdout, sys.stderr = old_out, old_err
-    assert code == 0
-    assert "OK: author=rakaarwaky" in out.getvalue()
-    assert err.getvalue() == ""
-
-
-def test_git_gate_refused_exits_one():
-    from git.src.taxonomy_git_request import GitGateResult
-
-    res = GitGateResult(ok=False, author="stranger", reason="author=stranger")
-    cap = MagicMock()
-    cap.dispatch.return_value = res
-    _wire(git=cap)
-    out, err = StringIO(), StringIO()
-    old_out, old_err = sys.stdout, sys.stderr
-    sys.stdout, sys.stderr = out, err
-    try:
-        code = cmd_sdc(["git", "gate", "--pr", "42"])
-    finally:
-        sys.stdout, sys.stderr = old_out, old_err
-    assert code == 1
-    assert "REFUSED: author=stranger" in out.getvalue()
-
-
-def test_git_not_wired_emits_json_error():
+def test_watchlist_not_wired_emits_json_error():
     reset_capabilities()
     set_capabilities(host=MagicMock(), memory=MagicMock(), planner=MagicMock())
     out, err = StringIO(), StringIO()
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = out, err
     try:
-        code = cmd_sdc(["git", "watchlist", "list"])
+        code = cmd_sdc(["watchlist", "list"])
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 1
     data = json.loads(err.getvalue())
-    assert data["class"] == "GitNotWiredError"
-    assert "git agent not wired" in data["error"]
+    assert data["class"] == "WatchlistError"
+    assert "watchlist agent not wired" in data["error"]
     reset_capabilities()
 
 
-def test_git_usage_error_emits_json_error():
-    from shared.src.taxonomy_sdc_error import GitUsageError
+def test_watchlist_usage_error_emits_json_error():
+    from shared.src.taxonomy_sdc_error import WatchlistUsageError
 
     cap = MagicMock()
-    cap.dispatch.side_effect = GitUsageError("git: unknown watchlist action 'bogus'")
-    _wire(git=cap)
+    cap.dispatch.side_effect = WatchlistUsageError("watchlist: unknown action 'bogus'")
+    _wire(watchlist=cap)
     out, err = StringIO(), StringIO()
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = out, err
     try:
-        code = cmd_sdc(["git", "watchlist", "list"])
+        code = cmd_sdc(["watchlist", "list"])
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 2
     data = json.loads(err.getvalue())
-    assert data["class"] == "GitUsageError"
+    assert data["class"] == "WatchlistUsageError"
     assert out.getvalue() == ""

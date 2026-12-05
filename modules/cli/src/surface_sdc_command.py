@@ -25,23 +25,11 @@ import json
 import sys
 from typing import cast
 
-from git.src.taxonomy_git_request import (
-    GitChecksRequest,
-    GitChecksResult,
-    GitGateRequest,
-    GitGateResult,
-    GitWatchlistRequest,
-    GitWatchlistResult,
-)
 from host.src.taxonomy_host_request import HostRequest, HostResult
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from memory.src.taxonomy_memory_request import MemoryRequest, MemoryResult
 from planner.src.taxonomy_planner_request import PlanRequest, PlanResult
 from shared.src.taxonomy_sdc_error import (
-    GitError,
-    GitNotWiredError,
-    GitParseError,
-    GitUsageError,
     HostError,
     IssueNotWiredError,
     IssueUsageError,
@@ -53,11 +41,17 @@ from shared.src.taxonomy_sdc_error import (
     PlanUsageError,
     PlanValidationError,
     SpecError,
+    WatchlistError,
+    WatchlistUsageError,
     WorkspaceIdError,
     WorktreeError,
     WorktreeNotWiredError,
     WorktreeSpecError,
     WorktreeUsageError,
+)
+from watchlist.src.taxonomy_watchlist_vo import (
+    WatchlistRequest,
+    WatchlistResult,
 )
 from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
@@ -305,30 +299,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "git-cwd", help="Probe the current git working tree (toplevel/repo/branch)."
     )
 
-    # sdc git <watchlist|checks|gate>
-    git = sub.add_parser("git", help="Repo/GitHub awareness (watchlist, checks, gate).")
-    git_sub = git.add_subparsers(dest="git_cmd", required=True, metavar="<command>")
-    git_wl = git_sub.add_parser(
-        "watchlist", help="list | add | remove against ~/develop/repo.json."
+    # sdc watchlist <list|add|remove>
+    watchlist = sub.add_parser(
+        "watchlist", help="Repo watchlist (list | add | remove against ~/develop/repo.json)."
     )
-    git_wl.add_argument("watchlist", choices=["list", "add", "remove"])
-    git_wl.add_argument("--name", default="", help="Repo name (add/remove).")
-    git_wl.add_argument("--path", default="", help="Repo path (add).")
-    git_wl.add_argument("--url", default="", help="Repo URL (add).")
-    git_wl.add_argument("--branch", default="", help="Base branch (add).")
-    git_wl.add_argument("--ci-yaml", default="", help="ci.yaml status (add).")
-    git_wl.add_argument("--mergify-yaml", default="", help="mergify.yaml status (add).")
-    git_wl.add_argument("--release-yaml", default="", help="release.yaml status (add).")
-    git_checks = git_sub.add_parser(
-        "checks", help="gh pr checks with a green/red/pending verdict."
-    )
-    git_checks.add_argument("--pr", type=_positive_int, required=True)
-    git_checks.add_argument("--repo", default="", help="owner/repo pin.")
-    git_gate = git_sub.add_parser("gate", help="Author gate (exit 0 when in scope).")
-    git_gate.add_argument("--pr", type=_positive_int, required=True)
-    git_gate.add_argument("--repo", default="", help="owner/repo pin.")
-    git_gate.add_argument("--draft", action="store_true")
-    git_gate.add_argument("--author", default="", help="Expected author login.")
+    watchlist.add_argument("action", choices=["list", "add", "remove"])
+    watchlist.add_argument("--name", default="", help="Repo name (add/remove).")
+    watchlist.add_argument("--path", default="", help="Repo path (add).")
+    watchlist.add_argument("--url", default="", help="Repo URL (add).")
+    watchlist.add_argument("--branch", default="", help="Base branch (add).")
+    watchlist.add_argument("--ci-yaml", default="", help="ci.yaml status (add).")
+    watchlist.add_argument("--mergify-yaml", default="", help="mergify.yaml status (add).")
+    watchlist.add_argument("--release-yaml", default="", help="release.yaml status (add).")
 
     return parser
 
@@ -576,69 +558,28 @@ def _dispatch_worktree(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
-def _dispatch_git(args: argparse.Namespace) -> int:
-    if args.git_cmd == "watchlist":
-        request = GitWatchlistRequest(
-            action=args.watchlist,
-            name=args.name,
-            path=args.path,
-            url=args.url,
-            branch=args.branch,
-            ci_yaml=args.ci_yaml,
-            mergify_yaml=args.mergify_yaml,
-            release_yaml=args.release_yaml,
-        )
-        result = cast(GitWatchlistResult, _call_git(request))
-        payload: dict = {"action": result.action}
-        if result.action == "list":
-            payload["repos"] = result.entries
-        elif result.action == "remove":
-            payload["removed"] = result.removed
-        else:
-            payload["entry"] = result.entry
-        json.dump(payload, sys.stdout, indent=2)
-        sys.stdout.write("\n")
-        return 0
-    if args.git_cmd == "checks":
-        result = cast(
-            GitChecksResult,
-            _call_git(GitChecksRequest(pr=args.pr, repo=args.repo or "")),
-        )
-        json.dump(
-            {
-                "state": result.state,
-                "green": result.green,
-                "rollup": result.rollup,
-                "per_check": result.per_check,
-            },
-            sys.stdout,
-            indent=None,
-            separators=(",", ":"),
-        )
-        sys.stdout.write("\n")
-        if result.state == "red":
-            return 1
-        if result.state == "pending":
-            return 1
-        return 0
-    if args.git_cmd == "gate":
-        result = cast(
-            GitGateResult,
-            _call_git(
-                GitGateRequest(
-                    pr=args.pr,
-                    repo=args.repo or "",
-                    draft=args.draft,
-                    author=args.author or "",
-                )
-            ),
-        )
-        if result.ok:
-            sys.stdout.write(f"OK: author={result.author}\n")
-            return 0
-        sys.stdout.write(f"REFUSED: {result.reason}\n")
-        return 1
-    return 2
+def _dispatch_watchlist(args: argparse.Namespace) -> int:
+    request = WatchlistRequest(
+        action=args.action,
+        name=args.name,
+        path=args.path,
+        url=args.url,
+        branch=args.branch,
+        ci_yaml=args.ci_yaml,
+        mergify_yaml=args.mergify_yaml,
+        release_yaml=args.release_yaml,
+    )
+    result = cast(WatchlistResult, _call_watchlist(request))
+    payload: dict = {"action": result.action}
+    if result.action == "list":
+        payload["repos"] = result.entries
+    elif result.action == "remove":
+        payload["removed"] = result.removed
+    else:
+        payload["entry"] = result.entry
+    json.dump(payload, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
 
 
 def _read_update_spec(args: argparse.Namespace) -> dict:
@@ -668,7 +609,7 @@ _MEMORY_CAPABILITY: object | None = None
 _PLANNER_CAPABILITY: object | None = None
 _ISSUE_AGENT: object | None = None
 _WORKTREE_AGENT: object | None = None
-_GIT_AGENT: object | None = None
+_WATCHLIST_AGENT: object | None = None
 
 
 def set_capabilities(
@@ -677,7 +618,7 @@ def set_capabilities(
     planner: object,
     issue: object | None = None,
     worktree: object | None = None,
-    git: object | None = None,
+    watchlist: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
     global \
@@ -686,13 +627,13 @@ def set_capabilities(
         _PLANNER_CAPABILITY, \
         _ISSUE_AGENT, \
         _WORKTREE_AGENT, \
-        _GIT_AGENT
+        _WATCHLIST_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
     _ISSUE_AGENT = issue
     _WORKTREE_AGENT = worktree
-    _GIT_AGENT = git
+    _WATCHLIST_AGENT = watchlist
 
 
 def reset_capabilities() -> None:
@@ -703,13 +644,13 @@ def reset_capabilities() -> None:
         _PLANNER_CAPABILITY, \
         _ISSUE_AGENT, \
         _WORKTREE_AGENT, \
-        _GIT_AGENT
+        _WATCHLIST_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
     _ISSUE_AGENT = None
     _WORKTREE_AGENT = None
-    _GIT_AGENT = None
+    _WATCHLIST_AGENT = None
 
 
 def _call_host(request: HostRequest) -> HostResult:
@@ -749,12 +690,12 @@ def _call_worktree(request: WorktreeRequest) -> WorktreeResult:
     return _WORKTREE_AGENT.execute(request)
 
 
-def _call_git(
-    request: GitWatchlistRequest | GitChecksRequest | GitGateRequest,
-) -> GitWatchlistResult | GitChecksResult | GitGateResult:
-    if _GIT_AGENT is None:
-        raise GitNotWiredError("git agent not wired; call set_capabilities first")
-    return _GIT_AGENT.dispatch(request)
+def _call_watchlist(
+    request: WatchlistRequest,
+) -> WatchlistResult:
+    if _WATCHLIST_AGENT is None:
+        raise WatchlistError("watchlist agent not wired; call set_capabilities first")
+    return _WATCHLIST_AGENT.dispatch(request)
 
 
 def cmd_sdc(argv: list[str]) -> int:
@@ -777,8 +718,8 @@ def cmd_sdc(argv: list[str]) -> int:
             return _dispatch_issue(args)
         if args.subcommand == "worktree":
             return _dispatch_worktree(args)
-        if args.subcommand == "git":
-            return _dispatch_git(args)
+        if args.subcommand == "watchlist":
+            return _dispatch_watchlist(args)
         return 2
     except (
         HostError,
@@ -806,7 +747,7 @@ def cmd_sdc(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return exc.exit_code
-    except (GitUsageError, GitNotWiredError, GitError, GitParseError) as exc:
+    except (WatchlistUsageError, WatchlistError) as exc:
         print(
             json.dumps(
                 {"error": str(exc), "class": type(exc).__name__},

@@ -18,13 +18,13 @@ feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/cli/BACKLOG.md)      |
 
-### PR-SDC-002: Git Helper
+### PR-SDC-002: Watchlist Helper
 
 | Aspect       | Detail                                    |
 |--------------|-------------------------------------------|
 | Priority     | P1                                        |
 | State        | Done                                      |
-| Backlog      | [BACKLOG.md](modules/git/BACKLOG.md)      |
+| Backlog      | [BACKLOG.md](modules/watchlist/BACKLOG.md) |
 
 ### PR-SDC-003: Host Helper
 

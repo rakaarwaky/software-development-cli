@@ -1,4 +1,4 @@
-"""Fixtures for git capability tests.
+"""Fixtures for watchlist capability tests.
 
 Isolates ``Path.home()`` so the watchlist resolves under a temp dir, and
 provides a pre-seeded ``repo.json``.

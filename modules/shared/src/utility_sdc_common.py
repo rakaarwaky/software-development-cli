@@ -55,7 +55,7 @@ def bootstrap_ns_roots() -> None:
         "host",
         "issue",
         "worktree",
-        "git",
+        "watchlist",
     ):
         _pkg = modules_root / _m
         if str(_pkg) not in sys.path:

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-    [Skills] --> [sdc CLI] --> [Host / Memory / Planner / Git / Issue / Worktree capabilities]
+    [Skills] --> [sdc CLI] --> [Host / Memory / Planner / Watchlist / Issue / Worktree capabilities]
 
 **software-development-cli (`sdc`)** is a project that consolidates the helper
 scripts used by the `software-development` skills (`implement`, `planner`,
@@ -15,7 +15,7 @@ each added skill.
 
 ## Goals
 
-- One `sdc` command with the `host`, `memory`, `validate-plan`, `git`, `issue`, and `worktree` subcommands replaces every per-skill helper script.
+- One `sdc` command with the `host`, `memory`, `validate-plan`, `watchlist`, `issue`, and `worktree` subcommands replaces every per-skill helper script.
 - Skill step files invoke `sdc ...` instead of `python3 .../scripts/*.py`, keeping them thin and consistent.
 - The codebase passes the AES 7-layer architecture scan with zero CRITICAL and zero HIGH violations.
 - The tool runs on Python 3.9+ stdlib alone, with no third-party runtime dependencies.
@@ -42,10 +42,10 @@ each added skill.
 - `sdc host setup|cleanup` for per-repo artifact directories, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc memory path|read|update|top` for per-repo memory files, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc git watchlist|checks|gate` for repo/GitHub awareness (watchlist read/write, PR checks verdict, author gate), implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc watchlist <list|add|remove>` for the repo watchlist (read/write `~/develop/repo.json`), implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc issue <scan|classify|run|validate|verify|cache|ledger>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc worktree <create|rm|ls|ensure|git-cwd>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc` CLI surface dispatching to host, memory, planner, git, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
+- `sdc` CLI surface dispatching to host, memory, planner, watchlist, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
 ### Out of Scope
 
@@ -79,28 +79,27 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 2. `sdc` parses the subcommand and dispatches to the host aggregate.
 3. `sdc` prints the JSON result and exits with the aggregate's code.
 
-### PR-SDC-002: Git Helper
+### PR-SDC-002: Watchlist Helper
 
 #### User Stories
 
 | As a | I want | So that | Priority |
 |------|--------|---------|----------|
-| Skill author | to call `sdc git watchlist|checks|gate` | I can read/write the repo watchlist, get a PR checks verdict, and gate on PR authorship | P1 |
+| Skill author | to call `sdc watchlist <list|add|remove>` | I can read/write the repo watchlist | P1 |
 
 #### Proposed Solution
 
-`sdc git watchlist <list|get|add|remove>` reads/writes `~/develop/repo.json`
-(trailing-comma tolerant). `sdc git checks --pr <n>` wraps `gh pr checks`
-into a green/red/pending verdict. `sdc git gate --pr <n>` wraps `gh pr view`
-into an author/merge verdict. Output is JSON to stdout (or `OK`/`REFUSED`
-lines for gate) with exit codes 0/1/2/4; classified failures emit a JSON
-error object to stderr.
+`sdc watchlist <list|add|remove>` reads/writes `~/develop/repo.json`
+(trailing-comma tolerant). `list` prints `{action: "list", repos: [...]}`;
+`add` appends or returns an existing entry and prints `{action: "add", entry: {...}}`;
+`remove` drops the entry and prints `{action: "remove", removed: true}`.
+Classified failures emit a JSON error object to stderr with exit codes 0/1/2.
 
 #### Main User Flow
 
-1. Author runs `sdc git watchlist list` to see tracked repos.
-2. Author runs `sdc git checks --pr 42` to get a green/red/pending verdict.
-3. Author runs `sdc git gate --pr 42` to confirm the PR author is in scope.
+1. Author runs `sdc watchlist list` to see tracked repos.
+2. Author runs `sdc watchlist add --name my-repo --path /tmp/my-repo` to add a repo.
+3. Author runs `sdc watchlist remove --name my-repo` to drop a repo.
 
 ### PR-SDC-003: Host Helper
 

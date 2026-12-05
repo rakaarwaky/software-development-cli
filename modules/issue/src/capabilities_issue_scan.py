@@ -22,12 +22,13 @@ class CapabilitiesIssueScan(IIssueScanProtocol):
 
     def scan(self, request: IssueRequest) -> IssueResult:
         ctx = resolve_issue_context(request.path)
-        payload = run_scan(
+        full_payload = run_scan(
             str(ctx.repo_root),
             str(ctx.discovery),
             out=str(ctx.scan_out),
         )
-        return IssueResult(payload=payload, exit_code=0)
+        slim = {"prs": full_payload.get("prs", [])}
+        return IssueResult(payload=slim, exit_code=0)
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

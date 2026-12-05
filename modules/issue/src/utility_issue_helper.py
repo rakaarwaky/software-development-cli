@@ -83,17 +83,48 @@ REPORT_NAME = "task-tracker-report.json"
 DISCOVERY_NAME = "task-tracker-discovery.json"
 
 
+def _auto_discover(root: Path) -> dict[str, object]:
+    """Auto-generate a discovery JSON from the repo's modules/ structure.
+
+    Scans ``modules/*/`` for ``FRD.md`` and ``BACKLOG.md`` files, and
+    picks up root-level ``PRD.md`` / ``ROADMAP.md``. Returns the
+    discovery dict (``{"root": [...], "features": [...]}``). When no
+    modules dir or spec docs exist, returns an empty discovery so the
+    pipeline still proceeds.
+    """
+    root_docs: list[str] = []
+    for name in ("PRD.md", "ROADMAP.md"):
+        if (root / name).is_file():
+            root_docs.append(name)
+
+    features: list[dict[str, object]] = []
+    modules_dir = root / "modules"
+    if modules_dir.is_dir():
+        for entry in sorted(modules_dir.iterdir()):
+            if not entry.is_dir() or entry.name.startswith("__"):
+                continue
+            docs: list[str] = []
+            for spec in ("FRD.md", "BACKLOG.md"):
+                if (entry / spec).is_file():
+                    docs.append(f"modules/{entry.name}/{spec}")
+            if docs:
+                features.append({
+                    "name": entry.name,
+                    "dir": f"modules/{entry.name}",
+                    "docs": docs,
+                })
+
+    return {"root": root_docs, "features": features}
+
+
 def ensure_discovery(root: Path, artifact_dir: Path) -> Path:
-    """Return a valid discovery JSON path for ``root``, writing a minimal one if none exists.
+    """Return a valid discovery JSON path for ``root``, auto-generating one if none exists.
 
     Checks in order:
     1. ``root / "docs" / "feature_schema.json"`` (canonical location)
     2. ``root / "discovery.json"`` (repo-root fallback)
     3. ``artifact_dir / DISCOVERY_NAME`` (a prior run's cached copy)
-
-    When none exists, writes a minimal valid discovery JSON
-    (``{"root": [], "features": []}``) into ``artifact_dir`` and returns
-    that path so the pipeline can proceed with an empty scan.
+    4. Auto-generated from ``modules/`` structure (writes into artifact_dir)
     """
     canonical = root / "docs" / "feature_schema.json"
     if canonical.is_file():
@@ -104,7 +135,8 @@ def ensure_discovery(root: Path, artifact_dir: Path) -> Path:
     cached = artifact_dir / DISCOVERY_NAME
     if cached.is_file():
         return cached
-    cached.write_text(json.dumps({"root": [], "features": []}, indent=2) + "\n", encoding="utf-8")
+    discovery = _auto_discover(root)
+    cached.write_text(json.dumps(discovery, indent=2) + "\n", encoding="utf-8")
     return cached
 
 

@@ -212,14 +212,21 @@ def _build_parser() -> argparse.ArgumentParser:
     watchlist = sub.add_parser(
         "watchlist", help="Repo watchlist (list | add | remove against ~/develop/repo.json)."
     )
-    watchlist.add_argument("action", choices=["list", "add", "remove"])
-    watchlist.add_argument("--name", default="", help="Repo name (add/remove).")
-    watchlist.add_argument("--path", default="", help="Repo path (add).")
-    watchlist.add_argument("--url", default="", help="Repo URL (add).")
-    watchlist.add_argument("--branch", default="", help="Base branch (add).")
-    watchlist.add_argument("--ci-yaml", default="", help="ci.yaml status (add).")
-    watchlist.add_argument("--mergify-yaml", default="", help="mergify.yaml status (add).")
-    watchlist.add_argument("--release-yaml", default="", help="release.yaml status (add).")
+    wl_sub = watchlist.add_subparsers(dest="watchlist_cmd", required=True, metavar="<command>")
+
+    wl_sub.add_parser("list", help="List all tracked repos as JSON.")
+
+    wl_add = wl_sub.add_parser("add", help="Add or update a repo entry (merge semantics).")
+    wl_add.add_argument("--name", required=True, help="Repo name.")
+    wl_add.add_argument("--path", default="", help="Local clone path.")
+    wl_add.add_argument("--url", default="", help="GitHub repo URL (owner/repo).")
+    wl_add.add_argument("--branch", default="", help="Base branch.")
+    wl_add.add_argument("--ci-yaml", default="", help="ci.yaml status.")
+    wl_add.add_argument("--mergify-yaml", default="", help="mergify.yaml status.")
+    wl_add.add_argument("--release-yaml", default="", help="release.yaml status.")
+
+    wl_remove = wl_sub.add_parser("remove", help="Remove a repo entry.")
+    wl_remove.add_argument("--name", required=True, help="Repo name to remove.")
 
     return parser
 
@@ -415,14 +422,14 @@ def _dispatch_worktree(args: argparse.Namespace) -> int:
 
 def _dispatch_watchlist(args: argparse.Namespace) -> int:
     request = WatchlistRequest(
-        action=args.action,
-        name=args.name,
-        path=args.path,
-        url=args.url,
-        branch=args.branch,
-        ci_yaml=args.ci_yaml,
-        mergify_yaml=args.mergify_yaml,
-        release_yaml=args.release_yaml,
+        action=args.watchlist_cmd,
+        name=getattr(args, "name", ""),
+        path=getattr(args, "path", ""),
+        url=getattr(args, "url", ""),
+        branch=getattr(args, "branch", ""),
+        ci_yaml=getattr(args, "ci_yaml", ""),
+        mergify_yaml=getattr(args, "mergify_yaml", ""),
+        release_yaml=getattr(args, "release_yaml", ""),
     )
     result = cast(WatchlistResult, _call_watchlist(request))
     payload: dict = {"action": result.action}

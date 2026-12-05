@@ -1,10 +1,8 @@
 """Tests for CapabilitiesWorktreeGit.
 
 Covers the git worktree subprocess capability:
-- git-cwd probes the current working tree (toplevel/repo/branch)
 - add / remove / list sub-actions drive git worktree
 - unknown action -> WorktreeUsageError
-- not inside a git repository -> WorktreeError
 """
 
 from __future__ import annotations
@@ -70,23 +68,6 @@ def not_a_git_repo(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     monkeypatch.chdir(plain)
     return plain
-
-
-# ─── git-cwd ─────────────────────────────────────────────────────────
-
-
-class TestGitCwd:
-    def test_probes_current_working_tree(self, git_cap, git_repo):
-        result = git_cap.git(WorktreeRequest(action="git-cwd"))
-        assert result.exit_code == 0
-        assert result.payload["repo"] == "my-repo"
-        assert result.payload["toplevel"] == str(git_repo)
-        # A freshly committed repo is on a branch (not detached).
-        assert result.payload["branch"] not in ("", "HEAD")
-
-    def test_not_in_git_repo_raises(self, git_cap, not_a_git_repo):
-        with pytest.raises(WorktreeError, match="not inside a git repository"):
-            git_cap.git(WorktreeRequest(action="git-cwd"))
 
 
 # ─── add / list / remove ─────────────────────────────────────────────

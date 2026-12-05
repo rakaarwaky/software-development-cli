@@ -14,7 +14,7 @@ aggregate. No Orca binary is required.
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `capabilities_worktree_git.py` wraps git worktree add/remove/list --porcelain and the git-cwd probe |
+| Done         | `capabilities_worktree_git.py` wraps git worktree add/remove/list --porcelain |
 | In Progress  | None                                         |
 | Risk         | None                                         |
 | Updated      | 2026-11-30                                   |

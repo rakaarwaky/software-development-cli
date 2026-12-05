@@ -22,7 +22,6 @@ from worktree.src.taxonomy_worktree_request import (
 _CREATE_ACTION = "create"
 _RM_ACTION = "rm"
 _LS_ACTION = "ls"
-_GIT_CWD_ACTION = "git-cwd"
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -52,11 +51,9 @@ class WorktreeAgent(IWorktreeAggregate):
             return self._capabilities.remove(request)
         if request.action == _LS_ACTION:
             return self._capabilities.ls(request)
-        if request.action == _GIT_CWD_ACTION:
-            return self._git.git(request)
         raise WorktreeUsageError(
             f"worktree: unknown action {request.action!r}; expected one of "
-            f"create, rm, ls, git-cwd"
+            f"create, rm, ls"
         )
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────

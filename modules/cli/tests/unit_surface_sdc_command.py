@@ -575,17 +575,6 @@ def test_worktree_ls_prints_listing():
     assert req.repo == "r"
 
 
-def test_worktree_git_cwd_prints_probe():
-    from worktree.src.taxonomy_worktree_request import WorktreeResult
-
-    res = WorktreeResult(
-        payload={"toplevel": "/x", "repo": "x", "branch": "main"}, exit_code=0
-    )
-    code, data, _, _cap = _run_worktree(["worktree", "git-cwd"], res)
-    assert code == 0
-    assert data["repo"] == "x"
-
-
 def test_worktree_classified_error_emits_json_object_to_stderr():
     from shared.src.taxonomy_sdc_error import WorktreeError
 
@@ -599,7 +588,7 @@ def test_worktree_classified_error_emits_json_object_to_stderr():
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = out, err
     try:
-        code = cmd_sdc(["worktree", "git-cwd"])
+        code = cmd_sdc(["worktree", "create", "--name", "test"])
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 1

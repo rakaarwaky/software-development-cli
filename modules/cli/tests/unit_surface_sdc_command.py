@@ -549,18 +549,17 @@ def test_worktree_create_prints_manifest_exits_zero():
     assert req.name == "feat"
 
 
-def test_worktree_rm_forwards_worktree_id():
+def test_worktree_rm_forwards_name():
     from worktree.src.taxonomy_worktree_request import WorktreeResult
 
     res = WorktreeResult(payload={"name": "feat"}, exit_code=0)
     code, _data, _, cap = _run_worktree(
-        ["worktree", "rm", "--worktree-id", "feat", "--force"], res
+        ["worktree", "rm", "--name", "feat"], res
     )
     assert code == 0
     req = cap.execute.call_args[0][0]
     assert req.action == "rm"
-    assert req.worktree_id == "feat"
-    assert req.force is True
+    assert req.name == "feat"
 
 
 def test_worktree_ls_prints_listing():
@@ -605,7 +604,7 @@ def test_worktree_not_wired_exits_one():
     old_out, old_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = out, err
     try:
-        code = cmd_sdc(["worktree", "ls"])
+        code = cmd_sdc(["worktree", "ls", "--repo", "r"])
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 1

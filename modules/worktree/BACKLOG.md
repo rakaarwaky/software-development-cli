@@ -37,7 +37,7 @@ aggregate. No Orca binary is required.
 | Done         | `WorktreeAgent._resolve_repo` and `CapabilitiesWorktreeGit` use `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback); removed the folder-name-only `repo_slug_from_path` helper |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-12-04                                   |
+| Updated      | 2026-12-05                                   |
 
 ## Reference
 

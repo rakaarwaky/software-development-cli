@@ -197,31 +197,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "create", help="Create a git worktree and persist its manifest."
     )
     wt_create.add_argument("--name", required=True, help="Worktree name (manifest id).")
-    wt_create.add_argument(
-        "--repo",
-        default="",
-        help="Repo slug (default: slug of the current git toplevel).",
-    )
-    wt_create.add_argument(
-        "--base-branch", default="", help="Base branch to branch from."
-    )
 
     wt_rm = wt_sub.add_parser("rm", help="Remove a git worktree and its manifest.")
     wt_rm.add_argument(
-        "--worktree-id", required=True, help="Manifest name/id to remove."
-    )
-    wt_rm.add_argument(
-        "--repo",
-        default="",
-        help="Repo slug (default: slug of the current git toplevel).",
-    )
-    wt_rm.add_argument(
-        "--force", action="store_true", help="Force git worktree remove."
+        "--name", required=True, help="Worktree name (manifest id) to remove."
     )
 
     wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
-    wt_ls.add_argument("--repo", default="", help="Restrict to one repo slug.")
-    wt_ls.add_argument("--json", action="store_true", help="Emit JSON (default).")
+    wt_ls.add_argument(
+        "--repo", required=True, help="Repo slug to list worktrees for."
+    )
 
     # sdc watchlist <list|add|remove>
     watchlist = sub.add_parser(
@@ -409,19 +394,15 @@ def _dispatch_worktree(args: argparse.Namespace) -> int:
     if args.worktree_cmd == "create":
         request = WorktreeRequest(
             action="create",
-            repo=args.repo,
             name=args.name,
-            base_branch=args.base_branch,
         )
     elif args.worktree_cmd == "rm":
         request = WorktreeRequest(
             action="rm",
-            repo=args.repo,
-            worktree_id=args.worktree_id,
-            force=args.force,
+            name=args.name,
         )
     elif args.worktree_cmd == "ls":
-        request = WorktreeRequest(action="ls", repo=args.repo, json=args.json)
+        request = WorktreeRequest(action="ls", repo=args.repo)
     else:
         return 2
 

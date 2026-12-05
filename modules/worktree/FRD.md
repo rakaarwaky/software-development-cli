@@ -14,7 +14,7 @@ The **Worktree Manager** feature is the native, stdlib-only replacement for
 Orca's worktree catalog. It drives `git worktree add/remove/list --porcelain`
 directly and persists a JSON manifest per worktree under
 `~/develop/<repo>/worktrees/<name>.json` carrying the fields the skills read
-(`name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`,
+(`name`, `repo`, `path`, `branch`, `parent`, `status`,
 `created_at`). No Orca binary is required. The surface exposes three verbs —
 `create`, `rm`, and `ls` — over the `WorktreeAgent`
 aggregate. `create` is idempotent: if the manifest for `(repo, name)` already
@@ -42,7 +42,7 @@ The feature shall run `git worktree add`, `git worktree remove`, and
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`add`/`remove`/`list`), `path`, `branch`, `base_branch`, `force`; source: CLI flags (`create` exposes `--name`, `--repo`, `--base-branch`; `branch`, `parent`, `force` are derived by the orchestrator) |
+| **Input** | `action` (`add`/`remove`/`list`), `path`, `branch`; source: CLI `create --name`, `rm --name`, `ls --repo` (repo slug, path, and branch are derived internally) |
 | **Output** | `{worktrees, count}` (list) written to stdout |
 | **Protocol** | `IWorktreeGitProtocol` |
 | **Method** | `git(request)` |
@@ -72,7 +72,7 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 - `read` validates the required fields and the `status` value before returning the manifest.
 - `set-status` transitions a manifest between `active` and `idle` and persists it.
 - `remove` deletes the manifest file and returns the removed entry.
-- `ls` lists every manifest under the catalog, optionally filtered by `--repo`.
+- `ls` lists every manifest under the catalog, filtered by the required `--repo` slug.
 
 #### Edge Cases
 - A missing manifest raises `WorktreeSpecError("manifest not found")`.
@@ -106,7 +106,7 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 ### FR-WORKTREE-003: Repo slug resolution (remote name, folder fallback)
 
 **Description:**
-When `create` and `rm` are invoked without an explicit `--repo`,
+When `create` and `rm` are invoked,
 the feature shall resolve the repository slug from the `origin` remote
 repository name, falling back to the git toplevel directory name when no
 origin remote is configured. This mirrors the host layer's slug resolution
@@ -122,7 +122,7 @@ than the local folder name.
   slug falls back to the slugified name of the git toplevel directory.
 - The resolved slug is used as the `repo` field, the manifest directory, and
   the `parent` field in the worktree path `~/develop/<repo>/worktrees/<name>`.
-- An explicit `--repo` flag always wins over the derived slug.
+- An explicit `--repo` value on `ls` is used directly (no derivation).
 
 #### Edge Cases
 - A git toplevel whose directory name differs from the remote repository

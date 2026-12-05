@@ -192,7 +192,7 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 
 #### Proposed Solution
 
-`sdc worktree <verb>` runs `git worktree add/remove/list --porcelain` directly and persists a per-worktree JSON manifest under `~/develop/worktrees/<repo>/worktrees/<name>.json` carrying `name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`, and `created_at`. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
+`sdc worktree <verb>` runs `git worktree add/remove/list --porcelain` directly and persists a per-worktree JSON manifest under `~/develop/<repo>/worktrees/<name>.json` carrying `name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`, and `created_at`. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
 
 #### Main User Flow
 

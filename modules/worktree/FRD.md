@@ -13,7 +13,7 @@
 The **Worktree Manager** feature is the native, stdlib-only replacement for
 Orca's worktree catalog. It drives `git worktree add/remove/list --porcelain`
 directly and persists a JSON manifest per worktree under
-`~/develop/worktrees/<repo>/worktrees/<name>.json` carrying the fields the skills read
+`~/develop/<repo>/worktrees/<name>.json` carrying the fields the skills read
 (`name`, `repo`, `path`, `branch`, `base_branch`, `parent`, `status`,
 `created_at`). No Orca binary is required. The surface exposes three verbs —
 `create`, `rm`, and `ls` — over the `WorktreeAgent`
@@ -63,7 +63,7 @@ The feature shall run `git worktree add`, `git worktree remove`, and
 
 **Description:**
 The feature shall read and write a per-worktree JSON manifest at
-`~/develop/worktrees/<repo>/worktrees/<name>.json` and apply `active`/`idle` status
+`~/develop/<repo>/worktrees/<name>.json` and apply `active`/`idle` status
 transitions, replacing Orca's catalog store for the fields the skills read.
 
 #### Business Logic
@@ -111,7 +111,7 @@ the feature shall resolve the repository slug from the `origin` remote
 repository name, falling back to the git toplevel directory name when no
 origin remote is configured. This mirrors the host layer's slug resolution
 (`shared.utility_sdc_common.repo_slug`) so worktrees land under
-`~/develop/worktrees/<repo-name>/` using the GitHub repository name rather
+`~/develop/<repo-name>/worktrees/` using the GitHub repository name rather
 than the local folder name.
 
 #### Business Logic
@@ -121,7 +121,7 @@ than the local folder name.
 - When no origin remote is configured or the URL yields an empty slug, the
   slug falls back to the slugified name of the git toplevel directory.
 - The resolved slug is used as the `repo` field, the manifest directory, and
-  the `parent` field in the worktree path `~/develop/worktrees/<repo>/<name>`.
+  the `parent` field in the worktree path `~/develop/<repo>/worktrees/<name>`.
 - An explicit `--repo` flag always wins over the derived slug.
 
 #### Edge Cases
@@ -134,7 +134,7 @@ than the local folder name.
 | Aspect | Detail |
 |--------|--------|
 | **Input** | `repo` (empty by default); source: CLI `--repo` flag, otherwise the shared-kernel resolver `shared.utility_sdc_common.repo_slug` (origin remote name, toplevel dir fallback) |
-| **Output** | The resolved repository slug, used as the manifest `repo`/`parent` field and the `~/develop/worktrees/<repo>/<name>` path |
+| **Output** | The resolved repository slug, used as the manifest `repo`/`parent` field and the `~/develop/<repo>/worktrees/<name>` path |
 | **Protocol** | `ICapabilitiesProtocol` (create/rm/ls) |
 | **Method** | `repo_slug()` |
 | **Event** | `worktree_git_mutated` |

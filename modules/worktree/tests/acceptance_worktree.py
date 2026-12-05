@@ -46,7 +46,7 @@ class TestFRWORKTREE002Acceptance:
     def test_manifest_write_and_read(self, tmp_path, monkeypatch) -> None:
         monkeypatch.setattr(
             "worktree.src.utility_worktree_helper.worktree_root",
-            lambda: tmp_path / "worktrees",
+            lambda: tmp_path,
         )
         cap = CapabilitiesWorktreeManifest()
         write_result = cap.manifest(

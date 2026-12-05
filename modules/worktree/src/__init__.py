@@ -23,6 +23,7 @@ __all__ = [
     "parse_porcelain",
     "read_manifest",
     "transition_status",
+    "worktree_dir",
     "worktree_root",
     "write_manifest",
 ]

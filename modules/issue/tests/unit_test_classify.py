@@ -8,7 +8,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
 
-
 from issue.src import utility_issue_classify as classify
 from issue.src import utility_issue_scan as scan
 
@@ -82,12 +81,9 @@ def _scan() -> dict[str, Any]:
         disc_path.unlink(missing_ok=True)
 
 
-def test_rows_without_next_action_key_classify_by_state() -> None:
-    # aes-docs Aspect/Detail entry rows carry no ``next_action`` key at all
-    # (the column does not exist), so Engine Fix 1's skip rule — which fires
-    # on an *empty* cell when the column exists — must not fire. State alone
-    # decides: incomplete stays open, Done is still a trust-mode claim.
-    def classify_state(state: str, trust: str = "no-trust") -> str:
+def test_rows_classify_by_state() -> None:
+    """State alone decides: incomplete stays open, Done is proof_demand."""
+    def classify_state(state: str) -> str:
         sc = {
             "rows": [
                 {
@@ -103,19 +99,18 @@ def test_rows_without_next_action_key_classify_by_state() -> None:
         }
         rows = cast(
             list[dict[str, Any]],
-            classify.classify_scan(sc, trust_mode=trust, today=TODAY)["rows"],
+            classify.classify_scan(sc, today=TODAY)["rows"],
         )
         return cast(str, rows[0]["classification"])
 
     assert classify_state("In Progress") == "incomplete"
     assert classify_state("Ready") == "incomplete"
     assert classify_state("In Review") == "incomplete"
-    assert classify_state("Done", "no-trust") == "proof_demand"
-    assert classify_state("Done", "trust") == "skip"
+    assert classify_state("Done") == "proof_demand"
 
 
-def test_done_row_no_trust_is_proof_demand() -> None:
-    # A Done row in no-trust mode with no next_action key → proof_demand.
+def test_done_row_is_proof_demand() -> None:
+    """A Done row is always proof_demand (no trust mode toggle)."""
     done_row = {
         "id": "FR-FEAT-002",
         "feature": "modules/featurename",
@@ -124,64 +119,24 @@ def test_done_row_no_trust_is_proof_demand() -> None:
         "updated": "2026-09-01",
     }
     sc2 = {"rows": [done_row], "fr": {}, "rollup_row": ""}
-    result2 = classify.classify_scan(sc2, trust_mode="no-trust", today=TODAY)
+    result2 = classify.classify_scan(sc2, today=TODAY)
     assert result2["rows"][0]["classification"] == "proof_demand"
     assert result2["rows"][0]["closing_condition"] is None
 
 
-def test_done_row_trust_is_skip() -> None:
-    done_row = {
-        "id": "FR-FEAT-002",
-        "feature": "modules/featurename",
-        "state": "Done",
-        "source_doc": "modules/featurename/BACKLOG.md",
-        "updated": "2026-09-01",
-    }
-    sc2 = {"rows": [done_row], "fr": {}, "rollup_row": ""}
-    result2 = classify.classify_scan(sc2, trust_mode="trust", today=TODAY)
-    assert result2["rows"][0]["classification"] == "skip"
-
-
 def test_incomplete_states() -> None:
-    # A Ready row with a pending Next Action → next_action_pending.
-    row = {
-        "id": "FR-FEAT-001",
-        "feature": "modules/featurename",
-        "state": "Ready",
-        "next_action": "spec the pipeline",
-        "source_doc": "modules/featurename/BACKLOG.md",
-        "updated": "2026-10-20",
-    }
-    sc = {"rows": [row], "fr": {}, "rollup_row": ""}
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
-    assert result["rows"][0]["classification"] == "next_action_pending"
-
-    # Empty Next Action cell → the skip rule (empty cell is skipped) beats
-    # the incomplete-state rule.
-    row2 = {
-        "id": "FR-FEAT-001",
-        "feature": "modules/featurename",
-        "state": "Ready",
-        "next_action": "",
-        "source_doc": "modules/featurename/BACKLOG.md",
-        "updated": "2026-10-20",
-    }
-    sc2 = {"rows": [row2], "fr": {}, "rollup_row": ""}
-    result2 = classify.classify_scan(sc2, trust_mode="no-trust", today=TODAY)
-    assert result2["rows"][0]["classification"] == "skip_next_action"
-
-    # In Review row with a pending Next Action → next_action_pending.
-    row3 = {
-        "id": "DS-SURF-001",
-        "feature": "modules/surfacename",
-        "state": "In Review",
-        "next_action": "merge PR #42",
-        "source_doc": "modules/surfacename/BACKLOG.md",
-        "updated": "2026-10-20",
-    }
-    sc3 = {"rows": [row3], "fr": {}, "rollup_row": ""}
-    result3 = classify.classify_scan(sc3, trust_mode="no-trust", today=TODAY)
-    assert result3["rows"][0]["classification"] == "next_action_pending"
+    """Ready / In Progress / In Review rows are incomplete."""
+    for state in ("Ready", "In Progress", "In Review"):
+        row = {
+            "id": "FR-FEAT-001",
+            "feature": "modules/featurename",
+            "state": state,
+            "source_doc": "modules/featurename/BACKLOG.md",
+            "updated": "2026-10-20",
+        }
+        sc = {"rows": [row], "fr": {}, "rollup_row": ""}
+        result = classify.classify_scan(sc, today=TODAY)
+        assert result["rows"][0]["classification"] == "incomplete"
 
     # Effective state is the worst state in the feature's row group.
     sc_copy = {
@@ -190,7 +145,6 @@ def test_incomplete_states() -> None:
                 "id": "FR-FEAT-001",
                 "feature": "modules/featurename",
                 "state": "In Progress",
-                "next_action": "x",
                 "source_doc": "modules/featurename/BACKLOG.md",
                 "updated": "2026-10-20",
             },
@@ -198,7 +152,6 @@ def test_incomplete_states() -> None:
                 "id": "FR-FEAT-002",
                 "feature": "modules/featurename",
                 "state": "Done",
-                "next_action": "none",
                 "source_doc": "modules/featurename/BACKLOG.md",
                 "updated": "2026-09-01",
             },
@@ -206,15 +159,15 @@ def test_incomplete_states() -> None:
         "fr": {},
         "rollup_row": "",
     }
-    result4 = classify.classify_scan(sc_copy, trust_mode="no-trust", today=TODAY)
+    result4 = classify.classify_scan(sc_copy, today=TODAY)
     assert result4["rows"][0]["effective_state"] == "In Progress"
     assert result4["rows"][1]["effective_state"] == "In Progress"
 
 
 def test_staleness_flag() -> None:
-    # FR-FEAT-002 in modules/featurename updated 2026-09-01, reference date 2026-10-25 → 54 days > 14.
+    """FR-FEAT-002 in modules/featurename updated 2026-09-01, reference date 2026-10-25 -> 54 days > 14."""
     sc = _scan()
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc, today=TODAY)
     by_id = {r["row_id"]: r for r in result["rows"]}
     assert by_id["FR-FEAT-002"]["staleness_flag"] is True
     assert by_id["FR-FEAT-001"]["staleness_flag"] is False
@@ -224,27 +177,26 @@ def test_staleness_flag() -> None:
 
 
 def test_staleness_boundary_14_days() -> None:
-    # STALENESS_DAYS=14: exactly 14 days old is NOT stale; 15 days is.
+    """STALENESS_DAYS=14: exactly 14 days old is NOT stale; 15 days is."""
     def _row(updated: str) -> dict[str, Any]:
         return {
             "id": "X-1",
             "feature": "f",
             "state": "Ready",
-            "next_action": "",
             "source_doc": "f/BACKLOG.md",
             "updated": updated,
         }
 
     sc14 = {"rows": [_row("2026-10-11")], "fr": {}, "rollup_row": ""}
     assert (
-        classify.classify_scan(sc14, trust_mode="no-trust", today=TODAY)["rows"][0][
+        classify.classify_scan(sc14, today=TODAY)["rows"][0][
             "staleness_flag"
         ]
         is False
     )
     sc15 = {"rows": [_row("2026-10-10")], "fr": {}, "rollup_row": ""}
     assert (
-        classify.classify_scan(sc15, trust_mode="no-trust", today=TODAY)["rows"][0][
+        classify.classify_scan(sc15, today=TODAY)["rows"][0][
             "staleness_flag"
         ]
         is True
@@ -252,33 +204,30 @@ def test_staleness_boundary_14_days() -> None:
 
 
 def test_today_is_validated() -> None:
-    # A malformed --today is a clear error, not a silent (1970, 1, 1)
-    # fallback or a deep ValueError.
+    """A malformed --today is a clear error, not a silent (1970, 1, 1)
+    fallback or a deep ValueError."""
     with pytest.raises(SystemExit) as exc_info:
-        classify.classify_scan({"rows": []}, trust_mode="no-trust", today="garbage")
+        classify.classify_scan({"rows": []}, today="garbage")
     assert "invalid --today" in str(exc_info.value)
     with pytest.raises(SystemExit) as exc_info2:
-        classify.classify_scan({"rows": []}, trust_mode="no-trust", today="2026-02-30")
+        classify.classify_scan({"rows": []}, today="2026-02-30")
     assert "invalid --today" in str(exc_info2.value)
     # A valid date works.
     result = classify.classify_scan(
         {"rows": [], "fr": {}, "rollup_row": ""},
-        trust_mode="no-trust",
         today="2026-10-25",
     )
     assert result["rows"] == []
 
 
 def test_non_string_row_cells_coerce_to_empty() -> None:
-    # A JSON null next_action must not crash the run; it coerces to the
-    # skip path (empty cell) instead of an AttributeError traceback.
+    """A JSON null updated cell must not crash the run."""
     sc = {
         "rows": [
             {
                 "id": "X-1",
                 "feature": "w",
                 "state": "Ready",
-                "next_action": None,
                 "source_doc": "w/BACKLOG.md",
                 "updated": None,
             },
@@ -286,14 +235,15 @@ def test_non_string_row_cells_coerce_to_empty() -> None:
         "fr": {},
         "rollup_row": "",
     }
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
-    assert result["rows"][0]["classification"] == "skip_next_action"
+    result = classify.classify_scan(sc, today=TODAY)
+    assert result["rows"][0]["classification"] == "incomplete"
     assert result["rows"][0]["staleness_flag"] is False
 
 
 def test_fr_orphan_flags() -> None:
+    """Orphans: set difference in both directions per feature group."""
     sc = _scan()
-    # Hand-built: a feature declares an FR that no row references →
+    # Hand-built: a feature declares an FR that no row references ->
     # declared-not-referenced orphan.
     sc2 = dict(sc)
     sc2["fr_groups"] = {
@@ -308,7 +258,7 @@ def test_fr_orphan_flags() -> None:
             "pr_referenced": [],
         },
     }
-    result = classify.classify_scan(sc2, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc2, today=TODAY)
     orphans = result["fr_orphans"]
     by_id = {o["id"]: o for o in orphans if o["feature"] == "modules/featurename"}
     assert by_id["FR-FEAT-005"]["direction"] == "declared-not-referenced"
@@ -330,7 +280,7 @@ def test_fr_orphan_flags() -> None:
             "pr_referenced": [],
         },
     }
-    res3 = classify.classify_scan(sc3, trust_mode="no-trust", today=TODAY)
+    res3 = classify.classify_scan(sc3, today=TODAY)
     ext_orphans = {
         o["id"]: o for o in res3["fr_orphans"] if o["feature"] == "packages/featurename"
     }
@@ -346,36 +296,34 @@ def test_fr_orphan_flags() -> None:
                 "id": "W-1",
                 "feature": "w",
                 "state": "Ready",
-                "next_action": "none",
                 "source_doc": "w/BACKLOG.md",
                 "updated": "2026-10-20",
             }
         ],
         "fr": {"fr_declared": ["FR-X-001"], "fr_referenced": []},
     }
-    res2 = classify.classify_scan(flat_fr, trust_mode="no-trust", today=TODAY)
+    res2 = classify.classify_scan(flat_fr, today=TODAY)
     assert res2["fr_orphans"] == []
 
 
 def test_rollup_mismatch_flags() -> None:
-    # scan.py emits per-feature claimed states via rollups; the mismatch
-    # detector runs without any opt-in key injection.
+    """Roll-up mismatch: claimed state vs effective state per feature."""
     sc = _scan()
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc, today=TODAY)
     # crates/shared claims Done and its backlog row DT-CRATE-001 is Done
-    # → no mismatch.
+    # -> no mismatch.
     assert "crates/shared" not in {m["feature"] for m in result["rollup_mismatches"]}
     # crates/surfacename claims In Progress; its DS-CRATE-001 row is In
-    # Progress → no mismatch.
+    # Progress -> no mismatch.
     assert "crates/surfacename" not in {
         m["feature"] for m in result["rollup_mismatches"]
     }
 
     # Over-claim: roll-up claims Done while the backlog is still In
-    # Progress → mismatch.
+    # Progress -> mismatch.
     sc2 = _scan()
     sc2["rollups"] = [{"feature": "modules/featurename", "claimed_state": "Done"}]
-    result2 = classify.classify_scan(sc2, trust_mode="no-trust", today=TODAY)
+    result2 = classify.classify_scan(sc2, today=TODAY)
     module_mismatches = [
         m for m in result2["rollup_mismatches"] if m["feature"] == "modules/featurename"
     ]
@@ -388,14 +336,13 @@ def test_rollup_mismatch_flags() -> None:
     assert mismatch["closing_condition"] is None
 
     # Symmetric under-claim: roll-up claims In Progress while every row is
-    # Done → mismatch.
+    # Done -> mismatch.
     sc3 = _scan()
     sc3["rows"] = [
         {
             "id": "FR-FEAT-001",
             "feature": "modules/featurename",
             "state": "Done",
-            "next_action": "none",
             "source_doc": "modules/featurename/BACKLOG.md",
             "updated": "2026-10-20",
         },
@@ -403,7 +350,7 @@ def test_rollup_mismatch_flags() -> None:
     sc3["rollups"] = [
         {"feature": "modules/featurename", "claimed_state": "In Progress"}
     ]
-    result3 = classify.classify_scan(sc3, trust_mode="no-trust", today=TODAY)
+    result3 = classify.classify_scan(sc3, today=TODAY)
     mismatches3 = [
         m for m in result3["rollup_mismatches"] if m["feature"] == "modules/featurename"
     ]
@@ -415,13 +362,10 @@ def test_rollup_mismatch_flags() -> None:
 
 
 def test_rollup_feature_path_key_resolves_to_feature_rows() -> None:
-    # Roll-up claims arrive in path form (`modules/<name>` from a Feature
-    # Roll-up ID cell, `crates/<name>` from an aes-docs Backlog link) while
-    # rows group under the bare feature name. Without normalization every
-    # claim falls back to the Done default and real drift is masked.
+    """Roll-up claims arrive in path form while rows group under bare name."""
     sc = _scan()
     sc["rollups"] = [{"feature": "modules/featurename", "claimed_state": "Done"}]
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc, today=TODAY)
     mismatches = [
         m for m in result["rollup_mismatches"] if m["feature"] == "modules/featurename"
     ]
@@ -432,88 +376,8 @@ def test_rollup_feature_path_key_resolves_to_feature_rows() -> None:
     assert mismatches[0]["effective"] == "In Progress"
 
 
-def test_next_action_pending_piped_test_command_stops_at_pipe() -> None:
-    row = _classify_row(
-        {
-            "id": "W-1",
-            "feature": "w",
-            "state": "Ready",
-            "next_action": (
-                "add the gate; `python3 -m pytest w/tests -q | grep 3 passed` "
-                'passes; then set row W-1 Next Action to "done" in w/BACKLOG.md.'
-            ),
-            "source_doc": "w/BACKLOG.md",
-            "updated": "2026-10-20",
-        }
-    )
-    # The test command is the command up to the first shell pipe; the
-    # pipeline (`| grep …`) is not swallowed into the check string.
-    assert row["next_action_check"]["test_command"] == "python3 -m pytest w/tests -q"
-    assert row["closing_condition"] is not None
-    assert "| grep" not in row["closing_condition"]
-
-
-def test_next_action_pending_requires_backticked_test_path() -> None:
-    # Backtick-quoted path → substituted into the check. The template
-    # checks if the test_file already contains "/tests/" to avoid doubling.
-    row = _classify_cell(
-        "add test in `w/tests/test_x.py`; `python3 -m pytest w/tests -q` passes; "
-        'then set row W-1 Next Action to "done" in w/BACKLOG.md.'
-    )
-    assert row["next_action_check"]["test_file"] == "w/tests/test_x.py"
-    # With our fix, path already contains "/tests/" so it's not doubled.
-    assert "exercised by w/tests/test_x.py" in row["closing_condition"]
-    assert "exercised by w/tests/w/tests/" not in row["closing_condition"]
-    # Prose path without backticks → the generic placeholder, not the path.
-    row2 = _classify_cell(
-        "add test in w/tests/test_x.py; `python3 -m pytest w/tests -q` passes; "
-        'then set row W-1 Next Action to "done" in w/BACKLOG.md.'
-    )
-    assert row2["next_action_check"]["test_file"] is None
-    assert "the feature's test file" in row2["closing_condition"]
-
-
-def test_skip_next_action_emits_dash() -> None:
-    sc = _scan()
-    classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
-    # Multi-word cell containing "none" is NOT skipped (Engine Fix 1).
-    assert classify._is_skip_next_action("none") is True
-    assert classify._is_skip_next_action("<skip>") is True
-    assert classify._is_skip_next_action("None") is True
-    assert classify._is_skip_next_action("") is True
-    assert classify._is_skip_next_action("None — every row is Done") is False
-
-
-def _classify_row(row: dict[str, Any]) -> dict[str, Any]:
-    sc = {"rows": [row], "fr": {}, "rollup_row": ""}
-    return cast(
-        dict[str, Any],
-        classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)["rows"][0],
-    )
-
-
-def _classify_cell(cell: str) -> dict[str, Any]:
-    sc = {
-        "rows": [
-            {
-                "id": "W-1",
-                "feature": "w",
-                "state": "Ready",
-                "next_action": cell,
-                "source_doc": "w/BACKLOG.md",
-                "updated": "2026-10-20",
-            }
-        ],
-        "fr": {},
-        "rollup_row": "",
-    }
-    return cast(
-        dict[str, Any],
-        classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)["rows"][0],
-    )
-
-
 def test_ds_dt_pr_orphan_flags() -> None:
+    """DS, DT, and PR orphans are also detected in both directions."""
     sc = {
         "rows": [],
         "fr_groups": {
@@ -540,7 +404,7 @@ def test_ds_dt_pr_orphan_flags() -> None:
         },
         "rollups": [],
     }
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc, today=TODAY)
 
     # Assert both directions for FR
     fr_declared_not_ref = [
@@ -588,8 +452,9 @@ def test_ds_dt_pr_orphan_flags() -> None:
 
 
 def test_classify_e2e_orphans_from_scan() -> None:
+    """End-to-end: orphans from a real scan output."""
     scan_output = _scan()
-    classified = classify.classify_scan(scan_output, trust_mode="no-trust", today=TODAY)
+    classified = classify.classify_scan(scan_output, today=TODAY)
     # Roadmap Status PR entries now record as referenced, so they are NOT orphans.
     # If there are no other PR orphans, pr_orphans is empty (balanced).
     for o in classified["pr_orphans"]:
@@ -601,6 +466,7 @@ def test_classify_e2e_orphans_from_scan() -> None:
 
 
 def test_empty_backlog_rollup_mismatch() -> None:
+    """A roll-up claim on an empty feature is a mismatch."""
     sc = {
         "rows": [],
         "fr_groups": {},
@@ -608,7 +474,7 @@ def test_empty_backlog_rollup_mismatch() -> None:
     }
     # modules/emptyfeat is not in feature_rows -> feature_effective doesn't have it -> returns "Done" or "Empty"
     # Either way "In Progress" != effective -> mismatch
-    result = classify.classify_scan(sc, trust_mode="no-trust", today=TODAY)
+    result = classify.classify_scan(sc, today=TODAY)
     assert len(result["rollup_mismatches"]) == 1
     assert result["rollup_mismatches"][0]["feature"] == "modules/emptyfeat"
     assert result["rollup_mismatches"][0]["claimed"] == "In Progress"

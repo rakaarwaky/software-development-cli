@@ -186,9 +186,6 @@ def run(
     report_path: str | None = None,
 ) -> int:
     started = _now_iso()
-    # No-trust is the only trust posture: every Done row is re-verified
-    # against its three proofs before it is skipped.
-    trust_mode = "no-trust"
     repo = Path(repo_root).resolve()
     if not repo.is_dir():
         log(f"repo root not found: {repo}")
@@ -256,37 +253,25 @@ def run(
     classified: dict[str, Any]
     if classify_out and Path(classify_out).is_file() and docs_cached:
         classified = json.loads(Path(classify_out).read_text(encoding="utf-8"))
-        # Verify trust_mode matches cached classification
-        if classified.get("trust_mode") != trust_mode:
-            log(
-                f"cached classify has trust_mode={classified.get('trust_mode')}, expected {trust_mode}; reclassifying"
-            )
-            classified = classify.classify_scan(scan_payload, trust_mode=trust_mode)
-            if classify_out:
-                Path(classify_out).write_text(
-                    json.dumps(classified, indent=2) + "\n", encoding="utf-8"
-                )
-        else:
-            log(f"read existing classify output: {classify_out}")
+        log(f"read existing classify output: {classify_out}")
     else:
-        classified = classify.classify_scan(scan_payload, trust_mode=trust_mode)
+        classified = classify.classify_scan(scan_payload)
         if classify_out:
             Path(classify_out).write_text(
                 json.dumps(classified, indent=2) + "\n", encoding="utf-8"
             )
 
-    # Step 2b — zero-trust verify (no-trust mode only).
-    if trust_mode == "no-trust":
-        verdict_doc = verify.verify_scan(scan_payload)
-        classified = verify._apply_to_classified(classified, verdict_doc)
-        log(
-            f"verify: {len(verdict_doc['confirmed'])} confirmed, "
-            f"{len(verdict_doc['unverified'])} unverified"
+    # Step 2b — verify Done rows (always no-trust).
+    verdict_doc = verify.verify_scan(scan_payload)
+    classified = verify._apply_to_classified(classified, verdict_doc)
+    log(
+        f"verify: {len(verdict_doc['confirmed'])} confirmed, "
+        f"{len(verdict_doc['unverified'])} unverified"
+    )
+    if classify_out:
+        Path(classify_out).write_text(
+            json.dumps(classified, indent=2) + "\n", encoding="utf-8"
         )
-        if classify_out:
-            Path(classify_out).write_text(
-                json.dumps(classified, indent=2) + "\n", encoding="utf-8"
-            )
 
     rows = _enrich_rows(classified, scan_payload)
     fr_orphans = classified.get("fr_orphans", [])
@@ -307,14 +292,12 @@ def run(
         "ds_orphan",
         "dt_orphan",
         "pr_orphan",
-        "next_action_complete",
-        "next_action_pending",
     }
     incomplete = sum(1 for r in rows if r["classification"] == "incomplete")
     doc_sync = sum(1 for r in rows if r["classification"] == "doc_sync")
     unverified = sum(1 for r in rows if r["classification"] == "unverified")
     skipped = sum(
-        1 for r in rows if r["classification"] in ("skip", "skip_next_action")
+        1 for r in rows if r["classification"] == "skip"
     )
 
     # Actionable rows.
@@ -487,7 +470,6 @@ def run(
                 "open",
                 "doc_sync",
                 "unverified",
-                "next_action_pending",
                 "pr_orphan",
                 "fr_orphan",
                 "ds_orphan",

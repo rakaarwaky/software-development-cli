@@ -5,74 +5,29 @@ pre-verifier classes to a ScanOutput document. Pure over JSON: no gh, no
 network, no reads of the feature source trees. Folded from the
 standalone classify.py.
 
+Classification is always no-trust: every Done row demands proof, and
+the verify step resolves it to ``skip`` or ``unverified``.
+
 Deterministic classes:
 
-- ``incomplete``          — state in {Ready, In Progress, In Review}
-- ``skip_next_action``    — the row *has* a Next Action column and the
-                            cell is empty, or exactly one word that is
-                            ``none`` / ``<skip>`` (case-insensitive).
-- ``skip``                — Done under --trust-mode trust
-- ``proof_demand``        — Done under --trust-mode no-trust
-- ``fr_orphan``           — FR-id set difference, both directions
-- ``rollup_mismatch``     — roll-up claimed state != effective state
-- ``next_action_pending`` — generated when a pending Next Action cell is
-                            present; closing conditions come from the
-                            templates module.
+- ``incomplete``        — state in {Ready, In Progress, In Review} or unknown
+- ``proof_demand``      — state is Done (verify step resolves to skip or unverified)
+- ``fr_orphan``         — FR-id set difference, both directions
+- ``rollup_mismatch``   — roll-up claimed state != effective state
 """
 
 from __future__ import annotations
 
 import datetime
-import re
 import sys
 from typing import Any
 
-# Closing-condition templates (SSOT for doc-determinable strings).
-_NEXT_ACTION_PENDING_TEMPLATE = (
-    "{feature}/src/ implements {action_description}, exercised by "
-    "{test_file_path}; {test_command} passes; then set row "
-    '{row_id} Next Action to "done" in {source_doc}.'
-)
-_SKIP_NEXT_ACTION_TEMPLATE = "\u2014"
-
-
-def _closing_condition_next_action_pending(
-    feature: str,
-    row_id: str,
-    action_description: str,
-    test_file: str,
-    test_command: str,
-    source_doc: str,
-) -> str:
-    if "/tests/" in test_file:
-        test_file_path = test_file
-    else:
-        test_file_path = f"{feature}/tests/{test_file}"
-    return _NEXT_ACTION_PENDING_TEMPLATE.format(
-        feature=feature,
-        row_id=row_id,
-        action_description=action_description,
-        test_file_path=test_file_path,
-        test_command=test_command,
-        source_doc=source_doc,
-    )
-
-
-def _closing_condition_skip_next_action() -> str:
-    return _SKIP_NEXT_ACTION_TEMPLATE
-
-
 from issue.src.taxonomy_issue_constant import (
-    ADVANCE_CLAUSE_RE,
     DATE_RE,
     RANK_ORDER,
     STALENESS_DAYS,
     STATE_RANK,
-    TEST_CLAUSE_RE,
-    TEST_CMD_RE,
-    TEST_PATH_RE,
 )
-
 
 def log(msg: str) -> None:
     print(f"[task-tracker:classify] {msg}", file=sys.stderr)
@@ -116,18 +71,6 @@ def _rollup_effective(feature: str, feature_effective: dict[str, str | None]) ->
     return "Done"
 
 
-def _is_skip_next_action(cell: str) -> bool:
-    """Engine Fix 1 rule.
-
-    Skip only when the trimmed cell is empty, or exactly one word and that
-    word is ``none`` / ``<skip>`` (case-insensitive). Multi-word cells that
-    merely contain ``none`` are NOT skipped.
-    """
-    trimmed = cell.strip()
-    words = len(trimmed.split())
-    return words == 0 or (words == 1 and trimmed.lower() in ("none", "<skip>"))
-
-
 def _collect_orphans(
     group: dict[str, Any],
     feature: str,
@@ -162,35 +105,15 @@ def _collect_orphans(
 
 
 def _row_state_category(state: str) -> str:
-    """Deterministic row class from the state column."""
-    s = state.strip().lower()
-    if s in ("ready", "in progress", "in review"):
-        return "incomplete"
-    # Unknown states: hand to the verifier as incomplete.
-    return "incomplete"
+    """Deterministic row class from the state column.
 
-
-def _parse_next_action_check(cell: str) -> dict[str, Any]:
-    """Build the next_action_check payload for a pending Next Action cell.
-
-    ``action_text`` is the trimmed cell minus the doc-advance clause and
-    the trailing test-command clause (the template re-appends both);
-    ``test_command`` and ``test_file`` are pulled from the cell when
-    parseable, otherwise null.
+    - ``Done`` -> ``proof_demand`` (verify step resolves to skip or unverified)
+    - ``Ready`` / ``In Progress`` / ``In Review`` / unknown -> ``incomplete``
     """
-    trimmed = cell.strip()
-    action_text = ADVANCE_CLAUSE_RE.sub("", trimmed).strip()
-    action_text = TEST_CLAUSE_RE.sub("", action_text).strip().rstrip(";").strip()
-    test_cmd_match = TEST_CMD_RE.search(trimmed)
-    test_file_match = TEST_PATH_RE.search(trimmed)
-    test_cmd = test_cmd_match.group(1).strip() if test_cmd_match else None
-    if test_cmd:
-        test_cmd = re.sub(r"\s+passes$", "", test_cmd).strip()
-    return {
-        "action_text": action_text,
-        "test_command": test_cmd,
-        "test_file": test_file_match.group(1) if test_file_match else None,
-    }
+    s = state.strip().lower()
+    if s == "done":
+        return "proof_demand"
+    return "incomplete"
 
 
 def _staleness_flag(updated: str, today: tuple[int, int, int]) -> bool:
@@ -209,10 +132,12 @@ def _staleness_flag(updated: str, today: tuple[int, int, int]) -> bool:
 
 def classify_scan(
     scan: dict[str, Any],
-    trust_mode: str = "no-trust",
     today: str | None = None,
 ) -> dict[str, Any]:
     """Apply the deterministic classification table to a ScanOutput dict.
+
+    Classification is always no-trust: Done rows become ``proof_demand``
+    and are resolved by the verify step. There is no trust mode toggle.
 
     ``today`` (``YYYY-MM-DD``) overrides the staleness reference date in
     tests; production runs use the real date.
@@ -251,12 +176,6 @@ def classify_scan(
         row_id = str(row.get("id") or "")
         feature = str(row.get("feature") or "root")
         state = str(row.get("state") or "unknown")
-        # Key present: the doc has a Next Action column — Engine Fix 1
-        # applies (empty / `none` / `<skip>` -> skip_next_action).
-        # Key absent: aes-docs Aspect/Detail entry rows carry no Next
-        # Action column — skip never fires and the State row classifies.
-        has_next_action = "next_action" in row
-        next_action = str(row.get("next_action") or "")
         source_doc = str(row.get("source_doc") or "")
         updated = str(row.get("updated") or "")
 
@@ -266,41 +185,7 @@ def classify_scan(
                 {"row_id": row_id, "feature": feature, "updated": updated}
             )
 
-        next_action_check: dict[str, Any] | None = None
-        classification: str
-        closing_condition: str | None = None
-
-        if trust_mode == "trust" and state.strip().lower() == "done":
-            classification = "skip"
-        elif trust_mode != "trust" and state.strip().lower() == "done":
-            # no-trust: a Done row is a proof demand for the verifier.
-            classification = "proof_demand"
-        elif has_next_action and _is_skip_next_action(next_action):
-            classification = "skip_next_action"
-            closing_condition = _closing_condition_skip_next_action()
-        else:
-            # Ready / In Progress / In Review / unknown states.
-            state_class = _row_state_category(state)
-            if next_action.strip() and not _is_skip_next_action(next_action):
-                next_action_check = _parse_next_action_check(next_action)
-                test_cmd = (
-                    next_action_check.get("test_command") or "the row's test command"
-                )
-                test_file = (
-                    next_action_check.get("test_file") or "the feature's test file"
-                )
-                classification = "next_action_pending"
-                closing_condition = _closing_condition_next_action_pending(
-                    feature=feature,
-                    row_id=row_id,
-                    action_description=next_action_check.get("action_text")
-                    or next_action,
-                    test_file=test_file,
-                    test_command=test_cmd,
-                    source_doc=source_doc,
-                )
-            else:
-                classification = state_class
+        classification = _row_state_category(state)
 
         effective = feature_effective.get(feature, "Done")
         classified_rows.append(
@@ -308,10 +193,9 @@ def classify_scan(
                 "row_id": row_id,
                 "feature": feature,
                 "classification": classification,
-                "next_action_check": next_action_check,
                 "effective_state": effective,
                 "staleness_flag": stale,
-                "closing_condition": closing_condition,
+                "closing_condition": None,
             }
         )
 
@@ -376,7 +260,6 @@ def classify_scan(
         "pr_orphans": pr_orphans,
         "rollup_mismatches": rollup_mismatches,
         "staleness_flags": staleness_flags,
-        "trust_mode": trust_mode,
     }
     log(
         f"{len(classified_rows)} verdicts: "
@@ -413,10 +296,8 @@ def _verdict_counts(
     counts["rollup_mismatch"] = len(rollups)
     for row in rows:
         cls = row["classification"]
-        if cls in ("incomplete", "next_action_pending"):
+        if cls == "incomplete":
             counts["open"] += 1
-        elif cls in ("skip", "skip_next_action"):
-            counts["skip"] += 1
         elif cls == "proof_demand":
             counts["pending_infra"] += 1
     return counts

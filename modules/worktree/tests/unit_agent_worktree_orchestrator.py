@@ -52,7 +52,7 @@ def test_create_uses_remote_repo_name_not_folder_name() -> None:
         payload={
             "name": "git-watchlist-schema",
             "repo": "software-development-cli",
-            "path": "/home/raka/develop/worktrees/software-development-cli/git-watchlist-schema",
+            "path": "/home/raka/develop/software-development-cli/worktrees/git-watchlist-schema",
             "branch": "git-watchlist-schema",
         },
         exit_code=0,

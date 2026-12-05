@@ -71,7 +71,13 @@ GIT_TIMEOUT_SECONDS: Final = 5
 #: Base directory under the user's home where the worktree catalog lives.
 WORKTREE_ROOT_DIRNAME: Final = "develop"
 
-#: Per-repo worktree manifest subdirectory under ``<worktree_root>/<repo>/``.
+#: Per-repo subdirectory under ``<worktree_root>/<repo>/`` holding the
+#: checked-out worktrees. A worktree is created at
+#: ``<worktree_root>/<repo>/<WORKTREE_DIR_SUBDIR>/<name>``.
+WORKTREE_DIR_SUBDIR: Final = "worktrees"
+
+#: Per-repo subdirectory under ``<worktree_root>/<repo>/`` holding the
+#: ``<name>.json`` manifests.
 WORKTREE_MANIFEST_SUBDIR: Final = "worktrees"
 
 #: Manifest status: a worktree that is checked out and in active use.

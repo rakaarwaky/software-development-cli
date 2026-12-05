@@ -1,13 +1,12 @@
 """Issue-domain capability contracts (AES contract layer, ABC).
 
-Seven capability seams for the issue-worker pipeline, one per script:
-  IIssueScanProtocol     — parse AES spec docs into ScanOutput JSON
-  IIssueClassifyProtocol — classify ScanOutput rows deterministically
-  IIssueRunProtocol      — scan → classify → open issues → ledger + report
-  IIssueValidateProtocol — post-run invariant checker
-  IIssueVerifyProtocol   — zero-trust Done-row verifier
-  IIssueCacheProtocol    — discovery + scan cache (XDG, sha256-keyed)
-  IIssueLedgerProtocol   — JSONL ledger reader / writer + invariant engine
+Two user-facing capability seams for the 2-command issue CLI:
+  IIssueScanProtocol — parse AES spec docs into PR-grouped JSON
+  IIssueOpenProtocol — read LLM-written issue.json, open GitHub issues
+
+The old 5-command pipeline (classify, run, validate, cache, ledger)
+is removed. Classification and verification are delegated to the LLM
+agent; the CLI only scans state and opens issues.
 """
 
 from __future__ import annotations
@@ -22,80 +21,25 @@ class IIssueScanProtocol(ABC):
 
     @abstractmethod
     def scan(self, request: IssueRequest) -> IssueResult:
-        """Parse the discovery docs; return the ScanOutput document."""
+        """Parse the discovery docs; return the PR-grouped ScanOutput."""
         ...
 
 
-class IIssueClassifyProtocol(ABC):
-    """Classify capability seam."""
+class IIssueOpenProtocol(ABC):
+    """Open capability seam."""
 
     @abstractmethod
-    def classify(self, request: IssueRequest) -> IssueResult:
-        """Classify a ScanOutput document; return the ClassifyOutput."""
-        ...
-
-
-class IIssueRunProtocol(ABC):
-    """Run capability seam (the full pipeline driver)."""
-
-    @abstractmethod
-    def run(self, request: IssueRequest) -> IssueResult:
-        """Drive scan → classify → issues → ledger + report → validate."""
-        ...
-
-
-class IIssueValidateProtocol(ABC):
-    """Validate capability seam."""
-
-    @abstractmethod
-    def validate(self, request: IssueRequest) -> IssueResult:
-        """Run the post-run invariant checks; return the report."""
-        ...
-
-
-class IIssueVerifyProtocol(ABC):
-    """Verify capability seam (zero-trust Done-row checks)."""
-
-    @abstractmethod
-    def verify(self, request: IssueRequest) -> IssueResult:
-        """Re-verify Done rows; return the verdict document."""
-        ...
-
-
-class IIssueCacheProtocol(ABC):
-    """Cache capability seam."""
-
-    @abstractmethod
-    def cache(self, request: IssueRequest) -> IssueResult:
-        """Compute the extended feature_schema with per-doc cache flags."""
-        ...
-
-
-class IIssueLedgerProtocol(ABC):
-    """Ledger capability seam."""
-
-    @abstractmethod
-    def ledger(self, request: IssueRequest) -> IssueResult:
-        """Read the ledger back and run the invariant engine over it."""
+    def open(self, request: IssueRequest) -> IssueResult:
+        """Read issue.json, validate, and open GitHub issues grouped by pr_id."""
         ...
 
 
 __all__ = [
-    "IIssueCacheProtocol",
-    "IIssueClassifyProtocol",
-    "IIssueLedgerProtocol",
-    "IIssueRunProtocol",
+    "IIssueOpenProtocol",
     "IIssueScanProtocol",
-    "IIssueValidateProtocol",
-    "IIssueVerifyProtocol",
 ]
 
 _layer_symbols = {
-    "IIssueCacheProtocol": IIssueCacheProtocol,
-    "IIssueClassifyProtocol": IIssueClassifyProtocol,
-    "IIssueLedgerProtocol": IIssueLedgerProtocol,
-    "IIssueRunProtocol": IIssueRunProtocol,
+    "IIssueOpenProtocol": IIssueOpenProtocol,
     "IIssueScanProtocol": IIssueScanProtocol,
-    "IIssueValidateProtocol": IIssueValidateProtocol,
-    "IIssueVerifyProtocol": IIssueVerifyProtocol,
 }

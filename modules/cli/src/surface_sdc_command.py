@@ -134,7 +134,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     vp.add_argument("path", help="Path to the plan document.")
 
-    # sdc issue <scan|classify|run|validate|verify|cache|ledger>
+    # sdc issue <scan|open>
     issue = sub.add_parser(
         "issue",
         help="Issue-worker pipeline (spec docs -> GitHub issues).",
@@ -142,49 +142,29 @@ def _build_parser() -> argparse.ArgumentParser:
     issue.add_argument(
         "--path",
         default="",
-        help="Path to the AES repo (default: cwd). Every artifact path is "
-        "derived from this; the only other flag is --dry-run on run.",
+        help="Path to the AES repo (default: cwd).",
     )
     issue_sub = issue.add_subparsers(
         dest="issue_cmd", required=True, metavar="<command>"
     )
 
-    def _add_path_arg(p: argparse.ArgumentParser) -> None:
-        p.add_argument(
-            "--path",
-            default=None,
-            help="Path to the AES repo (default: cwd).",
-        )
-
     issue_scan = issue_sub.add_parser(
-        "scan", help="Parse AES spec docs into ScanOutput JSON."
+        "scan", help="Parse AES spec docs into PR-grouped JSON."
     )
-    _add_path_arg(issue_scan)
-
-    issue_run = issue_sub.add_parser(
-        "run", help="Drive scan -> classify -> verify -> issues -> ledger + report -> validate."
-    )
-    _add_path_arg(issue_run)
-    issue_run.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print would-be issues without calling gh.",
+    issue_scan.add_argument(
+        "--path",
+        default=None,
+        help="Path to the AES repo (default: cwd).",
     )
 
-    issue_validate = issue_sub.add_parser(
-        "validate", help="Run post-run invariant checks over the last run's ledger + report."
+    issue_open = issue_sub.add_parser(
+        "open", help="Open GitHub issues from an LLM-written issue.json file."
     )
-    _add_path_arg(issue_validate)
-
-    issue_cache = issue_sub.add_parser(
-        "cache", help="Refresh the discovery + scan cache for this repo."
+    issue_open.add_argument(
+        "--path",
+        required=True,
+        help="Path to the issue.json file.",
     )
-    _add_path_arg(issue_cache)
-
-    issue_ledger = issue_sub.add_parser(
-        "ledger", help="Read the last run's ledger back and run the invariant engine."
-    )
-    _add_path_arg(issue_ledger)
 
     # sdc worktree <create|rm|ls>
     wt = sub.add_parser(
@@ -372,21 +352,13 @@ def _dispatch_validate_plan(args: argparse.Namespace) -> int:
 
 
 def _dispatch_issue(args: argparse.Namespace) -> int:
-    # Subparser --path (default=None) overrides parent --path (default="").
-    # Use the subparser value when provided; fall back to parent when not.
-    path = args.path if args.path is not None else ""
     if args.issue_cmd == "scan":
+        # Subparser --path (default=None) overrides parent --path (default="").
+        path = args.path if args.path is not None else ""
         request = IssueRequest(action="scan", path=path)
-    elif args.issue_cmd == "run":
-        request = IssueRequest(
-            action="run", path=path, dry_run=args.dry_run
-        )
-    elif args.issue_cmd == "validate":
-        request = IssueRequest(action="validate", path=path)
-    elif args.issue_cmd == "cache":
-        request = IssueRequest(action="cache", path=path)
-    elif args.issue_cmd == "ledger":
-        request = IssueRequest(action="ledger", path=path)
+    elif args.issue_cmd == "open":
+        # --path here is the issue.json file path (required on the subparser).
+        request = IssueRequest(action="open", path=args.path)
     else:
         return 2
 

@@ -2,25 +2,15 @@
 
 Verifies that issue capabilities implement their protocol interfaces:
 - IIssueScanProtocol
-- IIssueClassifyProtocol
-- IIssueRunProtocol
-- IIssueValidateProtocol
-- IIssueVerifyProtocol
-- IIssueCacheProtocol
-- IIssueLedgerProtocol
+- IIssueOpenProtocol
 """
 
 from __future__ import annotations
 
 from issue.src.contract_issue_aggregate import IIssueAggregate
 from issue.src.contract_issue_protocol import (
-    IIssueCacheProtocol,
-    IIssueClassifyProtocol,
-    IIssueLedgerProtocol,
-    IIssueRunProtocol,
+    IIssueOpenProtocol,
     IIssueScanProtocol,
-    IIssueValidateProtocol,
-    IIssueVerifyProtocol,
 )
 
 
@@ -41,106 +31,21 @@ class TestIssueScanProtocol:
         assert callable(cap.scan)
 
 
-class TestIssueClassifyProtocol:
-    """IIssueClassifyProtocol contract: classify method exists."""
+class TestIssueOpenProtocol:
+    """IIssueOpenProtocol contract: open method exists."""
 
-    def test_capabilities_issue_classify_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
+    def test_capabilities_issue_open_implements_protocol(self) -> None:
+        from issue.src.capabilities_issue_open import CapabilitiesIssueOpen
 
-        cap = CapabilitiesIssueClassify()
-        assert isinstance(cap, IIssueClassifyProtocol)
+        cap = CapabilitiesIssueOpen()
+        assert isinstance(cap, IIssueOpenProtocol)
 
-    def test_capabilities_issue_classify_has_classify_method(self) -> None:
-        from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
+    def test_capabilities_issue_open_has_open_method(self) -> None:
+        from issue.src.capabilities_issue_open import CapabilitiesIssueOpen
 
-        cap = CapabilitiesIssueClassify()
-        assert hasattr(cap, "classify")
-        assert callable(cap.classify)
-
-
-class TestIssueRunProtocol:
-    """IIssueRunProtocol contract: run method exists."""
-
-    def test_capabilities_issue_run_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_run import CapabilitiesIssueRun
-
-        cap = CapabilitiesIssueRun()
-        assert isinstance(cap, IIssueRunProtocol)
-
-    def test_capabilities_issue_run_has_run_method(self) -> None:
-        from issue.src.capabilities_issue_run import CapabilitiesIssueRun
-
-        cap = CapabilitiesIssueRun()
-        assert hasattr(cap, "run")
-        assert callable(cap.run)
-
-
-class TestIssueValidateProtocol:
-    """IIssueValidateProtocol contract: validate method exists."""
-
-    def test_capabilities_issue_validate_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
-
-        cap = CapabilitiesIssueValidate()
-        assert isinstance(cap, IIssueValidateProtocol)
-
-    def test_capabilities_issue_validate_has_validate_method(self) -> None:
-        from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
-
-        cap = CapabilitiesIssueValidate()
-        assert hasattr(cap, "validate")
-        assert callable(cap.validate)
-
-
-class TestIssueVerifyProtocol:
-    """IIssueVerifyProtocol contract: verify method exists."""
-
-    def test_capabilities_issue_verify_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
-
-        cap = CapabilitiesIssueVerify()
-        assert isinstance(cap, IIssueVerifyProtocol)
-
-    def test_capabilities_issue_verify_has_verify_method(self) -> None:
-        from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
-
-        cap = CapabilitiesIssueVerify()
-        assert hasattr(cap, "verify")
-        assert callable(cap.verify)
-
-
-class TestIssueCacheProtocol:
-    """IIssueCacheProtocol contract: cache method exists."""
-
-    def test_capabilities_issue_cache_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
-
-        cap = CapabilitiesIssueCache()
-        assert isinstance(cap, IIssueCacheProtocol)
-
-    def test_capabilities_issue_cache_has_cache_method(self) -> None:
-        from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
-
-        cap = CapabilitiesIssueCache()
-        assert hasattr(cap, "cache")
-        assert callable(cap.cache)
-
-
-class TestIssueLedgerProtocol:
-    """IIssueLedgerProtocol contract: ledger method exists."""
-
-    def test_capabilities_issue_ledger_implements_protocol(self) -> None:
-        from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
-
-        cap = CapabilitiesIssueLedger()
-        assert isinstance(cap, IIssueLedgerProtocol)
-
-    def test_capabilities_issue_ledger_has_ledger_method(self) -> None:
-        from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
-
-        cap = CapabilitiesIssueLedger()
-        assert hasattr(cap, "ledger")
-        assert callable(cap.ledger)
+        cap = CapabilitiesIssueOpen()
+        assert hasattr(cap, "open")
+        assert callable(cap.open)
 
 
 class TestIssueRootContainerContract:

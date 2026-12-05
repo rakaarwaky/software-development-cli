@@ -186,7 +186,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _add_path_arg(issue_ledger)
 
-    # sdc worktree <create|rm|ls|git-cwd>
+    # sdc worktree <create|rm|ls>
     wt = sub.add_parser(
         "worktree",
         help="Native git worktree manager (Orca replacement); JSON manifest under ~/develop.",
@@ -222,10 +222,6 @@ def _build_parser() -> argparse.ArgumentParser:
     wt_ls = wt_sub.add_parser("ls", help="List worktree manifests as JSON.")
     wt_ls.add_argument("--repo", default="", help="Restrict to one repo slug.")
     wt_ls.add_argument("--json", action="store_true", help="Emit JSON (default).")
-
-    wt_sub.add_parser(
-        "git-cwd", help="Probe the current git working tree (toplevel/repo/branch)."
-    )
 
     # sdc watchlist <list|add|remove>
     watchlist = sub.add_parser(
@@ -426,8 +422,6 @@ def _dispatch_worktree(args: argparse.Namespace) -> int:
         )
     elif args.worktree_cmd == "ls":
         request = WorktreeRequest(action="ls", repo=args.repo, json=args.json)
-    elif args.worktree_cmd == "git-cwd":
-        request = WorktreeRequest(action="git-cwd")
     else:
         return 2
 

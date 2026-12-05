@@ -3,7 +3,6 @@
 The agent is pure dispatch over the injected contract seams, so the tests
 lock in that each composite verb routes to the owning capability:
 - create/rm/ls reach ICapabilitiesProtocol
-- git-cwd reaches IWorktreeGitProtocol
 and that repo-slug resolution (remote name over folder name) stays in the
 capability layer, exercised by its own tests.
 """

@@ -27,11 +27,17 @@ def _make_orchestrator() -> WorktreeAgent:
 class TestFRWORKTREE001Acceptance:
     """FR-WORKTREE-001: Git worktree subprocess operations — business requirement met."""
 
-    def test_git_cwd_returns_toplevel_repo_branch(self, git_repo) -> None:
+    def test_git_worktree_add_remove_round_trip(self, git_repo, tmp_path, monkeypatch) -> None:
         agent = _make_orchestrator()
-        result = agent.execute(WorktreeRequest(action="git-cwd"))
-        assert result.exit_code == 0
-        assert result.payload is not None
+        monkeypatch.setattr(
+            "worktree.src.capabilities_worktree_coordinator.worktree_root",
+            lambda: tmp_path,
+        )
+        add = agent.execute(WorktreeRequest(action="create", name="acceptance"))
+        assert add.exit_code == 0
+
+        rm = agent.execute(WorktreeRequest(action="rm", name="acceptance"))
+        assert rm.exit_code == 0
 
 
 class TestFRWORKTREE002Acceptance:

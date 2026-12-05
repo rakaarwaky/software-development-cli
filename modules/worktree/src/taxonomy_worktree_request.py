@@ -3,8 +3,8 @@
 Pure-data VOs for the native worktree capability. The CLI surface builds
 a ``WorktreeRequest`` from argv; the capability returns a
 ``WorktreeResult``. The payload is the JSON document each verb emits
-(create / rm / ls / git-cwd), kept as an opaque dict so the
-surface stays a thin translator.
+(create / rm / ls), kept as an opaque dict so the surface stays a thin
+translator.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ WORKTREE_ACTIONS: tuple[str, ...] = (
     "create",
     "rm",
     "ls",
-    "git-cwd",
 )
 
 
@@ -25,9 +24,9 @@ WORKTREE_ACTIONS: tuple[str, ...] = (
 class WorktreeRequest:
     """Request dispatched to the worktree capability.
 
-    ``action`` is one of ``create``, ``rm``, ``ls``, ``git-cwd``. The
-    remaining fields mirror the CLI flags; unused fields stay at their
-    defaults for a given action.
+    ``action`` is one of ``create``, ``rm``, ``ls``. The remaining
+    fields mirror the CLI flags; unused fields stay at their defaults
+    for a given action.
     """
 
     action: str = "ls"
@@ -48,8 +47,8 @@ class WorktreeResult:
     """Result returned by the worktree capability.
 
     ``payload`` is the JSON-serialisable document the verb produced
-    (the manifest for create, the listing for ls, the removed
-    manifest for rm, or the current working-tree paths for git-cwd).
+    (the manifest for create, the listing for ls, or the removed
+    manifest for rm).
     ``exit_code`` is the process exit code the surface returns.
     """
 

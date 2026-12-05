@@ -44,7 +44,7 @@ each added skill.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc watchlist <list|add|remove>` for the repo watchlist (read/write `~/develop/repo.json`), implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc issue <scan|classify|run|validate|verify|cache|ledger>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc worktree <create|rm|ls|ensure|git-cwd>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc worktree <create|rm|ls|git-cwd>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc` CLI surface dispatching to host, memory, planner, watchlist, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
 ### Out of Scope
@@ -188,7 +188,7 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 
 | As a | I want | So that | Priority |
 |------|--------|---------|----------|
-| Skill author | to call `sdc worktree create|rm|ls|ensure|git-cwd` | Orca's worktree catalog is replaced by a native stdlib `git worktree` capability with a JSON manifest | P1 |
+| Skill author | to call `sdc worktree create|rm|ls|git-cwd` | Orca's worktree catalog is replaced by a native stdlib `git worktree` capability with a JSON manifest | P1 |
 
 #### Proposed Solution
 

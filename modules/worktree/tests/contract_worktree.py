@@ -86,7 +86,6 @@ class TestICapabilitiesProtocol:
         cap = _make_capabilities()
         assert hasattr(cap, "create")
         assert hasattr(cap, "remove")
-        assert hasattr(cap, "ensure")
         assert hasattr(cap, "ls")
 
 

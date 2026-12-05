@@ -2,7 +2,7 @@
 
 Routes worktree requests to the owning capability by action. The
 capabilities capability coordinates the git and manifest seams for the
-composite verbs (create / rm / ensure / ls); the agent is pure
+composite verbs (create / rm / ls); the agent is pure
 dispatch over the injected contract seams.
 """
 
@@ -22,7 +22,6 @@ from worktree.src.taxonomy_worktree_request import (
 _CREATE_ACTION = "create"
 _RM_ACTION = "rm"
 _LS_ACTION = "ls"
-_ENSURE_ACTION = "ensure"
 _GIT_CWD_ACTION = "git-cwd"
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
@@ -53,13 +52,11 @@ class WorktreeAgent(IWorktreeAggregate):
             return self._capabilities.remove(request)
         if request.action == _LS_ACTION:
             return self._capabilities.ls(request)
-        if request.action == _ENSURE_ACTION:
-            return self._capabilities.ensure(request)
         if request.action == _GIT_CWD_ACTION:
             return self._git.git(request)
         raise WorktreeUsageError(
             f"worktree: unknown action {request.action!r}; expected one of "
-            f"create, rm, ls, ensure, git-cwd"
+            f"create, rm, ls, git-cwd"
         )
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────

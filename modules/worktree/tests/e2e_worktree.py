@@ -50,3 +50,19 @@ class TestWorktreeE2E:
         result = agent.execute(WorktreeRequest(action="git-cwd"))
         assert result.exit_code == 0
         assert result.payload["repo"] == "my-repo"
+
+    def test_create_is_idempotent(self, git_repo, tmp_path, monkeypatch) -> None:
+        """Calling create twice for the same name returns the existing manifest
+        the second time without raising a git error."""
+        agent = _make_orchestrator()
+        monkeypatch.setattr(
+            "worktree.src.capabilities_worktree_coordinator.worktree_root",
+            lambda: tmp_path,
+        )
+        first = agent.execute(WorktreeRequest(action="create", name="idem"))
+        assert first.exit_code == 0
+
+        second = agent.execute(WorktreeRequest(action="create", name="idem"))
+        assert second.exit_code == 0
+        # Second call returns the same manifest path (no git mutation).
+        assert second.payload["path"] == first.payload["path"]

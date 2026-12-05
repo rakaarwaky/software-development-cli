@@ -1,5 +1,7 @@
 """Issue feature crate — taxonomy, contract, capabilities, agent, root layers."""
 
+from issue.src.taxonomy_issue_request import IssueContext
+
 __all__ = [
     "CACHE_DIR_NAME",
     "CATEGORY_LABELS",
@@ -21,6 +23,7 @@ __all__ = [
     "IIssueVerifyProtocol",
     "InvariantViolation",
     "IssueAgent",
+    "IssueContext",
     "IssueRequest",
     "IssueResult",
     "LedgerEntry",

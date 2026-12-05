@@ -1,4 +1,10 @@
-"""Issue composition root — wires the seven capabilities into IssueAgent."""
+"""Issue composition root — wires the issue capabilities into IssueAgent.
+
+The five user-facing capabilities (scan, run, validate, cache, ledger)
+are the agent's seams. The classify and verify capabilities are internal
+pipeline steps the run driver folds in; they are no longer wired as
+dispatchable agent seams.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +12,10 @@ from issue.src.contract_issue_aggregate import IIssueAggregate
 
 from modules.issue.src.agent_issue_orchestrator import IssueAgent
 from modules.issue.src.capabilities_issue_cache import CapabilitiesIssueCache
-from modules.issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
 from modules.issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
 from modules.issue.src.capabilities_issue_run import CapabilitiesIssueRun
 from modules.issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 from modules.issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
-from modules.issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
 
 
 class IssueContainer:
@@ -20,10 +24,8 @@ class IssueContainer:
     def __init__(self) -> None:
         self._orchestrator = IssueAgent(
             scan_cap=CapabilitiesIssueScan(),
-            classify_cap=CapabilitiesIssueClassify(),
             run_cap=CapabilitiesIssueRun(),
             validate_cap=CapabilitiesIssueValidate(),
-            verify_cap=CapabilitiesIssueVerify(),
             cache_cap=CapabilitiesIssueCache(),
             ledger_cap=CapabilitiesIssueLedger(),
         )

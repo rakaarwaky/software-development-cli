@@ -25,17 +25,11 @@ import json
 import sys
 from typing import cast
 
-from watchlist.src.taxonomy_watchlist_vo import (
-    WatchlistRequest,
-    WatchlistResult,
-)
 from host.src.taxonomy_host_request import HostRequest, HostResult
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from memory.src.taxonomy_memory_request import MemoryRequest, MemoryResult
 from planner.src.taxonomy_planner_request import PlanRequest, PlanResult
 from shared.src.taxonomy_sdc_error import (
-    WatchlistError,
-    WatchlistUsageError,
     HostError,
     IssueNotWiredError,
     IssueUsageError,
@@ -47,11 +41,17 @@ from shared.src.taxonomy_sdc_error import (
     PlanUsageError,
     PlanValidationError,
     SpecError,
+    WatchlistError,
+    WatchlistUsageError,
     WorkspaceIdError,
     WorktreeError,
     WorktreeNotWiredError,
     WorktreeSpecError,
     WorktreeUsageError,
+)
+from watchlist.src.taxonomy_watchlist_vo import (
+    WatchlistRequest,
+    WatchlistResult,
 )
 from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,

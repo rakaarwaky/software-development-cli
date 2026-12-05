@@ -7,6 +7,7 @@ typed result. Pure dispatch — no I/O, no computation.
 
 from __future__ import annotations
 
+from shared.src.taxonomy_sdc_error import WatchlistUsageError
 from watchlist.src.contract_watchlist_aggregate import IWatchlistAggregate
 from watchlist.src.contract_watchlist_protocol import (
     IWatchlistAddProtocol,
@@ -17,7 +18,6 @@ from watchlist.src.taxonomy_watchlist_vo import (
     WatchlistRequest,
     WatchlistResult,
 )
-from shared.src.taxonomy_sdc_error import WatchlistUsageError
 
 
 class AgentWatchlist(IWatchlistAggregate):

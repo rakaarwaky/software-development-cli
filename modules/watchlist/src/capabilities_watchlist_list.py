@@ -7,6 +7,7 @@ trailing-comma-tolerant parser.
 
 from __future__ import annotations
 
+from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
 from watchlist.src.contract_watchlist_protocol import IWatchlistListProtocol
 from watchlist.src.taxonomy_watchlist_constant import VALID_WATCHLIST_ACTIONS
 from watchlist.src.taxonomy_watchlist_vo import (
@@ -17,11 +18,14 @@ from watchlist.src.utility_watchlist_helper import (
     load_watchlist,
     watchlist_path,
 )
-from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
+
+# ─── Block 1: Module Declaration ──────────────────────────────────────
 
 
 class CapabilitiesWatchlistList(IWatchlistListProtocol):
     """List entries from the repo watchlist capability."""
+
+    # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def list_(self, request: WatchlistRequest) -> WatchlistResult:
         if request.action not in VALID_WATCHLIST_ACTIONS:
@@ -34,6 +38,8 @@ class CapabilitiesWatchlistList(IWatchlistListProtocol):
             raise WatchlistError(f"watchlist: no repo.json at {path}")
         data = load_watchlist(path)
         return WatchlistResult(action="list", entries=data.get("repos", []))
+
+    # ─── Block 3: Module Helpers ───────────────────────────────────────
 
     def __repr__(self) -> str:
         return "CapabilitiesWatchlistList()"

@@ -7,6 +7,7 @@ unchanged; a new entry is appended and saved atomically.
 
 from __future__ import annotations
 
+from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
 from watchlist.src.contract_watchlist_protocol import IWatchlistAddProtocol
 from watchlist.src.taxonomy_watchlist_constant import VALID_WATCHLIST_ACTIONS
 from watchlist.src.taxonomy_watchlist_vo import (
@@ -18,11 +19,14 @@ from watchlist.src.utility_watchlist_helper import (
     save_watchlist,
     watchlist_path,
 )
-from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
+
+# ─── Block 1: Module Declaration ──────────────────────────────────────
 
 
 class CapabilitiesWatchlistAdd(IWatchlistAddProtocol):
     """Add an entry to the repo watchlist capability."""
+
+    # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def add(self, request: WatchlistRequest) -> WatchlistResult:
         if request.action not in VALID_WATCHLIST_ACTIONS:
@@ -52,6 +56,8 @@ class CapabilitiesWatchlistAdd(IWatchlistAddProtocol):
         data.setdefault("repos", []).append(new_entry)
         save_watchlist(path, data)
         return WatchlistResult(action="add", entry=new_entry)
+
+    # ─── Block 3: Module Helpers ───────────────────────────────────────
 
     @staticmethod
     def _find_by_name(data: dict, name: str) -> dict | None:

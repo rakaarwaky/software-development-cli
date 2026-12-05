@@ -7,7 +7,9 @@ from watchlist.src.contract_watchlist_aggregate import IWatchlistAggregate
 from modules.watchlist.src.agent_watchlist_orchestrator import AgentWatchlist
 from modules.watchlist.src.capabilities_watchlist_add import CapabilitiesWatchlistAdd
 from modules.watchlist.src.capabilities_watchlist_list import CapabilitiesWatchlistList
-from modules.watchlist.src.capabilities_watchlist_remove import CapabilitiesWatchlistRemove
+from modules.watchlist.src.capabilities_watchlist_remove import (
+    CapabilitiesWatchlistRemove,
+)
 
 
 class WatchlistContainer:

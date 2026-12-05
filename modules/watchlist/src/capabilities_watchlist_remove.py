@@ -1,0 +1,50 @@
+"""Watchlist remove capability (AES capabilities layer).
+
+Implements IWatchlistRemoveProtocol: remove an entry from the per-user
+repo watchlist ``~/develop/repo.json``. A missing entry raises
+``WatchlistError``.
+"""
+
+from __future__ import annotations
+
+from watchlist.src.contract_watchlist_protocol import IWatchlistRemoveProtocol
+from watchlist.src.taxonomy_watchlist_constant import VALID_WATCHLIST_ACTIONS
+from watchlist.src.taxonomy_watchlist_vo import (
+    WatchlistRequest,
+    WatchlistResult,
+)
+from watchlist.src.utility_watchlist_helper import (
+    load_watchlist,
+    save_watchlist,
+    watchlist_path,
+)
+from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
+
+
+class CapabilitiesWatchlistRemove(IWatchlistRemoveProtocol):
+    """Remove an entry from the repo watchlist capability."""
+
+    def remove(self, request: WatchlistRequest) -> WatchlistResult:
+        if request.action not in VALID_WATCHLIST_ACTIONS:
+            raise WatchlistUsageError(
+                f"watchlist: unknown action {request.action!r}; "
+                f"expected one of {VALID_WATCHLIST_ACTIONS!r}"
+            )
+        path = watchlist_path()
+        if not path.exists():
+            raise WatchlistError(f"watchlist: no repo.json at {path}")
+        data = load_watchlist(path)
+
+        before = len(data.get("repos", []))
+        data["repos"] = [
+            r
+            for r in data.get("repos", [])
+            if r.get("name") != request.name
+        ]
+        if len(data["repos"]) == before:
+            raise WatchlistError(f"watchlist: no entry for {request.name!r}")
+        save_watchlist(path, data)
+        return WatchlistResult(action="remove", removed=True)
+
+    def __repr__(self) -> str:
+        return "CapabilitiesWatchlistRemove()"

@@ -41,23 +41,32 @@ class CapabilitiesWatchlistAdd(IWatchlistAddProtocol):
 
         entry = self._find_by_name(data, request.name)
         if entry:
+            self._merge_fields(entry, request)
+            save_watchlist(path, data)
             return WatchlistResult(action="add", entry=entry)
         new_entry: dict = {"name": request.name, "path": request.path}
-        if request.url:
-            new_entry["url"] = request.url
-        if request.branch:
-            new_entry["branch"] = request.branch
-        if request.ci_yaml:
-            new_entry["ci.yaml"] = request.ci_yaml
-        if request.mergify_yaml:
-            new_entry["mergify.yaml"] = request.mergify_yaml
-        if request.release_yaml:
-            new_entry["release.yaml"] = request.release_yaml
+        self._merge_fields(new_entry, request)
         data.setdefault("repos", []).append(new_entry)
         save_watchlist(path, data)
         return WatchlistResult(action="add", entry=new_entry)
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
+
+    @staticmethod
+    def _merge_fields(entry: dict, request: WatchlistRequest) -> None:
+        """Merge non-empty request fields into the entry in-place."""
+        if request.path:
+            entry["path"] = request.path
+        if request.url:
+            entry["url"] = request.url
+        if request.branch:
+            entry["branch"] = request.branch
+        if request.ci_yaml:
+            entry["ci.yaml"] = request.ci_yaml
+        if request.mergify_yaml:
+            entry["mergify.yaml"] = request.mergify_yaml
+        if request.release_yaml:
+            entry["release.yaml"] = request.release_yaml
 
     @staticmethod
     def _find_by_name(data: dict, name: str) -> dict | None:

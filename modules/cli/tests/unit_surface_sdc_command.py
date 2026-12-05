@@ -642,6 +642,53 @@ def test_watchlist_not_wired_emits_json_error():
     reset_capabilities()
 
 
+def test_watchlist_add_requires_all_flags():
+    from watchlist.src.taxonomy_watchlist_vo import WatchlistResult
+
+    res = WatchlistResult(action="add", entry={"name": "my-repo"})
+    argv = [
+        "watchlist", "add",
+        "--name", "my-repo", "--path", "/tmp/my-repo",
+        "--url", "owner/my-repo", "--branch", "main",
+        "--ci-yaml", "need-setup", "--mergify-yaml", "need-setup",
+        "--release-yaml", "need-setup",
+    ]
+    code, data, err, cap = _run_watchlist(argv, res)
+    assert code == 0
+    req = cap.dispatch.call_args[0][0]
+    assert req.action == "add"
+    assert req.name == "my-repo"
+    assert req.path == "/tmp/my-repo"
+    assert req.url == "owner/my-repo"
+
+
+def test_watchlist_add_minimal_only_name():
+    from watchlist.src.taxonomy_watchlist_vo import WatchlistResult
+
+    res = WatchlistResult(action="add", entry={"name": "my-repo"})
+    code, data, err, cap = _run_watchlist(
+        ["watchlist", "add", "--name", "my-repo"], res
+    )
+    assert code == 0
+    req = cap.dispatch.call_args[0][0]
+    assert req.action == "add"
+    assert req.name == "my-repo"
+    assert req.path == ""
+
+
+def test_watchlist_remove_requires_name():
+    from watchlist.src.taxonomy_watchlist_vo import WatchlistResult
+
+    res = WatchlistResult(action="remove", removed=True)
+    code, data, err, cap = _run_watchlist(
+        ["watchlist", "remove", "--name", "my-repo"], res
+    )
+    assert code == 0
+    req = cap.dispatch.call_args[0][0]
+    assert req.action == "remove"
+    assert req.name == "my-repo"
+
+
 def test_watchlist_usage_error_emits_json_error():
     from shared.src.taxonomy_sdc_error import WatchlistUsageError
 

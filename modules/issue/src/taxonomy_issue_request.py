@@ -2,13 +2,13 @@
 
 Pure-data VOs for the issue-worker contract. The CLI surface builds an
 ``IssueRequest`` from argv; the capability returns an ``IssueResult``.
-The user-facing surface is one ``--path`` flag: every artifact path is
-auto-derived from the repo root via ``IssueContext`` (the capability's
-internal helper), so the request carries only the pipeline action, the
-repo root, and the one behavioral toggle ``run`` exposes (``dry_run``).
-The payload is the JSON document produced by each pipeline step
-(scan / classify / run / validate / verify / cache / ledger), kept as an
-opaque dict so the surface stays a thin translator.
+
+Two user-facing subcommands:
+- ``scan``: ``--path`` is the AES repo root (cwd when empty); every
+  artifact path is auto-derived via ``IssueContext``.
+- ``open``: ``--path`` is the LLM-written issue.json file under
+  ``$HOME/develop/<repo>/issue-worker/<run-id>/``; the capability
+  validates structure and calls ``gh issue create``.
 """
 
 from __future__ import annotations
@@ -17,15 +17,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-#: The issue-worker pipeline actions. ``scan`` / ``run`` / ``validate`` /
-#: ``cache`` / ``ledger`` are the user-facing subcommands; ``classify``
-#: and ``verify`` are internal steps the ``run`` driver folds in.
+#: The issue-worker pipeline actions. ``scan`` and ``open`` are the
+#: user-facing subcommands.
 ISSUE_ACTIONS: tuple[str, ...] = (
     "scan",
-    "run",
-    "validate",
-    "cache",
-    "ledger",
+    "open",
 )
 
 
@@ -33,15 +29,13 @@ ISSUE_ACTIONS: tuple[str, ...] = (
 class IssueRequest:
     """Request dispatched to the issue capability.
 
-    ``action`` is one of ``scan``, ``run``, ``validate``, ``cache``,
-    ``ledger``. ``path`` is the AES repo root (cwd when empty); every
-    other artifact path is derived from it internally. ``dry_run`` is the
-    only behavioral toggle, meaningful for ``run``.
+    ``action`` is ``scan`` or ``open``. For ``scan``, ``path`` is the
+    AES repo root (cwd when empty). For ``open``, ``path`` is the
+    issue.json file path written by the LLM agent.
     """
 
     action: str = "scan"
     path: str = ""
-    dry_run: bool = False
 
 
 @dataclass(frozen=True)
@@ -69,8 +63,7 @@ class IssueResult:
     """Result returned by the issue capability.
 
     ``payload`` is the JSON-serialisable document the step produced
-    (ScanOutput, ClassifyOutput, run report, validate report, verdict
-    document, extended feature_schema, or a ledger read-back).
+    (scan PR-grouped JSON, or the open result with created issue URLs).
     ``exit_code`` is the process exit code the surface returns.
     """
 

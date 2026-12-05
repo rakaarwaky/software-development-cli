@@ -1,33 +1,22 @@
 """Issue agent orchestrator (AES agent layer).
 
-Routes issue requests to the correct capability by action. The seven
-capability seams (scan, classify, run, validate, verify, cache, ledger)
-are all wired into the agent. The surface exposes five subcommands
-(scan, run, validate, cache, ledger); classify and verify are internal
-pipeline steps the run driver folds in and are not dispatchable actions.
+Routes issue requests to the correct capability by action. Two
+user-facing actions: ``scan`` (parse spec docs into PR-grouped JSON)
+and ``open`` (read LLM-written issue.json, open GitHub issues).
 """
 
 from __future__ import annotations
 
 from issue.src.contract_issue_aggregate import IIssueAggregate
 from issue.src.contract_issue_protocol import (
-    IIssueCacheProtocol,
-    IIssueClassifyProtocol,
-    IIssueLedgerProtocol,
-    IIssueRunProtocol,
+    IIssueOpenProtocol,
     IIssueScanProtocol,
-    IIssueValidateProtocol,
-    IIssueVerifyProtocol,
 )
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from shared.src.taxonomy_sdc_error import IssueUsageError
 
 _SCAN_ACTION = "scan"
-_RUN_ACTION = "run"
-_VALIDATE_ACTION = "validate"
-_CACHE_ACTION = "cache"
-_LEDGER_ACTION = "ledger"
-
+_OPEN_ACTION = "open"
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -35,46 +24,27 @@ _LEDGER_ACTION = "ledger"
 class IssueAgent(IIssueAggregate):
     """Agent orchestrator for the issue feature.
 
-    Routes each issue request to the owning capability seam. The run
-    capability is the full pipeline driver (it folds in classify and
-    verify internally); the others are the individual steps the surface
-    exposes as subcommands.
+    Routes each issue request to the owning capability seam.
     """
 
     def __init__(
         self,
         scan_cap: IIssueScanProtocol,
-        classify_cap: IIssueClassifyProtocol,
-        run_cap: IIssueRunProtocol,
-        validate_cap: IIssueValidateProtocol,
-        verify_cap: IIssueVerifyProtocol,
-        cache_cap: IIssueCacheProtocol,
-        ledger_cap: IIssueLedgerProtocol,
+        open_cap: IIssueOpenProtocol,
     ) -> None:
         self._scan = scan_cap
-        self._classify = classify_cap
-        self._run = run_cap
-        self._validate = validate_cap
-        self._verify = verify_cap
-        self._cache = cache_cap
-        self._ledger = ledger_cap
+        self._open = open_cap
 
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def execute(self, request: IssueRequest) -> IssueResult:
         if request.action == _SCAN_ACTION:
             return self._scan.scan(request)
-        if request.action == _RUN_ACTION:
-            return self._run.run(request)
-        if request.action == _VALIDATE_ACTION:
-            return self._validate.validate(request)
-        if request.action == _CACHE_ACTION:
-            return self._cache.cache(request)
-        if request.action == _LEDGER_ACTION:
-            return self._ledger.ledger(request)
+        if request.action == _OPEN_ACTION:
+            return self._open.open(request)
         raise IssueUsageError(
             f"issue: unknown action {request.action!r}; expected one of "
-            f"scan, run, validate, cache, ledger"
+            f"scan, open"
         )
 
     # Backward-compat alias: the aggregate was historically exposed as
@@ -87,21 +57,11 @@ class IssueAgent(IIssueAggregate):
     def create(
         cls,
         scan_cap: IIssueScanProtocol,
-        classify_cap: IIssueClassifyProtocol,
-        run_cap: IIssueRunProtocol,
-        validate_cap: IIssueValidateProtocol,
-        verify_cap: IIssueVerifyProtocol,
-        cache_cap: IIssueCacheProtocol,
-        ledger_cap: IIssueLedgerProtocol,
+        open_cap: IIssueOpenProtocol,
     ) -> IssueAgent:
         return cls(
             scan_cap=scan_cap,
-            classify_cap=classify_cap,
-            run_cap=run_cap,
-            validate_cap=validate_cap,
-            verify_cap=verify_cap,
-            cache_cap=cache_cap,
-            ledger_cap=ledger_cap,
+            open_cap=open_cap,
         )
 
     def __repr__(self) -> str:

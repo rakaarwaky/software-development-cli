@@ -1,64 +1,41 @@
 """E2E tests for the issue feature.
 
-Proves: full request lifecycle.
+Proves: full request lifecycle over the two user-facing actions.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+
 from issue.src.agent_issue_orchestrator import IssueAgent
-from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
-from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
-from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
-from issue.src.capabilities_issue_run import CapabilitiesIssueRun
+from issue.src.capabilities_issue_open import CapabilitiesIssueOpen
 from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
-from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
-from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
 from issue.src.taxonomy_issue_request import IssueRequest
 
 
 def _make_orchestrator() -> IssueAgent:
     return IssueAgent(
         scan_cap=CapabilitiesIssueScan(),
-        classify_cap=CapabilitiesIssueClassify(),
-        run_cap=CapabilitiesIssueRun(),
-        validate_cap=CapabilitiesIssueValidate(),
-        verify_cap=CapabilitiesIssueVerify(),
-        cache_cap=CapabilitiesIssueCache(),
-        ledger_cap=CapabilitiesIssueLedger(),
+        open_cap=CapabilitiesIssueOpen(),
     )
 
 
 class TestIssueE2E:
-    """Full lifecycle over the five user-facing actions."""
+    """Full lifecycle over the two user-facing actions."""
 
     def test_scan_returns_output(self) -> None:
         agent = _make_orchestrator()
-        from pathlib import Path
-
         repo_root = Path(__file__).resolve().parent / "fixtures" / "sample_repo"
         result = agent.dispatch(IssueRequest(action="scan", path=str(repo_root)))
         assert result is not None
 
-    def test_run_returns_output(self) -> None:
+    def test_open_missing_file_returns_violation(self) -> None:
         agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="run"))
-        assert result is not None
-
-    def test_validate_returns_output(self) -> None:
-        agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="validate"))
-        assert result is not None
-
-    def test_cache_returns_output(self) -> None:
-        agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="cache"))
-        assert result is not None
-
-    def test_ledger_returns_output(self) -> None:
-        agent = _make_orchestrator()
-        result = agent.dispatch(IssueRequest(action="ledger"))
-        assert result is not None
+        result = agent.dispatch(IssueRequest(action="open", path="/nonexistent/issue.json"))
+        assert result.exit_code == 1
+        assert "violations" in result.payload
 
     def test_unknown_action_raises_usage_error(self) -> None:
         agent = _make_orchestrator()

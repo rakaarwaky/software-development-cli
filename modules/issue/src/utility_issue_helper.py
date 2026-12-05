@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import subprocess  # nosec: gh args are internally built
+import uuid
 from pathlib import Path
 
+from issue.src.taxonomy_issue_request import IssueContext
 from shared.src.taxonomy_sdc_constant import (
     DEVELOP_ROOT,
 )
@@ -57,7 +59,7 @@ def repo_name_from_watchlist(repo_root: Path) -> str | None:
     return None
 
 
-def artifact_dir(repo_root: str | Path) -> Path:
+def issue_worker_base(repo_root: str | Path) -> Path:
     """Return ~/develop/<repo_name>/issue-worker/, creating it if needed.
 
     ``repo_name`` is the GitHub repository name, not the local folder name.
@@ -71,6 +73,85 @@ def artifact_dir(repo_root: str | Path) -> Path:
     base = Path.home() / DEVELOP_ROOT / repo_name / "issue-worker"
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+#: Artifact file names, one per pipeline step.
+SCAN_OUT_NAME = "task-tracker-scan.json"
+CLASSIFY_OUT_NAME = "task-tracker-classify.json"
+LEDGER_NAME = "task-tracker-ledger.jsonl"
+REPORT_NAME = "task-tracker-report.json"
+DISCOVERY_NAME = "task-tracker-discovery.json"
+
+
+def ensure_discovery(root: Path, artifact_dir: Path) -> Path:
+    """Return a valid discovery JSON path for ``root``, writing a minimal one if none exists.
+
+    Checks in order:
+    1. ``root / "docs" / "feature_schema.json"`` (canonical location)
+    2. ``root / "discovery.json"`` (repo-root fallback)
+    3. ``artifact_dir / DISCOVERY_NAME`` (a prior run's cached copy)
+
+    When none exists, writes a minimal valid discovery JSON
+    (``{"root": [], "features": []}``) into ``artifact_dir`` and returns
+    that path so the pipeline can proceed with an empty scan.
+    """
+    canonical = root / "docs" / "feature_schema.json"
+    if canonical.is_file():
+        return canonical
+    repo_fallback = root / "discovery.json"
+    if repo_fallback.is_file():
+        return repo_fallback
+    cached = artifact_dir / DISCOVERY_NAME
+    if cached.is_file():
+        return cached
+    cached.write_text(json.dumps({"root": [], "features": []}, indent=2) + "\n", encoding="utf-8")
+    return cached
+
+
+def _make_run_id() -> str:
+    """Generate an 8-hex-char run id (inlined from host utility to avoid cross-utility import)."""
+    return uuid.uuid4().hex[:8]
+
+
+def resolve_issue_context(repo_root: str | Path) -> IssueContext:
+    """Resolve every artifact path for ``repo_root`` under a fresh run dir.
+
+    ``discovery`` defaults to the repo's ``docs/feature_schema.json`` and
+    falls back to the run's own discovery artifact when the canonical
+    file is missing (the same detection the run step used to inline).
+    """
+    root = Path(repo_root).resolve() if repo_root else Path.cwd()
+    run_id = _make_run_id()
+    artifact_dir = issue_worker_base(root) / run_id
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    discovery = ensure_discovery(root, artifact_dir)
+    return IssueContext(
+        repo_root=root,
+        run_id=run_id,
+        artifact_dir=artifact_dir,
+        discovery=discovery,
+        scan_out=artifact_dir / SCAN_OUT_NAME,
+        classify_out=artifact_dir / CLASSIFY_OUT_NAME,
+        ledger=artifact_dir / LEDGER_NAME,
+        report=artifact_dir / REPORT_NAME,
+    )
+
+
+def latest_artifact_dir(repo_root: str | Path) -> Path | None:
+    """The most recent ``<run-id>/`` under the repo's issue-worker base, or None.
+
+    Used by ``validate`` and ``ledger`` to read back a prior run's ledger
+    and report when no per-run directory is pinned.
+    """
+    base = issue_worker_base(repo_root)
+    candidates = [
+        d for d in base.iterdir()
+        if d.is_dir() and d.name == d.name.lower() and len(d.name) == 8
+        and all(c in "0123456789abcdef" for c in d.name)
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda d: d.stat().st_mtime)
 
 
 def gh(*args: str, timeout: int = GH_TIMEOUT) -> str:

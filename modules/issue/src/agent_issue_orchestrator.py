@@ -1,9 +1,10 @@
 """Issue agent orchestrator (AES agent layer).
 
-Routes issue requests to the correct capability by action (scan, run,
-validate, cache, ledger). Pure dispatch — no I/O, no computation of its
-own. ``classify`` and ``verify`` are internal pipeline steps that the
-``run`` driver folds in; they are not user-facing actions.
+Routes issue requests to the correct capability by action. The seven
+capability seams (scan, classify, run, validate, verify, cache, ledger)
+are all wired into the agent. The surface exposes five subcommands
+(scan, run, validate, cache, ledger); classify and verify are internal
+pipeline steps the run driver folds in and are not dispatchable actions.
 """
 
 from __future__ import annotations
@@ -11,10 +12,12 @@ from __future__ import annotations
 from issue.src.contract_issue_aggregate import IIssueAggregate
 from issue.src.contract_issue_protocol import (
     IIssueCacheProtocol,
+    IIssueClassifyProtocol,
     IIssueLedgerProtocol,
     IIssueRunProtocol,
     IIssueScanProtocol,
     IIssueValidateProtocol,
+    IIssueVerifyProtocol,
 )
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from shared.src.taxonomy_sdc_error import IssueUsageError
@@ -41,14 +44,18 @@ class IssueAgent(IIssueAggregate):
     def __init__(
         self,
         scan_cap: IIssueScanProtocol,
+        classify_cap: IIssueClassifyProtocol,
         run_cap: IIssueRunProtocol,
         validate_cap: IIssueValidateProtocol,
+        verify_cap: IIssueVerifyProtocol,
         cache_cap: IIssueCacheProtocol,
         ledger_cap: IIssueLedgerProtocol,
     ) -> None:
         self._scan = scan_cap
+        self._classify = classify_cap
         self._run = run_cap
         self._validate = validate_cap
+        self._verify = verify_cap
         self._cache = cache_cap
         self._ledger = ledger_cap
 
@@ -80,15 +87,19 @@ class IssueAgent(IIssueAggregate):
     def create(
         cls,
         scan_cap: IIssueScanProtocol,
+        classify_cap: IIssueClassifyProtocol,
         run_cap: IIssueRunProtocol,
         validate_cap: IIssueValidateProtocol,
+        verify_cap: IIssueVerifyProtocol,
         cache_cap: IIssueCacheProtocol,
         ledger_cap: IIssueLedgerProtocol,
     ) -> IssueAgent:
         return cls(
             scan_cap=scan_cap,
+            classify_cap=classify_cap,
             run_cap=run_cap,
             validate_cap=validate_cap,
+            verify_cap=verify_cap,
             cache_cap=cache_cap,
             ledger_cap=ledger_cap,
         )

@@ -174,15 +174,19 @@ class TestIssueUsageError:
     def test_unknown_action_raises_usage_error(self) -> None:
         from issue.src.agent_issue_orchestrator import IssueAgent
         from issue.src.capabilities_issue_cache import CapabilitiesIssueCache
+        from issue.src.capabilities_issue_classify import CapabilitiesIssueClassify
         from issue.src.capabilities_issue_ledger import CapabilitiesIssueLedger
         from issue.src.capabilities_issue_run import CapabilitiesIssueRun
         from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
         from issue.src.capabilities_issue_validate import CapabilitiesIssueValidate
+        from issue.src.capabilities_issue_verify import CapabilitiesIssueVerify
 
         agent = IssueAgent(
             scan_cap=CapabilitiesIssueScan(),
+            classify_cap=CapabilitiesIssueClassify(),
             run_cap=CapabilitiesIssueRun(),
             validate_cap=CapabilitiesIssueValidate(),
+            verify_cap=CapabilitiesIssueVerify(),
             cache_cap=CapabilitiesIssueCache(),
             ledger_cap=CapabilitiesIssueLedger(),
         )

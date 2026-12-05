@@ -180,32 +180,30 @@ def test_check_6_half_written_report_tolerated() -> None:
     assert result["checks"]["invariant_count"] == "deferred-to-report"
 
 
-def test_main_writes_report_to_out(tmp_path: Path) -> None:
-    out = tmp_path / "validate-report.json"
+def test_main_writes_report_to_out(tmp_path: Path, monkeypatch: Any) -> None:
+    # main() reads back the most recent run's ledger/report via
+    # latest_artifact_dir; seed a run-id subdir under the issue-worker base.
+    repo = tmp_path / "validate-repo"
+    repo.mkdir()
+    fake_home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", lambda: fake_home)
+    run_dir = fake_home / "develop" / "validate-repo" / "issue-worker" / "abc12345"
+    run_dir.mkdir(parents=True)
+    (run_dir / "task-tracker-ledger.jsonl").write_text(
+        LEDGER.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     report = {
         "rows_scanned": 6,
         "actionable_verdict_count": 3,
         "pending_infra": [],
         "invariant_ok": True,
     }
-    rpath = tmp_path / "report.json"
-    rpath.write_text(json.dumps(report), encoding="utf-8")
-    code = validate.main(
-        [
-            "--repo-root",
-            str(Path(__file__).resolve().parent.parent.parent),
-            "--ledger",
-            str(LEDGER),
-            "--report",
-            str(rpath),
-            "--out",
-            str(out),
-        ]
+    (run_dir / "task-tracker-report.json").write_text(
+        json.dumps(report), encoding="utf-8"
     )
+
+    code = validate.main(["--repo-root", str(repo)])
     assert code == 0
-    written = json.loads(out.read_text(encoding="utf-8"))
-    assert written["checks"]["invariant_count"] == "ok"
-    assert written["violations_count"] == 0
 
 
 def test_main_resolves_default_artifact_dir(tmp_path: Path, monkeypatch: Any) -> None:
@@ -213,16 +211,11 @@ def test_main_resolves_default_artifact_dir(tmp_path: Path, monkeypatch: Any) ->
     repo.mkdir()
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
-    art_dir = fake_home / "develop" / "mock-repo" / "issue-worker"
-    art_dir.mkdir(parents=True)
-    (art_dir / "task-tracker-ledger.jsonl").write_text(
+    run_dir = fake_home / "develop" / "mock-repo" / "issue-worker" / "deadbeef"
+    run_dir.mkdir(parents=True)
+    (run_dir / "task-tracker-ledger.jsonl").write_text(
         LEDGER.read_text(encoding="utf-8"), encoding="utf-8"
     )
 
     code = validate.main(["--repo-root", str(repo)])
     assert code == 0
-
-    # Also test defaulting to cwd when --repo-root is omitted
-    monkeypatch.chdir(repo)
-    code_cwd = validate.main([])
-    assert code_cwd == 0

@@ -139,118 +139,39 @@ def _build_parser() -> argparse.ArgumentParser:
         "issue",
         help="Issue-worker pipeline (spec docs -> GitHub issues).",
     )
+    issue.add_argument(
+        "--path",
+        default="",
+        help="Path to the AES repo (default: cwd). Every artifact path is "
+        "derived from this; the only other flag is --dry-run on run.",
+    )
     issue_sub = issue.add_subparsers(
         dest="issue_cmd", required=True, metavar="<command>"
     )
 
-    def _add_common_issue_args(p: argparse.ArgumentParser) -> None:
-        p.add_argument(
-            "--repo-root",
-            default="",
-            help="Absolute path to the AES repo (default: cwd).",
-        )
-        p.add_argument(
-            "--discovery", default="", help="Discovery JSON (feature_schema)."
-        )
-        p.add_argument("--out", default="", help="Write JSON here; default: stdout.")
-
-    issue_scan = issue_sub.add_parser(
+    issue_sub.add_parser(
         "scan", help="Parse AES spec docs into ScanOutput JSON."
-    )
-    _add_common_issue_args(issue_scan)
-    issue_scan.add_argument(
-        "--features",
-        nargs="*",
-        default=None,
-        help="Feature names to scan (default: all).",
-    )
-
-    issue_classify = issue_sub.add_parser(
-        "classify", help="Classify ScanOutput rows deterministically."
-    )
-    _add_common_issue_args(issue_classify)
-    issue_classify.add_argument("--scan-out", required=True, help="scan output JSON.")
-    issue_classify.add_argument(
-        "--classify-out", default="", help="Write classified JSON here."
-    )
-    issue_classify.add_argument(
-        "--trust-mode", choices=["no-trust", "trust"], default="no-trust"
-    )
-    issue_classify.add_argument(
-        "--today", default="", help="YYYY-MM-DD staleness reference date (tests)."
     )
 
     issue_run = issue_sub.add_parser(
-        "run", help="Drive scan -> classify -> issues -> ledger + report -> validate."
-    )
-    _add_common_issue_args(issue_run)
-    issue_run.add_argument(
-        "trust_mode", nargs="?", choices=["no-trust", "trust"], default="no-trust"
+        "run", help="Drive scan -> classify -> verify -> issues -> ledger + report -> validate."
     )
     issue_run.add_argument(
         "--dry-run",
         action="store_true",
         help="Print would-be issues without calling gh.",
     )
-    issue_run.add_argument("--scan-out", default="", help=argparse.SUPPRESS)
-    issue_run.add_argument("--classify-out", default="", help=argparse.SUPPRESS)
-    issue_run.add_argument("--ledger", default="", help=argparse.SUPPRESS)
-    issue_run.add_argument("--report", default="", help=argparse.SUPPRESS)
 
-    issue_validate = issue_sub.add_parser(
-        "validate", help="Run post-run invariant checks over ledger + report."
-    )
-    issue_validate.add_argument(
-        "--repo-root", default="", help="Absolute path to the AES repo (default: cwd)."
-    )
-    issue_validate.add_argument(
-        "--ledger", default="", help="Path to the ledger JSONL."
-    )
-    issue_validate.add_argument(
-        "--report", default="", help="Run-report JSON artifact."
-    )
-    issue_validate.add_argument(
-        "--gh", action="store_true", help="Enable the network liveness check."
-    )
-    issue_validate.add_argument(
-        "--out", default="", help="Write the validate report JSON here."
+    issue_sub.add_parser(
+        "validate", help="Run post-run invariant checks over the last run's ledger + report."
     )
 
-    issue_verify = issue_sub.add_parser(
-        "verify", help="Zero-trust Done-row verification."
-    )
-    issue_verify.add_argument(
-        "--repo-root", default="", help="Absolute path to the AES repo."
-    )
-    issue_verify.add_argument("--scan-out", required=True, help="scan output JSON.")
-    issue_verify.add_argument(
-        "--classify-out",
-        default="",
-        help="classify output JSON to merge verdicts into.",
-    )
-    issue_verify.add_argument(
-        "--out", default="", help="Write the verdict JSON here; default: stdout."
+    issue_sub.add_parser(
+        "cache", help="Refresh the discovery + scan cache for this repo."
     )
 
-    issue_cache = issue_sub.add_parser(
-        "cache", help="Compute the extended feature_schema with per-doc cache flags."
-    )
-    _add_common_issue_args(issue_cache)
-    issue_cache.add_argument(
-        "--refresh", action="store_true", help="Rewrite the cache and emit."
-    )
-
-    issue_ledger = issue_sub.add_parser(
-        "ledger", help="Read the ledger back and run the invariant engine."
-    )
-    issue_ledger.add_argument(
-        "--repo-root", default="", help="Absolute path to the AES repo (default: cwd)."
-    )
-    issue_ledger.add_argument(
-        "--ledger", required=True, help="Path to the ledger JSONL."
-    )
-    issue_ledger.add_argument(
-        "--out", default="", help="Write the ledger report JSON here."
+    issue_sub.add_parser(
+        "ledger", help="Read the last run's ledger back and run the invariant engine."
     )
 
     # sdc worktree <create|rm|ls|ensure|git-cwd>
@@ -457,66 +378,17 @@ def _dispatch_validate_plan(args: argparse.Namespace) -> int:
 
 def _dispatch_issue(args: argparse.Namespace) -> int:
     if args.issue_cmd == "scan":
-        request = IssueRequest(
-            action="scan",
-            repo_root=args.repo_root,
-            discovery=args.discovery,
-            features=args.features or [],
-            out=args.out,
-        )
-    elif args.issue_cmd == "classify":
-        request = IssueRequest(
-            action="classify",
-            scan_out=args.scan_out,
-            classify_out=args.classify_out,
-            trust_mode=args.trust_mode,
-            today=args.today,
-            out=args.out,
-        )
+        request = IssueRequest(action="scan", path=args.path)
     elif args.issue_cmd == "run":
         request = IssueRequest(
-            action="run",
-            repo_root=args.repo_root,
-            discovery=args.discovery,
-            scan_out=args.scan_out,
-            classify_out=args.classify_out,
-            trust_mode=args.trust_mode,
-            dry_run=args.dry_run,
-            ledger=args.ledger,
-            report=args.report,
+            action="run", path=args.path, dry_run=args.dry_run
         )
     elif args.issue_cmd == "validate":
-        request = IssueRequest(
-            action="validate",
-            repo_root=args.repo_root,
-            ledger=args.ledger,
-            report=args.report,
-            gh=args.gh,
-            out=args.out,
-        )
-    elif args.issue_cmd == "verify":
-        request = IssueRequest(
-            action="verify",
-            repo_root=args.repo_root,
-            scan_out=args.scan_out,
-            classify_out=args.classify_out,
-            out=args.out,
-        )
+        request = IssueRequest(action="validate", path=args.path)
     elif args.issue_cmd == "cache":
-        request = IssueRequest(
-            action="cache",
-            repo_root=args.repo_root,
-            discovery=args.discovery,
-            out=args.out,
-            refresh=args.refresh,
-        )
+        request = IssueRequest(action="cache", path=args.path)
     elif args.issue_cmd == "ledger":
-        request = IssueRequest(
-            action="ledger",
-            repo_root=args.repo_root,
-            ledger=args.ledger,
-            out=args.out,
-        )
+        request = IssueRequest(action="ledger", path=args.path)
     else:
         return 2
 

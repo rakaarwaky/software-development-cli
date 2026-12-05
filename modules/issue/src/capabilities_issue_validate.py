@@ -2,17 +2,22 @@
 
 Implements IIssueValidateProtocol: thin wrapper over the shared
 ``utility_issue_validate`` module (the six post-run invariant checks).
+
+The ledger and report paths are auto-derived from the most recent
+per-run artifact directory (``latest_artifact_dir``) when the request
+does not pin them, so a fresh ``sdc issue --path <repo> validate``
+reads back the last run without any path flags.
 """
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import sys
 
 from issue.src.contract_issue_protocol import IIssueValidateProtocol
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
-from issue.src.utility_issue_helper import GhAuthError, artifact_dir
-from issue.src.utility_issue_validate import log, run_checks
+from issue.src.utility_issue_helper import latest_artifact_dir
+from issue.src.utility_issue_validate import run_checks
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -23,45 +28,25 @@ class CapabilitiesIssueValidate(IIssueValidateProtocol):
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def validate(self, request: IssueRequest) -> IssueResult:
-        repo_root = request.repo_root or str(Path.cwd())
-        art_dir = artifact_dir(repo_root)
-        ledger_path = (
-            Path(request.ledger)
-            if request.ledger
-            else art_dir / "task-tracker-ledger.jsonl"
-        )
-        if not ledger_path.is_file():
-            log(f"ledger not found: {ledger_path}")
+        latest = latest_artifact_dir(request.path)
+        if latest is None:
             return IssueResult(payload={}, exit_code=1)
-        report_path = (
-            Path(request.report)
-            if request.report
-            else (
-                art_dir / "task-tracker-report.json"
-                if (art_dir / "task-tracker-report.json").is_file()
-                else None
-            )
-        )
-        if report_path is not None and not report_path.is_file():
-            log(f"run report not found: {report_path}")
+        ledger_path = latest / "task-tracker-ledger.jsonl"
+        if not ledger_path.is_file():
+            return IssueResult(payload={}, exit_code=1)
+        report_path = latest / "task-tracker-report.json"
+        if not report_path.is_file():
             report_path = None
 
-        try:
-            result = run_checks(ledger_path, report_path, gh_enabled=request.gh)
-        except GhAuthError as exc:
-            log(f"GH_AUTH_REQUIRED: {exc}")
-            return IssueResult(payload={}, exit_code=1)
+        result = run_checks(ledger_path, report_path, gh_enabled=False)
 
-        log(f"checks: {result['summary']}")
         for v in result["violations"]:
-            log(f"violation [{v['field']}] row {v['row_id']}: {v['message']}")
+            print(
+                f"violation [{v['field']}] row {v['row_id']}: {v['message']}",
+                file=sys.stderr,
+            )
 
-        if request.out:
-            with open(request.out, "w", encoding="utf-8") as fh:
-                json.dump(result, fh, indent=2)
-                fh.write("\n")
-        else:
-            print(json.dumps(result, indent=2))
+        print(json.dumps(result, indent=2))
 
         return IssueResult(payload=result, exit_code=int(result["exit_code"]))
 
@@ -81,27 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Absolute path to the AES repo (defaults to cwd).",
     )
-    parser.add_argument(
-        "--ledger", default=None, help="Path to the task-tracker ledger JSONL."
-    )
-    parser.add_argument("--report", default=None, help="Run-report JSON artifact.")
-    parser.add_argument(
-        "--gh", action="store_true", help="Enable the network liveness check."
-    )
-    parser.add_argument(
-        "--out", default=None, help="Write the validate report JSON here."
-    )
     args = parser.parse_args(argv)
 
     cap = CapabilitiesIssueValidate()
-    result = cap.validate(
-        IssueRequest(
-            action="validate",
-            repo_root=args.repo_root or "",
-            ledger=args.ledger or "",
-            report=args.report or "",
-            gh=args.gh,
-            out=args.out or "",
-        )
-    )
+    result = cap.validate(IssueRequest(action="validate", path=args.repo_root or ""))
     return result.exit_code

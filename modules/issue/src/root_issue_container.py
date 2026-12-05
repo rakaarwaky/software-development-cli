@@ -1,4 +1,11 @@
-"""Issue composition root — wires the seven capabilities into IssueAgent."""
+"""Issue composition root — wires all seven capabilities into IssueAgent.
+
+The five user-facing capabilities (scan, run, validate, cache, ledger)
+are the agent's dispatchable seams. The classify and verify capabilities
+are internal pipeline steps the run driver folds in; they are wired into
+the container for contract completeness but are not exposed as CLI
+subcommands.
+"""
 
 from __future__ import annotations
 

@@ -18,7 +18,7 @@ from worktree.src.taxonomy_worktree_request import (
     WorktreeResult,
 )
 from worktree.src.utility_worktree_helper import (
-    WORKTREE_MANIFEST_SUBDIR,
+    WORKTREE_DIR_SUBDIR,
     manifest_path,
     worktree_root,
 )
@@ -96,7 +96,7 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
         The slug is the remote ``origin`` repository name (the GitHub repo
         name) when available, falling back to the git toplevel directory
         name. This matches the host layer's ``repo_slug`` so worktrees land
-        under ``~/develop/worktrees/<repo-name>/`` rather than the local
+        under ``~/develop/<repo-name>/worktrees/`` rather than the local
         folder name.
         """
         if request.repo:
@@ -104,8 +104,8 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
         return repo_slug()
 
     def _worktree_path(self, repo: str, name: str) -> str:
-        """Return the target path ``~/develop/worktrees/<repo>/<name>``."""
-        return str(worktree_root() / WORKTREE_MANIFEST_SUBDIR / repo / name)
+        """Return the target path ``~/develop/<repo>/worktrees/<name>``."""
+        return str(worktree_root() / repo / WORKTREE_DIR_SUBDIR / name)
 
     def __repr__(self) -> str:
         return "CapabilitiesWorktreeCoordinator()"

@@ -1,7 +1,7 @@
 """Tests for CapabilitiesWorktreeManifest.
 
 Covers the JSON manifest capability:
-- write persists a manifest at ~/develop/worktrees/<repo>/worktrees/<name>.json
+- write persists a manifest at ~/develop/<repo>/worktrees/<name>.json
 - read round-trips the manifest
 - set-status transitions active <-> idle
 - remove deletes the manifest
@@ -71,7 +71,6 @@ class TestWriteRead:
         expected = (
             isolated_home
             / "develop"
-            / "worktrees"
             / "my-repo"
             / "worktrees"
             / "feature-a.json"
@@ -103,7 +102,6 @@ class TestWriteRead:
         path = (
             isolated_home
             / "develop"
-            / "worktrees"
             / "my-repo"
             / "worktrees"
             / "bad.json"
@@ -119,7 +117,6 @@ class TestWriteRead:
         path = (
             isolated_home
             / "develop"
-            / "worktrees"
             / "my-repo"
             / "worktrees"
             / "incomplete.json"
@@ -184,7 +181,6 @@ class TestRemove:
         expected = (
             isolated_home
             / "develop"
-            / "worktrees"
             / "my-repo"
             / "worktrees"
             / "feature-a.json"

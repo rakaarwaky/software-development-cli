@@ -32,8 +32,8 @@ class TestWorktreeE2E:
             "worktree.src.capabilities_worktree_coordinator.worktree_root",
             lambda: tmp_path,
         )
-        # The create verb derives the path as <worktree_root>/worktrees/<repo>/<name>.
-        expected_path = str(tmp_path / "worktrees" / "my-repo" / "lifecycle")
+        # The create verb derives the path as <worktree_root>/<repo>/worktrees/<name>.
+        expected_path = str(tmp_path / "my-repo" / "worktrees" / "lifecycle")
         add = agent.execute(WorktreeRequest(action="create", name="lifecycle"))
         assert add.exit_code == 0
 

@@ -19,6 +19,7 @@ from typing import Any
 from shared.src.taxonomy_sdc_constant import (
     GIT_TIMEOUT_SECONDS,
     VALID_WORKTREE_STATUSES,
+    WORKTREE_DIR_SUBDIR,
     WORKTREE_MANIFEST_SUBDIR,
     WORKTREE_ROOT_DIRNAME,
     WORKTREE_STATUS_ACTIVE,
@@ -41,13 +42,18 @@ def worktree_root() -> Path:
 
 
 def manifest_dir(repo: str) -> Path:
-    """Return ``~/develop/worktrees/<repo>/worktrees`` for the given repo slug."""
-    return worktree_root() / WORKTREE_MANIFEST_SUBDIR / repo / WORKTREE_MANIFEST_SUBDIR
+    """Return ``~/develop/<repo>/worktrees`` for the given repo slug."""
+    return worktree_root() / repo / WORKTREE_MANIFEST_SUBDIR
 
 
 def manifest_path(repo: str, name: str) -> Path:
-    """Return ``~/develop/worktrees/<repo>/worktrees/<name>.json``."""
+    """Return ``~/develop/<repo>/worktrees/<name>.json``."""
     return manifest_dir(repo) / f"{name}.json"
+
+
+def worktree_dir(repo: str, name: str) -> Path:
+    """Return ``~/develop/<repo>/worktrees/<name>`` for a checked-out worktree."""
+    return worktree_root() / repo / WORKTREE_DIR_SUBDIR / name
 
 
 def now_utc_iso() -> str:
@@ -287,10 +293,17 @@ def list_manifests(repo: str | None = None) -> list[dict[str, Any]]:
     """
     import sys
 
-    root = worktree_root() / WORKTREE_MANIFEST_SUBDIR
+    root = worktree_root()
     if not root.is_dir():
         return []
-    repos = [repo] if repo else sorted(p.name for p in root.iterdir() if p.is_dir())
+    if repo:
+        repos = [repo]
+    else:
+        repos = [
+            p.name
+            for p in sorted(root.iterdir())
+            if p.is_dir() and (p / WORKTREE_MANIFEST_SUBDIR).is_dir()
+        ]
     out: list[dict[str, Any]] = []
     for r in repos:
         mdir = manifest_dir(r)

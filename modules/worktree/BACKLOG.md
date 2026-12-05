@@ -3,7 +3,7 @@
 ## Progress Overview
 
 The native worktree manager is implemented: `git worktree add/remove/list
---porcelain` plus a JSON manifest under `~/develop/worktrees/<repo>/worktrees/` are
+--porcelain` plus a JSON manifest under `~/develop/<repo>/worktrees/` are
 exposed as `sdc worktree <command>` subcommands over the `WorktreeAgent`
 aggregate. No Orca binary is required.
 

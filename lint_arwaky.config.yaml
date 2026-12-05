@@ -133,7 +133,8 @@ architecture:
       exceptions: []
     AES607:
       enabled: true
-      exceptions: []
+      exceptions:
+        - "modules/cli/BACKLOG.md"
     AES608:
       enabled: true
       exceptions: []

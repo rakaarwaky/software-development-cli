@@ -138,29 +138,16 @@ class GhAuthError(Exception):
     """gh returned a permanent auth failure (401, bad token)."""
 
 
-class GitError(SdcError):
-    """Raised when a git capability hits a classified runtime failure.
+class WatchlistError(SdcError):
+    """Raised when a watchlist capability hits a classified runtime failure.
 
-    Covers an unreachable ``gh`` CLI, a timeout, or an unreadable/invalid
-    ``repo.json`` watchlist.
+    Covers an unreadable/invalid ``repo.json`` watchlist.
     """
 
     exit_code = 1
 
 
-class GitUsageError(SdcError):
-    """Raised when ``sdc git`` receives an unknown action or bad argument."""
+class WatchlistUsageError(SdcError):
+    """Raised when ``sdc watchlist`` receives an unknown action or bad argument."""
 
     exit_code = 2
-
-
-class GitParseError(SdcError):
-    """Raised when ``gh`` output or ``repo.json`` cannot be parsed."""
-
-    exit_code = 4
-
-
-class GitNotWiredError(SdcError):
-    """Raised when the git capability has not been wired into the surface."""
-
-    exit_code = 1

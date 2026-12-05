@@ -16,7 +16,9 @@ class WatchlistRequest:
     ``action`` is one of ``list``, ``add``, or ``remove``.
     ``name`` identifies a repo entry; ``path``, ``url``, ``branch``,
     ``ci_yaml``, ``mergify_yaml``, and ``release_yaml`` are read on
-    ``add``.
+    ``add``. ``repo`` is an optional name filter read on ``list``:
+    when set, only the matching entry is returned; when empty, all
+    entries are returned.
     """
 
     action: str = "list"
@@ -27,6 +29,7 @@ class WatchlistRequest:
     ci_yaml: str = ""
     mergify_yaml: str = ""
     release_yaml: str = ""
+    repo: str = ""
 
 
 @dataclass(frozen=True)

@@ -36,8 +36,10 @@ watchlist `~/develop/repo.json`. The file is loaded with a
 trailing-comma-tolerant parser and saved atomically (temp file + rename).
 
 #### Business Logic
-- `list` returns the full `repos` array.
-- `add` merges the provided fields into the entry matching `name`; when no entry exists, a new one is created. Unspecified fields are preserved.
+- `list` returns the full `repos` array; `list --repo R` returns only the
+  entry matching repo name `R` (empty array when no match).
+- `add` merges the provided fields into the entry matching `name`; when no
+  entry exists, a new one is created. Unspecified fields are preserved.
 - `remove` drops the entry matching `name`; a missing entry raises
   `WatchlistError`.
 - The loader tries a strict JSON parse first; on failure it strips
@@ -55,7 +57,7 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`list`/`add`/`remove`); `add`: `name` required, `path`/`url`/`branch`/`ci_yaml`/`mergify_yaml`/`release_yaml` optional; `remove`: `name` required; source: CLI `sdc watchlist <action> [flags]` |
+| **Input** | `action` (`list`/`add`/`remove`); `list`: `repo` optional filter; `add`: `name` required, `path`/`url`/`branch`/`ci_yaml`/`mergify_yaml`/`release_yaml` optional; `remove`: `name` required; source: CLI `sdc watchlist <action> [flags]` |
 | **Output** | JSON object to stdout: `{action: "list", repos: [...]}` on `list`, `{action: "add", entry: {...}}` on `add`, `{action: "remove", removed: true}` on `remove` |
 | **Protocol** | `IWatchlistListProtocol`, `IWatchlistAddProtocol`, `IWatchlistRemoveProtocol` |
 | **Method** | `list_(request)`, `add(request)`, `remove(request)` |
@@ -66,6 +68,8 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
 | Two entries present | `sdc watchlist list` | JSON `{action: "list", repos: [...]}` with 2 entries; exit 0 |
+| Filtered entry | `sdc watchlist list --repo my-repo` | JSON `{action: "list", repos: [my-repo]}` with 1 entry; exit 0 |
+| No filter match | `sdc watchlist list --repo nope` | JSON `{action: "list", repos: []}` with 0 entries; exit 0 |
 | New entry | `sdc watchlist add --name n --path p --url u --branch b --ci-yaml need-setup --mergify-yaml need-setup --release-yaml need-setup` | Entry created with all fields; JSON `{action: "add", entry: {...}}`; exit 0 |
 | Existing entry, partial update | `sdc watchlist add --name n --release-yaml ready` | Entry merged: `release.yaml` updated, other fields preserved; exit 0 |
 | Entry present | `sdc watchlist remove --name n` | Entry dropped; JSON `{action: "remove", removed: true}`; exit 0 |

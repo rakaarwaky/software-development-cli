@@ -90,16 +90,18 @@ entry, CI runs `lint-arwaky-cli scan modules`, `pytest`, and `mypy`, and
 #### Proposed Solution
 
 `sdc watchlist <list|add|remove>` reads/writes `~/develop/repo.json`
-(trailing-comma tolerant). `list` prints `{action: "list", repos: [...]}`;
+(trailing-comma tolerant). `list [--repo R]` prints `{action: "list", repos: [...]}`;
+without `--repo` all entries are listed, with it only the matching entry.
 `add` appends or returns an existing entry and prints `{action: "add", entry: {...}}`;
 `remove` drops the entry and prints `{action: "remove", removed: true}`.
 Classified failures emit a JSON error object to stderr with exit codes 0/1/2.
 
 #### Main User Flow
 
-1. Author runs `sdc watchlist list` to see tracked repos.
-2. Author runs `sdc watchlist add --name my-repo --path /tmp/my-repo` to add a repo.
-3. Author runs `sdc watchlist remove --name my-repo` to drop a repo.
+1. Author runs `sdc watchlist list` to see all tracked repos.
+2. Author runs `sdc watchlist list --repo my-repo` to see one tracked repo.
+3. Author runs `sdc watchlist add --name my-repo --path /tmp/my-repo` to add a repo.
+4. Author runs `sdc watchlist remove --name my-repo` to drop a repo.
 
 ### PR-SDC-003: Host Helper
 

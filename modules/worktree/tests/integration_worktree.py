@@ -39,7 +39,7 @@ class TestWorktreeDIWiring:
             host=MagicMock(),
             memory=MagicMock(),
             planner=MagicMock(),
-            git=MagicMock(),
+            watchlist=MagicMock(),
             worktree=worktree,
         )
 

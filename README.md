@@ -5,7 +5,7 @@
 `sdc` is a single stdlib-only Python CLI that consolidates the helper scripts
 used by the `software-development` skills (`implement`, `planner`, `execute-plan`)
 into one binary. It provides `sdc <subcommand>` dispatch to the host, memory,
-planner, git, issue, and worktree capabilities, so skill step files stay
+planner, watchlist, issue, and worktree capabilities, so skill step files stay
 thin and consistent.
 
 ## Prerequisites
@@ -26,11 +26,9 @@ thin and consistent.
 | 5 | Memory update | `echo '{"patterns":[...]}' \| sdc memory update [--file <path>]` |
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
-| 8 | Git watchlist | `sdc git watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]` |
-| 10 | Git checks | `sdc git checks --pr <n> [--repo owner/repo]` |
-| 11 | Git gate | `sdc git gate --pr <n> [--draft] [--author login]` |
-| 12 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
-| 13 | Worktree manager | `sdc worktree <create|rm|ls|ensure|git-cwd> [flags]` |
+| 8 | Watchlist | `sdc watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]` |
+| 9 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
+| 10 | Worktree manager | `sdc worktree <create|rm|ls|ensure|git-cwd> [flags]` |
 
 ### `sdc host <setup|cleanup>`
 
@@ -48,17 +46,13 @@ thin and consistent.
 
 Validates the `## PR Plan` section of a plan document: parses PR entries, validates the dependency DAG (unique IDs, valid references, no cycles), computes level assignments, and reports max parallelism as JSON.
 
-### `sdc git <watchlist|checks|gate>`
+### `sdc watchlist <list|add|remove>`
 
-Repo/GitHub awareness, sibling of the host helper.
+Repo watchlist, sibling of the host helper.
 
-- `watchlist <list|get|add|remove> [--owner O] [--name N] [--path P] [--base-branch B]`: read/write `~/develop/repo.json` (trailing-comma tolerant). `list` prints `{action, repos}`; `get`/`add` print `{action, entry}`; `remove` prints `{action, removed}`.
-  - `--owner O`: repo owner (used with `--name` to identify `owner/name`; required for get/add/remove).
-  - `--name N`: repo name (used with `--owner` to identify `owner/name`; required for get/add/remove).
-  - `--path P`: repo local path (only read on `add`).
-  - `--base-branch B`: repo base branch (only read on `add`).
-- `checks --pr <n> [--repo owner/repo]`: wrap `gh pr checks` into a green/red/pending verdict. Prints compact JSON `{state, green, rollup, per_check}`. Exit codes: `0` = green, `1` = red or pending.
-- `gate --pr <n> [--repo owner/repo] [--draft] [--author login]`: author/merge gate. Prints `OK: author=<login>` (exit 0) or `REFUSED: <reason>` (exit 1). Default expected author is `rakaarwaky`.
+- `list`: read `~/develop/repo.json` (trailing-comma tolerant). Prints `{action: "list", repos: [...]}`.
+- `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: append an entry to `~/develop/repo.json`; an existing entry is returned unchanged. Prints `{action: "add", entry: {...}}`.
+- `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
 
 ### `sdc issue <scan|classify|run|validate|verify|cache|ledger>`
 

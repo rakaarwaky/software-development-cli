@@ -1,12 +1,12 @@
-"""Unit tests for CapabilitiesGitWatchlist.
+"""Unit tests for CapabilitiesWatchlistList, CapabilitiesWatchlistAdd, CapabilitiesWatchlistRemove.
 
-Covers FRD FR-GIT-001 test cases:
+Covers FRD FR-WATCH-001 test cases:
 - list returns the full repos array
 - add appends a missing entry; existing entry returned unchanged
-- remove drops the entry; missing entry raises GitError
+- remove drops the entry; missing entry raises WatchlistError
 - trailing-comma repo.json loads via the fallback parser
-- unknown action raises GitUsageError (exit code 2)
-- missing repo.json raises GitError (exit code 1)
+- unknown action raises WatchlistUsageError (exit code 2)
+- missing repo.json raises WatchlistError (exit code 1)
 """
 
 from __future__ import annotations
@@ -14,22 +14,34 @@ from __future__ import annotations
 import json
 
 import pytest
-from git.src.capabilities_git_watchlist import CapabilitiesGitWatchlist
-from git.src.taxonomy_git_request import GitWatchlistRequest
-from shared.src.taxonomy_sdc_error import GitError, GitUsageError
+from watchlist.src.capabilities_watchlist_list import CapabilitiesWatchlistList
+from watchlist.src.capabilities_watchlist_add import CapabilitiesWatchlistAdd
+from watchlist.src.capabilities_watchlist_remove import CapabilitiesWatchlistRemove
+from watchlist.src.taxonomy_watchlist_vo import WatchlistRequest
+from shared.src.taxonomy_sdc_error import WatchlistError, WatchlistUsageError
 
 
 @pytest.fixture()
-def cap():
-    return CapabilitiesGitWatchlist()
+def cap_list():
+    return CapabilitiesWatchlistList()
+
+
+@pytest.fixture()
+def cap_add():
+    return CapabilitiesWatchlistAdd()
+
+
+@pytest.fixture()
+def cap_remove():
+    return CapabilitiesWatchlistRemove()
 
 
 # ─── list ────────────────────────────────────────────────────────────
 
 
 class TestWatchlistList:
-    def test_list_returns_all_entries(self, cap, repo_json):
-        result = cap.watchlist(GitWatchlistRequest(action="list"))
+    def test_list_returns_all_entries(self, cap_list, repo_json):
+        result = cap_list.list_(WatchlistRequest(action="list"))
         assert result.action == "list"
         assert len(result.entries) == 2
         names = {e["name"] for e in result.entries}
@@ -40,9 +52,9 @@ class TestWatchlistList:
 
 
 class TestWatchlistAdd:
-    def test_add_appends_missing_entry(self, cap, repo_json):
-        result = cap.watchlist(
-            GitWatchlistRequest(
+    def test_add_appends_missing_entry(self, cap_add, repo_json):
+        result = cap_add.add(
+            WatchlistRequest(
                 action="add",
                 name="new-repo",
                 path="/tmp/new-repo",
@@ -57,9 +69,9 @@ class TestWatchlistAdd:
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 3
 
-    def test_add_existing_entry_unchanged(self, cap, repo_json):
-        result = cap.watchlist(
-            GitWatchlistRequest(
+    def test_add_existing_entry_unchanged(self, cap_add, repo_json):
+        result = cap_add.add(
+            WatchlistRequest(
                 action="add",
                 name="my-repo",
                 path="/tmp/ignored",
@@ -75,18 +87,18 @@ class TestWatchlistAdd:
 
 
 class TestWatchlistRemove:
-    def test_remove_drops_entry(self, cap, repo_json):
-        result = cap.watchlist(
-            GitWatchlistRequest(action="remove", name="my-repo")
+    def test_remove_drops_entry(self, cap_remove, repo_json):
+        result = cap_remove.remove(
+            WatchlistRequest(action="remove", name="my-repo")
         )
         assert result.removed is True
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 1
 
-    def test_remove_missing_raises_git_error(self, cap, repo_json):
-        with pytest.raises(GitError, match="no entry"):
-            cap.watchlist(
-                GitWatchlistRequest(action="remove", name="nope")
+    def test_remove_missing_raises_watchlist_error(self, cap_remove, repo_json):
+        with pytest.raises(WatchlistError, match="no entry"):
+            cap_remove.remove(
+                WatchlistRequest(action="remove", name="nope")
             )
 
 
@@ -94,8 +106,8 @@ class TestWatchlistRemove:
 
 
 class TestTrailingCommaLoader:
-    def test_loads_trailing_comma_repo_json(self, cap, repo_json_trailing_comma):
-        result = cap.watchlist(GitWatchlistRequest(action="list"))
+    def test_loads_trailing_comma_repo_json(self, cap_list, repo_json_trailing_comma):
+        result = cap_list.list_(WatchlistRequest(action="list"))
         assert len(result.entries) == 1
         assert result.entries[0]["name"] == "my-repo"
 
@@ -104,12 +116,12 @@ class TestTrailingCommaLoader:
 
 
 class TestWatchlistErrors:
-    def test_unknown_action_raises_usage_error(self, cap, repo_json):
-        with pytest.raises(GitUsageError) as exc:
-            cap.watchlist(GitWatchlistRequest(action="bogus"))
+    def test_unknown_action_raises_usage_error(self, cap_list, repo_json):
+        with pytest.raises(WatchlistUsageError) as exc:
+            cap_list.list_(WatchlistRequest(action="bogus"))
         assert exc.value.exit_code == 2
-        assert "unknown watchlist action" in str(exc.value)
+        assert "unknown action" in str(exc.value)
 
-    def test_missing_repo_json_raises_git_error(self, cap, develop_root):
-        with pytest.raises(GitError, match="no repo.json"):
-            cap.watchlist(GitWatchlistRequest(action="list"))
+    def test_missing_repo_json_raises_watchlist_error(self, cap_list, develop_root):
+        with pytest.raises(WatchlistError, match="no repo.json"):
+            cap_list.list_(WatchlistRequest(action="list"))

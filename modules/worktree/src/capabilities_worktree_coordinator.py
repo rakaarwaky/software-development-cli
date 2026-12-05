@@ -54,9 +54,7 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
             WorktreeRequest(
                 action="add",
                 path=path,
-                branch=request.branch,
-                base_branch=request.base_branch,
-                force=request.force,
+                branch=branch,
             )
         )
         data = self._manifest.manifest(
@@ -66,7 +64,6 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
                 name=name,
                 path=path,
                 branch=branch,
-                base_branch=request.base_branch,
                 parent=repo,
             )
         )
@@ -74,12 +71,12 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
 
     def remove(self, request: WorktreeRequest) -> WorktreeResult:
         repo = self._resolve_repo(request)
-        name = request.worktree_id or request.name
+        name = request.name
         data = self._manifest.manifest(
             WorktreeRequest(action="read", repo=repo, name=name)
         ).payload
         path = str(data["path"])
-        self._git.git(WorktreeRequest(action="remove", path=path, force=request.force))
+        self._git.git(WorktreeRequest(action="remove", path=path, force=True))
         removed = self._manifest.manifest(
             WorktreeRequest(action="remove", repo=repo, name=name)
         )

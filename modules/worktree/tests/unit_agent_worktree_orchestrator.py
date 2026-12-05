@@ -72,7 +72,7 @@ def test_create_uses_remote_repo_name_not_folder_name() -> None:
     assert result.payload["repo"] == "software-development-cli"
 
 
-def test_rm_resolves_repo_from_git_toplevel() -> None:
+def test_rm_uses_name_field() -> None:
     git_cap = MagicMock()
     capabilities = MagicMock()
     capabilities.remove.return_value = WorktreeResult(
@@ -81,7 +81,7 @@ def test_rm_resolves_repo_from_git_toplevel() -> None:
     )
     agent = WorktreeAgent(git_cap=git_cap, capabilities=capabilities)
 
-    req = WorktreeRequest(action="rm", worktree_id="feat")
+    req = WorktreeRequest(action="rm", name="feat")
     result = agent.execute(req)
 
     assert result.exit_code == 0

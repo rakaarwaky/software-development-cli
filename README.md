@@ -27,7 +27,7 @@ thin and consistent.
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
 | 8 | Watchlist | `sdc watchlist <list|add|remove> [--name N] [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]` |
-| 9 | Issue worker | `sdc issue <scan|classify|run|validate|verify|cache|ledger> [flags]` |
+| 9 | Issue worker | `sdc issue --path <repo> <scan\|run\|validate\|cache\|ledger> [--dry-run]` |
 | 10 | Worktree manager | `sdc worktree <create|rm|ls|ensure|git-cwd> [flags]` |
 
 ### `sdc host <setup|cleanup>`
@@ -54,9 +54,16 @@ Repo watchlist, sibling of the host helper.
 - `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: append an entry to `~/develop/repo.json`; an existing entry is returned unchanged. Prints `{action: "add", entry: {...}}`.
 - `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
 
-### `sdc issue <scan|classify|run|validate|verify|cache|ledger>`
+### `sdc issue --path <repo> <scan|run|validate|cache|ledger>`
 
-Issue-worker pipeline: scan spec docs → classify → run → validate → verify → cache → ledger. Each verb dispatches to the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+Issue-worker pipeline: one `--path <repo>` flag replaces all the old path/flag arguments; every artifact path is auto-derived under `~/develop/<repo>/issue-worker/<run-id>/`. The five user-facing verbs are `scan`, `run` (the full pipeline: scan → classify → verify → issues → ledger + report → validate), `validate` (post-run invariant checks over the last run), `cache` (refresh the discovery + scan cache), and `ledger` (read back the last run's ledger and run the invariant engine). `classify` and `verify` are internal steps folded into `run`. `run` accepts an optional `--dry-run` flag to preview would-be issues without calling `gh`. Each verb dispatches to the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+
+- `--path <repo>`: Path to the AES repo (default: cwd). All other paths are derived from this.
+- `scan`: Parse AES spec docs into ScanOutput JSON. Prints rows, fr_groups, rollups, and warnings.
+- `run [--dry-run]`: Drive the full pipeline. With `--dry-run`, prints would-be issues without calling `gh`. Without it, opens one GitHub issue per feature folder, writes ledger + report, and validates.
+- `validate`: Run the six post-run invariant checks over the last run's ledger + report. Exit 0 when clean, 1 on violations.
+- `cache`: Refresh the XDG discovery + scan cache with current content hashes.
+- `ledger`: Read the last run's ledger back and run the invariant engine. Prints entries, violations, and count.
 
 ### `sdc worktree <create|rm|ls|ensure|git-cwd>`
 

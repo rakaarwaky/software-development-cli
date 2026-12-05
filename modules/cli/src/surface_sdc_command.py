@@ -194,7 +194,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     wl_sub = watchlist.add_subparsers(dest="watchlist_cmd", required=True, metavar="<command>")
 
-    wl_sub.add_parser("list", help="List all tracked repos as JSON.")
+    wl_list = wl_sub.add_parser("list", help="List tracked repos as JSON (optional --repo filter).")
+    wl_list.add_argument("--repo", default="", help="Repo name filter (list only).")
 
     wl_add = wl_sub.add_parser("add", help="Add or update a repo entry (merge semantics).")
     wl_add.add_argument("--name", required=True, help="Repo name.")
@@ -402,6 +403,7 @@ def _dispatch_watchlist(args: argparse.Namespace) -> int:
         ci_yaml=getattr(args, "ci_yaml", ""),
         mergify_yaml=getattr(args, "mergify_yaml", ""),
         release_yaml=getattr(args, "release_yaml", ""),
+        repo=getattr(args, "repo", ""),
     )
     result = cast(WatchlistResult, _call_watchlist(request))
     payload: dict = {"action": result.action}

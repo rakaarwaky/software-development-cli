@@ -2,11 +2,11 @@
 
 ## Progress Overview
 
-All four tracked features of `sdc` — CLI surface, host helper, memory helper,
-and planner helper — are implemented on the AES 7-layer architecture, shipped
-through the XDG installer, and passing the documented quality gates. The
-roadmap below tracks their priority and state; backlog evidence lives in each
-feature's `BACKLOG.md`.
+All seven tracked features of `sdc` — CLI surface, watchlist helper, host
+helper, issue worker, memory helper, planner helper, and worktree manager —
+are implemented on the AES 7-layer architecture, shipped through the XDG
+installer, and passing the documented quality gates. The roadmap below tracks
+their priority and state; backlog evidence lives in each feature's `BACKLOG.md`.
 
 ## Roadmap Status
 

@@ -50,7 +50,7 @@ contract aggregates, and renders JSON output to stdout.
 **Description:** Create a per-run artifact root via `sdc host setup`, or unlink file paths via `sdc host cleanup`.
 
 #### Business Logic
-- Validate `subdir` is one of `implement`, `plan`, `execute`; reject unknown values with `HostError`.
+- Validate `subdir` is one of the 13 accepted values (9 canonical + 4 skill-name aliases); reject unknown values with `HostError`.
 - Create `~/develop/<repo-slug>/<subdir>/{run_id}/` with mode `0o700`, where `{run_id}` is an 8-hex-character run id generated once per setup call and `<repo-slug>` is resolved from the git origin remote (fallback: toplevel dir name).
 - Unlink each cleanup path independently, skipping missing paths silently.
 
@@ -62,7 +62,7 @@ contract aggregates, and renders JSON output to stdout.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `sdc host setup --subdir <implement|plan|execute>` or `sdc host cleanup <paths...>` |
+| **Input** | `sdc host setup --subdir <implement|plan|planner|execute|execute-plan|grill|deep-review|deep-clean|dogfood|debug|issue-worker|issue|pr-babysit>` or `sdc host cleanup <paths...>` |
 | **Output** | JSON `{python, scratch_dir, run_id}` for setup; exit 0 for cleanup |
 | **Protocol** | `IHostAggregate` |
 | **Method** | `HostAgent.dispatch(HostRequest) → HostResult` |

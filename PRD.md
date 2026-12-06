@@ -43,7 +43,7 @@ each added skill.
 - `sdc memory path|read|update|top` for per-repo memory files, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc validate-plan` for PR-plan DAG validation, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc watchlist <list|add|remove>` for the repo watchlist (read/write `~/develop/repo.json`), implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc issue <scan|classify|run|validate|verify|cache|ledger>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc issue <scan|open>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc worktree <create|rm|ls>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc` CLI surface dispatching to host, memory, planner, watchlist, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
@@ -113,7 +113,7 @@ Classified failures emit a JSON error object to stderr with exit codes 0/1/2.
 
 #### Proposed Solution
 
-`sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` creates
+`sdc host setup --subdir <implement|plan|planner|execute|execute-plan|grill|deep-review|deep-clean|dogfood|debug|issue-worker|issue|pr-babysit>` creates
 `~/develop/<repo-slug>/<subdir>/{run_id}/` and prints JSON
 `{python, scratch_dir, run_id}`. `sdc host cleanup <paths...>` unlinks each
 given path and skips missing ones.
@@ -130,17 +130,17 @@ given path and skips missing ones.
 
 | As a | I want | So that | Priority |
 |------|--------|---------|----------|
-| Skill author | to run the issue-worker pipeline (`scan|classify|run|validate|verify|cache|ledger`) via `sdc issue` | spec docs become GitHub issues with a JSONL ledger | P1 |
+| Skill author | to run the issue-worker pipeline (`sdc issue scan` then `sdc issue open`) | spec docs become GitHub issues | P1 |
 
 #### Proposed Solution
 
-`sdc issue <command>` drives scan → classify → run → validate → verify → cache → ledger over AES spec docs named in a discovery JSON. Each subcommand dispatches to a protocol capability on the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+`sdc issue <scan|open>` drives spec-doc scanning and GitHub issue opening over AES spec docs. `scan` parses spec docs into PR-grouped JSON; `open` reads an LLM-written issue.json file and opens one GitHub issue per feature folder. Each subcommand dispatches to a protocol capability on the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
 
 #### Main User Flow
 
-1. Author provides a discovery JSON naming spec docs and runs `sdc issue scan`.
-2. Author runs `sdc issue classify` then `sdc issue run --dry-run`.
-3. `sdc issue validate` reports post-run invariant checks.
+1. Author runs `sdc issue scan --path <repo>` to parse spec docs into PR-grouped JSON.
+2. Author writes an `issue.json` file from the scan output.
+3. Author runs `sdc issue open --path <issue.json>` to open GitHub issues.
 
 ### PR-SDC-005: Memory Helper
 

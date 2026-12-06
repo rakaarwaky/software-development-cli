@@ -113,7 +113,8 @@ class WorktreeError(SdcError):
 
 
 class WorktreeUsageError(SdcError):
-    """Raised when the worktree capability receives an unknown action or flag."""
+    """Raised when the worktree capability receives an unknown action/flag,
+    or an object (manifest) that does not exist."""
 
     exit_code = 2
 

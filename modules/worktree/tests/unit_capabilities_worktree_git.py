@@ -81,7 +81,9 @@ class TestAddListRemove:
         paths = [e["worktree"] for e in listing.payload["worktrees"]]
         assert str(wt_path) in paths
 
-        rm = git_cap.remove(WorktreeRequest(path=str(wt_path)))
+        # A force=True remove is the contract-level default; it passes --force
+        # to git and clears the worktree even when it holds uncommitted changes.
+        rm = git_cap.remove(WorktreeRequest(path=str(wt_path), force=True))
         assert rm.exit_code == 0
         assert not wt_path.exists()
 
@@ -97,10 +99,12 @@ class TestAddListRemove:
     def test_remove_force_on_dirty_worktree(self, git_cap, git_repo, tmp_path):
         wt = tmp_path / "wtdirty"
         git_cap.add(WorktreeRequest(path=str(wt), branch="dirty"))
-        # Make the worktree dirty so a plain remove is refused.
+        # Make the worktree dirty so a non-force remove is refused.
         (wt / "untracked.txt").write_text("x", encoding="utf-8")
+        # A non-force remove (force=False) refuses the dirty worktree.
         with pytest.raises(WorktreeError, match="git worktree remove failed"):
-            git_cap.remove(WorktreeRequest(path=str(wt)))
+            git_cap.remove(WorktreeRequest(path=str(wt), force=False))
+        # The contract-level default (force=True) passes --force and clears it.
         res = git_cap.remove(WorktreeRequest(path=str(wt), force=True))
         assert res.exit_code == 0
         assert not wt.exists()

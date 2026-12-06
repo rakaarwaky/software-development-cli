@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import subprocess
 
+from shared.src.taxonomy_sdc_constant import WORKTREE_GIT_TIMEOUT_SECONDS
 from shared.src.taxonomy_sdc_error import WorktreeError
 from shared.src.utility_sdc_common import run_git
 from worktree.src.contract_worktree_protocol import IWorktreeGitProtocol
@@ -38,6 +39,8 @@ class CapabilitiesWorktreeGit(IWorktreeGitProtocol):
         return WorktreeResult(payload={"path": request.path}, exit_code=0)
 
     def remove(self, request: WorktreeRequest) -> WorktreeResult:
+        # A bare ``git worktree remove`` (no --force) refuses to remove a
+        # dirty worktree; only an explicit force=True passes --force.
         self._git_worktree_remove(request.path, force=request.force)
         return WorktreeResult(payload={"path": request.path}, exit_code=0)
 
@@ -53,7 +56,7 @@ class CapabilitiesWorktreeGit(IWorktreeGitProtocol):
     @staticmethod
     def _run_git_checked(args: list[str], label: str) -> subprocess.CompletedProcess[str]:
         try:
-            result = run_git(args)
+            result = run_git(args, timeout=WORKTREE_GIT_TIMEOUT_SECONDS)
         except FileNotFoundError:
             raise WorktreeError("worktree: git executable not found on PATH")
         except subprocess.TimeoutExpired:

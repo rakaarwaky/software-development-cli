@@ -66,6 +66,9 @@ LOCK_POLL_INTERVAL: Final = 0.2
 #: Timeout (seconds) for git subprocess calls during workspace id resolution.
 GIT_TIMEOUT_SECONDS: Final = 5
 
+#: Timeout (seconds) for git worktree add/remove subprocess calls.
+WORKTREE_GIT_TIMEOUT_SECONDS: Final = 300
+
 # ─── Worktree manifest ─────────────────────────────────────────────────
 
 #: Base directory under the user's home where the worktree catalog lives.

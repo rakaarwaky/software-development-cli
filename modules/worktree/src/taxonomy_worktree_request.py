@@ -36,7 +36,9 @@ class WorktreeRequest:
     base_branch: str = ""
     branch: str = ""
     parent: str = ""
-    force: bool = False
+    # Defaults to True (destructive force-remove); force=False opts into a
+    # dirty-check that refuses to remove a worktree with uncommitted changes.
+    force: bool = True
     status: str = ""
 
 

@@ -3,7 +3,7 @@
 Covers FRD FR-WATCH-001 test cases:
 - list returns the full repos array
 - add appends a missing entry; existing entry returned unchanged
-- remove drops the entry; missing entry raises WatchlistError
+- remove drops the entry; missing entry is a no-op (removed=False, exit 0)
 - trailing-comma repo.json loads via the fallback parser
 - unknown action raises WatchlistUsageError (exit code 2)
 - missing repo.json raises WatchlistError (exit code 1)
@@ -105,11 +105,13 @@ class TestWatchlistRemove:
         data = json.loads(repo_json.read_text())
         assert len(data["repos"]) == 1
 
-    def test_remove_missing_raises_watchlist_error(self, cap_remove, repo_json):
-        with pytest.raises(WatchlistError, match="no entry"):
-            cap_remove.remove(
-                WatchlistRequest(action="remove", name="nope")
-            )
+    def test_remove_missing_is_noop(self, cap_remove, repo_json):
+        result = cap_remove.remove(
+            WatchlistRequest(action="remove", name="nope")
+        )
+        assert result.removed is False
+        data = json.loads(repo_json.read_text())
+        assert len(data["repos"]) == 2
 
 
 # ─── trailing-comma loader ───────────────────────────────────────────

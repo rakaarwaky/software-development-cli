@@ -74,7 +74,8 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 - `ls` lists every manifest under the catalog, filtered by the required `--repo` slug.
 
 #### Edge Cases
-- A missing manifest raises `WorktreeSpecError("manifest not found")`.
+- `read` on a missing manifest raises `WorktreeSpecError("manifest not found")`.
+- `remove` on a missing manifest raises `WorktreeUsageError` (exit 2), consistent with the "object not found" convention.
 - A malformed manifest (invalid JSON, non-object, missing field, bad status) raises `WorktreeSpecError`.
 - A manifest that fails validation during `ls` is skipped with a stderr note rather than aborting the listing.
 

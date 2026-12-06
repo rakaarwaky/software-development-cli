@@ -6,15 +6,6 @@ The `sdc` surface is implemented: stdlib-only argument parsing with host, memory
 
 ## Backlog Status
 
-| ID | Status | Description | Priority |
-|----|--------|-------------|----------|
-| BL-CLI-001 | Done | `sdc host setup --subdir implement\|plan\|execute` (skill-name aliases `planner`, `execute-plan` accepted) | P0 |
-| BL-CLI-002 | Done | `sdc host cleanup <paths...>` (positional, missing paths skipped) | P0 |
-| BL-CLI-003 | Done | `sdc memory path|read|update|top` | P0 
-| BL-CLI-004 | Done | `sdc validate-plan <plan-file>` | P1 |
-| BL-CLI-005 | Done | Exit codes 0/1/2/3/4 with stderr messages | P0 |
-| BL-CLI-006 | Done | Capabilities injected via `set_capabilities` from the root entry | P0 |
-
 ### FR-CLI-001: Subcommand Dispatch
 
 | Aspect       | Detail                                       |

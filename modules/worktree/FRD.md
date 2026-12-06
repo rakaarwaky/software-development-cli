@@ -37,17 +37,16 @@ The feature shall run `git worktree add`, `git worktree remove`, and
 #### Edge Cases
 - A missing git executable raises `WorktreeError("git executable not found on PATH")`.
 - A git command that exceeds the timeout raises `WorktreeError("git command timed out")`.
-- An unknown git sub-action raises `WorktreeUsageError`.
 
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`add`/`remove`/`list`), `path`, `branch`; source: CLI `create --name`, `rm --name`, `ls --repo` (repo slug, path, and branch are derived internally) |
+| **Input** | `path`, `branch` on the request; source: CLI `create --name`, `rm --name`, `ls --repo` (repo slug, path, and branch are derived internally) |
 | **Output** | `{worktrees, count}` (list) written to stdout |
 | **Protocol** | `IWorktreeGitProtocol` |
-| **Method** | `git(request)` |
+| **Method** | `add(request)` / `remove(request)` / `list_worktrees()` |
 | **Event** | `worktree_git_mutated` |
-| **Error** | `WorktreeError` on a git failure; `WorktreeUsageError` on an unknown action |
+| **Error** | `WorktreeError` on a git failure |
 
 #### Test
 | Context | When Action | Then Observable Result |
@@ -77,18 +76,17 @@ transitions, replacing Orca's catalog store for the fields the skills read.
 #### Edge Cases
 - A missing manifest raises `WorktreeSpecError("manifest not found")`.
 - A malformed manifest (invalid JSON, non-object, missing field, bad status) raises `WorktreeSpecError`.
-- An unknown manifest sub-action raises `WorktreeUsageError`.
 - A manifest that fails validation during `ls` is skipped with a stderr note rather than aborting the listing.
 
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `action` (`ls`/`write`/`read`/`remove`/`set-status`), `repo`, `name`, `path`, `branch`, `status`; source: CLI flags |
-| **Output** | The manifest dict (write/read/remove/set-status) or `{worktrees, count}` (ls) written to stdout |
+| **Input** | `repo`, `name`, `path`, `branch`, `status` on the request; source: CLI flags |
+| **Output** | The manifest dict (write/read/remove/set_status) or `{worktrees, count}` (ls) written to stdout |
 | **Protocol** | `IWorktreeManifestProtocol` |
-| **Method** | `manifest(request)` |
+| **Method** | `ls(request)` / `write(request)` / `read(request)` / `remove(request)` / `set_status(request)` |
 | **Event** | `manifest_written` |
-| **Error** | `WorktreeSpecError` on a missing/invalid manifest; `WorktreeUsageError` on an unknown action |
+| **Error** | `WorktreeSpecError` on a missing/invalid manifest |
 
 #### Test
 | Context | When Action | Then Observable Result |

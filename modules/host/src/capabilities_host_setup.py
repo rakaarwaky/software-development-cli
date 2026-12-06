@@ -15,6 +15,7 @@ from host.src.utility_host_helper import (
 from shared.src.taxonomy_sdc_constant import VALID_SKILL_SUBDIRS
 from shared.src.taxonomy_sdc_error import HostError
 from shared.src.taxonomy_sdc_vo import SkillSubdir
+from shared.src.utility_sdc_common import repo_slug
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -28,7 +29,7 @@ class CapabilitiesHostSetup(IHostSetupProtocol):
         if subdir not in VALID_SKILL_SUBDIRS:
             raise HostError(f"host: unknown subdir {subdir!r}")
         validated = resolve_subdir(subdir)
-        return make_setup_result(validated)
+        return make_setup_result(validated, slug=repo_slug())
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

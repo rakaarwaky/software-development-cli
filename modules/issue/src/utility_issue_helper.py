@@ -59,17 +59,44 @@ def repo_name_from_watchlist(repo_root: Path) -> str | None:
     return None
 
 
+def _repo_name_from_git_remote(repo_root: Path) -> str | None:
+    """Extract the lower-cased GitHub repo name from ``git -C <root> remote get-url origin``."""
+    try:
+        res = subprocess.run(  # nosec: git args are internally built
+            ["git", "-C", str(repo_root), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    url = res.stdout.strip().rstrip("/")
+    while url.endswith(".git"):
+        url = url[:-4]
+    if ":" in url and "//" not in url:
+        url = url.rsplit(":", 1)[-1]
+    name = url.rsplit("/", 1)[-1]
+    return name.lower() if name else None
+
+
 def issue_worker_base(repo_root: str | Path) -> Path:
     """Return ~/develop/<repo_name>/issue-worker/, creating it if needed.
 
     ``repo_name`` is the GitHub repository name, not the local folder name.
     For repos checked out under a differently-named directory (submodules,
-    nested worktrees, renamed clones) the folder name would be wrong; the
-    watchlist is the authoritative source. When the repo is not in the
-    watchlist the resolved folder name is used as a fallback.
+    nested worktrees, renamed clones) the folder name would be wrong;
+    resolution checks the watchlist first, then ``git remote get-url origin``,
+    and falls back to the resolved folder name only when neither is available.
     """
     root = Path(repo_root).resolve()
-    repo_name = repo_name_from_watchlist(root) or root.name.lower()
+    repo_name = (
+        repo_name_from_watchlist(root)
+        or _repo_name_from_git_remote(root)
+        or root.name.lower()
+    )
     base = Path.home() / DEVELOP_ROOT / repo_name / "issue-worker"
     base.mkdir(parents=True, exist_ok=True)
     return base
@@ -77,9 +104,6 @@ def issue_worker_base(repo_root: str | Path) -> Path:
 
 #: Artifact file names, one per pipeline step.
 SCAN_OUT_NAME = "task-tracker-scan.json"
-CLASSIFY_OUT_NAME = "task-tracker-classify.json"
-LEDGER_NAME = "task-tracker-ledger.jsonl"
-REPORT_NAME = "task-tracker-report.json"
 DISCOVERY_NAME = "task-tracker-discovery.json"
 
 
@@ -163,27 +187,7 @@ def resolve_issue_context(repo_root: str | Path) -> IssueContext:
         artifact_dir=artifact_dir,
         discovery=discovery,
         scan_out=artifact_dir / SCAN_OUT_NAME,
-        classify_out=artifact_dir / CLASSIFY_OUT_NAME,
-        ledger=artifact_dir / LEDGER_NAME,
-        report=artifact_dir / REPORT_NAME,
     )
-
-
-def latest_artifact_dir(repo_root: str | Path) -> Path | None:
-    """The most recent ``<run-id>/`` under the repo's issue-worker base, or None.
-
-    Used by ``validate`` and ``ledger`` to read back a prior run's ledger
-    and report when no per-run directory is pinned.
-    """
-    base = issue_worker_base(repo_root)
-    candidates = [
-        d for d in base.iterdir()
-        if d.is_dir() and d.name == d.name.lower() and len(d.name) == 8
-        and all(c in "0123456789abcdef" for c in d.name)
-    ]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda d: d.stat().st_mtime)
 
 
 def gh(*args: str, timeout: int = GH_TIMEOUT) -> str:

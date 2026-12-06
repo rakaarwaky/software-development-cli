@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from issue.src.capabilities_issue_open import CapabilitiesIssueOpen
 from issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 from issue.src.taxonomy_issue_request import IssueRequest
@@ -107,4 +106,4 @@ class TestIssueUsageError:
             open_cap=CapabilitiesIssueOpen(),
         )
         with pytest.raises(IssueUsageError):
-            agent.dispatch(IssueRequest(action="bogus"))
+            agent.execute(IssueRequest(action="bogus"))

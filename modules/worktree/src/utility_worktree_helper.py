@@ -10,16 +10,12 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import subprocess  # nosec: trusted system git calls
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from shared.src.taxonomy_sdc_constant import (
-    GIT_TIMEOUT_SECONDS,
     VALID_WORKTREE_STATUSES,
-    WORKTREE_DIR_SUBDIR,
     WORKTREE_MANIFEST_SUBDIR,
     WORKTREE_ROOT_DIRNAME,
     WORKTREE_STATUS_ACTIVE,
@@ -28,12 +24,6 @@ from shared.src.taxonomy_sdc_error import WorktreeError, WorktreeSpecError
 
 #: Python 3.9-compatible alias for the UTC tzinfo object.
 UTC = timezone.utc
-
-
-def _git_executable() -> str:
-    """Return the absolute path to the git executable, or ``git`` as fallback."""
-    found = shutil.which("git")
-    return found if found is not None else "git"
 
 
 def worktree_root() -> Path:
@@ -51,103 +41,9 @@ def manifest_path(repo: str, name: str) -> Path:
     return manifest_dir(repo) / f"{name}.json"
 
 
-def worktree_dir(repo: str, name: str) -> Path:
-    """Return ``~/develop/<repo>/worktrees/<name>`` for a checked-out worktree."""
-    return worktree_root() / repo / WORKTREE_DIR_SUBDIR / name
-
-
 def now_utc_iso() -> str:
     """Return the current UTC time as an ISO-8601 string (seconds precision)."""
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _run_git(args: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
-    """Run a git command, capturing output. Raises WorktreeError on failure."""
-    try:
-        return subprocess.run(  # nosec: git args are internally built
-            [_git_executable(), *args],
-            capture_output=True,
-            text=True,
-            check=False,
-            cwd=cwd,
-            timeout=GIT_TIMEOUT_SECONDS,
-        )
-    except FileNotFoundError:
-        raise WorktreeError("worktree: git executable not found on PATH")
-    except subprocess.TimeoutExpired:
-        raise WorktreeError("worktree: git command timed out")
-    except OSError as exc:
-        raise WorktreeError(f"worktree: git command failed: {exc}")
-
-
-def git_toplevel() -> str:
-    """Return the absolute toplevel of the current git working tree.
-
-    Raises WorktreeError when the current directory is not inside a git
-    repository.
-    """
-    result = _run_git(["rev-parse", "--show-toplevel"])
-    if result.returncode != 0 or not result.stdout.strip():
-        raise WorktreeError("worktree: not inside a git repository")
-    return result.stdout.strip()
-
-
-def git_common_dir() -> str:
-    """Return the absolute git common dir of the current working tree."""
-    result = _run_git(["rev-parse", "--git-common-dir"])
-    if result.returncode != 0 or not result.stdout.strip():
-        raise WorktreeError("worktree: not inside a git repository")
-    return result.stdout.strip()
-
-
-def current_branch() -> str:
-    """Return the current branch name (empty string when detached)."""
-    result = _run_git(["rev-parse", "--abbrev-ref", "HEAD"])
-    if result.returncode != 0:
-        return ""
-    return result.stdout.strip()
-
-
-def git_worktree_add(
-    path: str,
-    branch: str = "",
-    base_branch: str = "",
-    force: bool = False,
-) -> None:
-    """Run ``git worktree add`` for *path*.
-
-    When *branch* is given, a new branch is created at *base_branch*
-    (``-b <branch> <base_branch>``). Otherwise the worktree checks out
-    *base_branch* (or the current HEAD when empty). Raises WorktreeError
-    on a non-zero git exit.
-    """
-    args = ["worktree", "add"]
-    if force:
-        args.append("--force")
-    if branch:
-        args += ["-b", branch, path]
-        if base_branch:
-            args.append(base_branch)
-    else:
-        args.append(path)
-        if base_branch:
-            args.append(base_branch)
-    result = _run_git(args)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        raise WorktreeError(f"worktree: git worktree add failed: {detail}")
-
-
-def git_worktree_remove(path: str, force: bool = False) -> None:
-    """Run ``git worktree remove`` for *path*. Raises WorktreeError on failure."""
-    args = ["worktree", "remove"]
-    if force:
-        args.append("--force")
-    args.append(path)
-    result = _run_git(args)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        raise WorktreeError(f"worktree: git worktree remove failed: {detail}")
 
 
 def parse_porcelain(text: str) -> list[dict[str, str]]:
@@ -180,15 +76,6 @@ def parse_porcelain(text: str) -> list[dict[str, str]]:
     if current:
         entries.append(current)
     return entries
-
-
-def git_worktree_list() -> list[dict[str, str]]:
-    """Return the parsed ``git worktree list --porcelain`` entries."""
-    result = _run_git(["worktree", "list", "--porcelain"])
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        raise WorktreeError(f"worktree: git worktree list failed: {detail}")
-    return parse_porcelain(result.stdout)
 
 
 def read_manifest(path: Path) -> dict[str, Any]:

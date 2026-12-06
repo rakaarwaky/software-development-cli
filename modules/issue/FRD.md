@@ -109,7 +109,7 @@ not exposed as subcommands.
 - Every actionable row gets a ledger entry with a non-empty `closing_condition`.
 - The run report carries `rows_scanned`, `actionable_verdict_count`, `pending_infra`, and `invariant_ok`.
 - A cache check skips the scan when every discovery doc is cached with a matching sha256.
-- All artifact paths (discovery, scan_out, classify_out, ledger, report) are auto-derived from `--path` via `IssueContext`, each in its own `<run-id>/` subdir under `~/develop/<repo>/issue-worker/`.
+- All artifact paths (discovery, scan_out, ledger, report) are auto-derived from `--path` via `IssueContext`, each in its own `<run-id>/` subdir under `~/develop/<repo>/issue-worker/`.
 - No-trust is the only classification posture; every Done row is re-verified against its three proofs before it is skipped.
 
 #### Edge Cases

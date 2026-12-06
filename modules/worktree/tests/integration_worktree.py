@@ -9,7 +9,9 @@ from unittest.mock import MagicMock
 
 from cli.src.surface_sdc_command import reset_capabilities, set_capabilities
 from worktree.src.agent_worktree_orchestrator import WorktreeAgent
-from worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
+from worktree.src.capabilities_worktree_coordinator import (
+    CapabilitiesWorktreeCoordinator,
+)
 from worktree.src.contract_worktree_aggregate import IWorktreeAggregate
 
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit

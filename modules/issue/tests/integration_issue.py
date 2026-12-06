@@ -43,4 +43,4 @@ class TestIssueDIWiring:
         from issue.src.root_issue_container import create_issue_feature
 
         feature = create_issue_feature()
-        assert callable(getattr(feature, "dispatch", None))
+        assert callable(getattr(feature, "execute", None))

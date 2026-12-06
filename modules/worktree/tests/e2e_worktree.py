@@ -10,7 +10,9 @@ from worktree.src.taxonomy_worktree_request import WorktreeRequest
 
 def _make_orchestrator():
     from worktree.src.agent_worktree_orchestrator import WorktreeAgent
-    from worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
+    from worktree.src.capabilities_worktree_coordinator import (
+        CapabilitiesWorktreeCoordinator,
+    )
     from worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
     from worktree.src.capabilities_worktree_manifest import CapabilitiesWorktreeManifest
 
@@ -27,9 +29,14 @@ class TestWorktreeE2E:
 
     def test_create_list_rm_cycle(self, git_repo, tmp_path, monkeypatch) -> None:
         agent = _make_orchestrator()
-        # Patch worktree_root so the manifest lands under tmp_path, not ~/develop.
+        # Patch worktree_root in both coordinator and utility_worktree_helper so
+        # the manifest lands under tmp_path, not ~/develop.
         monkeypatch.setattr(
             "worktree.src.capabilities_worktree_coordinator.worktree_root",
+            lambda: tmp_path,
+        )
+        monkeypatch.setattr(
+            "worktree.src.utility_worktree_helper.worktree_root",
             lambda: tmp_path,
         )
         # The create verb derives the path as <worktree_root>/<repo>/worktrees/<name>.
@@ -51,6 +58,10 @@ class TestWorktreeE2E:
         agent = _make_orchestrator()
         monkeypatch.setattr(
             "worktree.src.capabilities_worktree_coordinator.worktree_root",
+            lambda: tmp_path,
+        )
+        monkeypatch.setattr(
+            "worktree.src.utility_worktree_helper.worktree_root",
             lambda: tmp_path,
         )
         first = agent.execute(WorktreeRequest(action="create", name="idem"))

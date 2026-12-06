@@ -2,25 +2,20 @@
 
 Implements IWorktreeGitProtocol: wraps the stdlib ``git worktree
 add/remove/list --porcelain`` subprocess calls. No Orca binary required.
-
-The protocol ``git`` method accepts the orchestrator's internal
-sub-actions (``add``, ``remove``, ``list``) so the agent layer
-sequences git + manifest without reaching into concrete capabilities.
 """
 
 from __future__ import annotations
 
-from shared.src.taxonomy_sdc_error import WorktreeUsageError
+import subprocess
+
+from shared.src.taxonomy_sdc_error import WorktreeError
+from shared.src.utility_sdc_common import run_git
 from worktree.src.contract_worktree_protocol import IWorktreeGitProtocol
 from worktree.src.taxonomy_worktree_request import (
     WorktreeRequest,
     WorktreeResult,
 )
-from worktree.src.utility_worktree_helper import (
-    git_worktree_add,
-    git_worktree_list,
-    git_worktree_remove,
-)
+from worktree.src.utility_worktree_helper import parse_porcelain
 
 # ─── Block 1: Module Declaration ───────────────────────────────────────
 
@@ -33,27 +28,76 @@ class CapabilitiesWorktreeGit(IWorktreeGitProtocol):
 
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
-    def git(self, request: WorktreeRequest) -> WorktreeResult:
-        if request.action == "add":
-            git_worktree_add(
-                request.path,
-                branch=request.branch,
-                base_branch=request.base_branch,
-                force=request.force,
-            )
-            return WorktreeResult(payload={"path": request.path}, exit_code=0)
-        if request.action == "remove":
-            git_worktree_remove(request.path, force=request.force)
-            return WorktreeResult(payload={"path": request.path}, exit_code=0)
-        if request.action == "list":
-            entries = git_worktree_list()
-            return WorktreeResult(
-                payload={"worktrees": entries, "count": len(entries)},
-                exit_code=0,
-            )
-        raise WorktreeUsageError(f"worktree git: unsupported action {request.action!r}")
+    def add(self, request: WorktreeRequest) -> WorktreeResult:
+        self._git_worktree_add(
+            request.path,
+            branch=request.branch,
+            base_branch=request.base_branch,
+            force=request.force,
+        )
+        return WorktreeResult(payload={"path": request.path}, exit_code=0)
+
+    def remove(self, request: WorktreeRequest) -> WorktreeResult:
+        self._git_worktree_remove(request.path, force=request.force)
+        return WorktreeResult(payload={"path": request.path}, exit_code=0)
+
+    def list_worktrees(self) -> WorktreeResult:
+        entries = self._git_worktree_list()
+        return WorktreeResult(
+            payload={"worktrees": entries, "count": len(entries)},
+            exit_code=0,
+        )
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
+
+    @staticmethod
+    def _run_git_checked(args: list[str], label: str) -> subprocess.CompletedProcess[str]:
+        try:
+            result = run_git(args)
+        except FileNotFoundError:
+            raise WorktreeError("worktree: git executable not found on PATH")
+        except subprocess.TimeoutExpired:
+            raise WorktreeError("worktree: git command timed out")
+        except OSError as exc:
+            raise WorktreeError(f"worktree: git command failed: {exc}")
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()
+            raise WorktreeError(f"worktree: {label} failed: {detail}")
+        return result
+
+    @classmethod
+    def _git_worktree_add(
+        cls,
+        path: str,
+        branch: str = "",
+        base_branch: str = "",
+        force: bool = False,
+    ) -> None:
+        args = ["worktree", "add"]
+        if force:
+            args.append("--force")
+        if branch:
+            args += ["-b", branch, path]
+            if base_branch:
+                args.append(base_branch)
+        else:
+            args.append(path)
+            if base_branch:
+                args.append(base_branch)
+        cls._run_git_checked(args, "git worktree add")
+
+    @classmethod
+    def _git_worktree_remove(cls, path: str, force: bool = False) -> None:
+        args = ["worktree", "remove"]
+        if force:
+            args.append("--force")
+        args.append(path)
+        cls._run_git_checked(args, "git worktree remove")
+
+    @classmethod
+    def _git_worktree_list(cls) -> list[dict[str, str]]:
+        result = cls._run_git_checked(["worktree", "list", "--porcelain"], "git worktree list")
+        return parse_porcelain(result.stdout)
 
     def __repr__(self) -> str:
         return "CapabilitiesWorktreeGit()"

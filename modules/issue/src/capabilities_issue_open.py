@@ -166,19 +166,3 @@ def _validate_issue_json(data: dict[str, Any]) -> list[str]:
                         )
 
     return violations
-
-
-def main(argv: list[str] | None = None) -> int:
-    """CLI entry for the open step."""
-    import argparse
-
-    parser = argparse.ArgumentParser(prog="open.py")
-    parser.add_argument("--path", required=True, help="Path to issue.json")
-    args = parser.parse_args(argv)
-
-    cap = CapabilitiesIssueOpen()
-    result = cap.open(IssueRequest(action="open", path=args.path))
-    if result.payload:
-        json.dump(result.payload, sys.stdout, indent=2)
-        sys.stdout.write("\n")
-    return result.exit_code

@@ -21,18 +21,18 @@ thin and consistent.
 |------|--------|---------|
 | 1 | Verify prerequisites | `bash scripts/install.sh --check` |
 | 2 | Install | `bash scripts/install.sh` (local XDG `~/.local/bin/sdc`) or `bash scripts/install.sh --global` (system-wide, needs sudo) |
-| 3 | Host setup | `sdc host setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>` |
+| 3 | Host setup | `sdc host setup --subdir <implement|plan|planner|execute|execute-plan|grill|deep-review|deep-clean|dogfood|debug|issue-worker|issue|pr-babysit>` |
 | 4 | Memory path | `sdc memory path` |
 | 5 | Memory update | `echo '{"patterns":[...]}' \| sdc memory update [--file <path>]` |
 | 6 | Memory top | `sdc memory top [--n N] [--category NAME]` |
 | 7 | Validate plan | `sdc validate-plan <plan-doc-path>` |
 | 8 | Watchlist | `sdc watchlist <list\|add\|remove>` — `list`: `--repo` optional filter; `add`: `--name` required, others optional (merge); `remove`: `--name` required |
-| 9 | Issue worker | `sdc issue --path <repo> <scan\|run\|validate\|cache\|ledger> [--dry-run]` |
+| 9 | Issue worker | `sdc issue scan --path <repo>` / `sdc issue open --path <issue.json>` |
 | 10 | Worktree manager | `sdc worktree <create|rm|ls> [flags]` |
 
 ### `sdc host <setup|cleanup>`
 
-- `setup --subdir <implement|plan|execute|debug|deep-review|deep-clean|dogfood|issue-worker|issue|pr-babysit|grill>`: Resolves the git repo slug and creates `~/develop/<repo-slug>/<subdir>/<run_id>/`, then prints JSON `{python, scratch_dir, run_id}`.
+- `setup --subdir <implement|plan|planner|execute|execute-plan|grill|deep-review|deep-clean|dogfood|debug|issue-worker|issue|pr-babysit>`: Resolves the git repo slug and creates `~/develop/<repo-slug>/<subdir>/<run_id>/`, then prints JSON `{python, scratch_dir, run_id}`.
 - `cleanup <paths...>`: Unlinks/removes each path under `~/develop`; missing paths are skipped.
 
 ### `sdc memory <path|read|update|top>`
@@ -54,16 +54,12 @@ Repo watchlist, sibling of the host helper.
 - `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: create or update a repo entry. `--name` is required; all other flags are optional. When the entry already exists, only the provided fields are merged into it — unspecified fields are preserved. Prints `{action: "add", entry: {...}}`.
 - `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. The `--name` flag is required. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
 
-### `sdc issue --path <repo> <scan|run|validate|cache|ledger>`
+### `sdc issue scan|open`
 
-Issue-worker pipeline: one `--path <repo>` flag replaces all the old path/flag arguments; every artifact path is auto-derived under `~/develop/<repo>/issue-worker/<run-id>/`. The five user-facing verbs are `scan`, `run` (the full pipeline: scan → classify → verify → issues → ledger + report → validate), `validate` (post-run invariant checks over the last run), `cache` (refresh the discovery + scan cache), and `ledger` (read back the last run's ledger and run the invariant engine). `classify` and `verify` are internal steps folded into `run`. `run` accepts an optional `--dry-run` flag to preview would-be issues without calling `gh`. Each verb dispatches to the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
+Issue-worker pipeline: two user-facing verbs — `scan` and `open`. `scan --path <repo>` parses AES spec docs into PR-grouped JSON (rows, fr_groups, rollups, warnings); `open --path <issue.json>` reads an LLM-written issue.json file and opens one GitHub issue per feature folder. Each verb dispatches to the `IssueAgent` aggregate and emits JSON (or an exit code) per the sdc contract.
 
-- `--path <repo>`: Path to the AES repo (default: cwd). All other paths are derived from this.
-- `scan`: Parse AES spec docs into ScanOutput JSON. Prints rows, fr_groups, rollups, and warnings.
-- `run [--dry-run]`: Drive the full pipeline. With `--dry-run`, prints would-be issues without calling `gh`. Without it, opens one GitHub issue per feature folder, writes ledger + report, and validates.
-- `validate`: Run the six post-run invariant checks over the last run's ledger + report. Exit 0 when clean, 1 on violations.
-- `cache`: Refresh the XDG discovery + scan cache with current content hashes.
-- `ledger`: Read the last run's ledger back and run the invariant engine. Prints entries, violations, and count.
+- `scan --path <repo>`: Parse AES spec docs into PR-grouped JSON. Prints rows, fr_groups, rollups, and warnings.
+- `open --path <issue.json>`: Open GitHub issues from an LLM-written issue.json file.
 
 ### `sdc worktree <create|rm|ls>`
 

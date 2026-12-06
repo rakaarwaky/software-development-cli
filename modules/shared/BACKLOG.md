@@ -2,16 +2,9 @@
 
 ## Progress Overview
 
-The shared layer is implemented: taxonomy and contract (ABC) modules for host, memory, and planner, plus the sdc common utility (arg parsing, errors, paths, output).
+The shared layer is implemented: taxonomy and contract (ABC) modules for host, memory, planner, issue, worktree, and watchlist, plus the sdc common utility (arg parsing, errors, paths, output).
 
 ## Backlog Status
-
-| ID | Status | Description | Priority |
-|----|--------|-------------|----------|
-| BL-SH-001 | Done | Taxonomy modules (host request/result, memory, planner) | P0 |
-| BL-SH-002 | Done | Contracts as ABC + abstractmethod (protocol classes) | P0 |
-| BL-SH-003 | Done | sdc common utility: parsing, errors, paths, output | P0 |
-| BL-SH-004 | Done | Migrate skill helpers from `python3 scripts/*.py` to `sdc` subcommands | P0 |
 
 ### DT-HOST-001: Host Contracts
 
@@ -43,35 +36,55 @@ The shared layer is implemented: taxonomy and contract (ABC) modules for host, m
 | Risk         | None                                         |
 | Updated      | 2026-11-18                                   |
 
-### DT-GIT-001: Git Contracts
+### DT-ISSUE-001: Issue Contracts
 
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `contract_git_aggregate.py` defines `IGitAggregate`; `contract_git_protocol.py` defines the watchlist/checks/gate protocols |
+| Done         | `contract_issue_aggregate.py` defines `IIssueAggregate`; `contract_issue_protocol.py` defines `IIssueScanProtocol` and `IIssueOpenProtocol` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-30                                   |
+| Updated      | 2026-12-05                                   |
 
-### DT-GIT-002: Git Taxonomy
+### DT-ISSUE-002: Issue Taxonomy
 
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `taxonomy_git_request.py` defines the watchlist/checks/gate request+result VOs; `taxonomy_git_constant.py` holds watchlist/check constants |
+| Done         | `taxonomy_issue_request.py` defines `IssueRequest`, `IssueResult`, `IssueContext`; `taxonomy_issue_vo.py` and `taxonomy_issue_constant.py` hold issue VOs and constants |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-30                                   |
+| Updated      | 2026-12-05                                   |
 
-### DT-GIT-003: Git Utilities
+### DT-WATCH-001: Watchlist Contracts
 
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `utility_git_helper.py` provides `gh_run`, `strip_ansi`, `load_watchlist`, `save_watchlist`, `watchlist_path` |
+| Done         | `contract_watchlist_aggregate.py` defines `IWatchlistAggregate`; `contract_watchlist_protocol.py` defines `IWatchlistListProtocol`, `IWatchlistAddProtocol`, `IWatchlistRemoveProtocol` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-30                                   |
+| Updated      | 2026-12-05                                   |
+
+### DT-WATCH-002: Watchlist Taxonomy
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `taxonomy_watchlist_vo.py` defines `WatchlistRequest` and `WatchlistResult`; `taxonomy_watchlist_constant.py` holds watchlist constants |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-12-05                                   |
+
+### DT-WATCH-003: Watchlist Utility
+
+| Aspect       | Detail                                       |
+|--------------|----------------------------------------------|
+| State        | Done                                         |
+| Done         | `utility_watchlist_helper.py` provides trailing-comma-tolerant JSON load, atomic save, and repo.json path resolution |
+| In Progress  | None                                         |
+| Risk         | None                                         |
+| Updated      | 2026-12-05                                   |
 
 ### DT-SDC-001: Taxonomy Constants
 
@@ -88,10 +101,10 @@ The shared layer is implemented: taxonomy and contract (ABC) modules for host, m
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `taxonomy_sdc_error.py` defines `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError` |
+| Done         | `taxonomy_sdc_error.py` defines all sdc error types: `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
-| Updated      | 2026-11-18                                   |
+| Updated      | 2026-12-05                                   |
 
 ### DT-SDC-003: Taxonomy VOs
 

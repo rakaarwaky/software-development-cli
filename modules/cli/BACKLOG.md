@@ -50,8 +50,8 @@ The `sdc` surface is implemented: stdlib-only argument parsing with host, memory
 
 | Artifact     | Purpose                                    | Link |
 |--------------|--------------------------------------------|------|
+| DESIGN       | Surface layer design contract              | [DESIGN.md](DESIGN.md) |
 | ARCHITECTURE | System boundaries, tech stack, and infra   | [ARCHITECTURE.md](../../ARCHITECTURE.md) |
-| DESIGN       | Surface layer design contract              | [DESIGN.md](FRD.md) |
 | FRD          | Functional requirements specification      | [FRD.md](FRD.md) |
 | PRD          | Business goals, user stories, and scope    | [PRD.md](../../PRD.md) |
 | Roadmap      | Timeline, phasing, and dependencies        | [ROADMAP.md](../../ROADMAP.md) |

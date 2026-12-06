@@ -2,7 +2,7 @@
 
 ## Data Overview
 
-The shared kernel provides taxonomy constants, error types, value objects, and stateless utilities consumed by all feature modules (cli, host, memory, planner). These data shapes define the contracts that every capability implements and the error taxonomy the CLI surface uses to classify failures.
+The shared kernel provides taxonomy constants, error types, value objects, and stateless utilities consumed by all feature modules (cli, host, memory, planner, issue, worktree, watchlist). These data shapes define the contracts that every capability implements and the error taxonomy the CLI surface uses to classify failures.
 
 ## Data Requirements
 
@@ -12,14 +12,14 @@ The shared kernel provides taxonomy constants, error types, value objects, and s
 |--------|--------|
 | Type | `taxonomy_sdc_constant.py` |
 | Content | Artifact root paths, memory file config, naming patterns, exit codes |
-| Consumers | All feature modules (host, memory, planner, cli) |
+| Consumers | All feature modules (host, memory, planner, issue, worktree, watchlist, cli) |
 
 ### DT-SDC-002: Taxonomy Errors
 
 | Aspect | Detail |
 |--------|--------|
 | Type | `taxonomy_sdc_error.py` |
-| Content | `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError` |
+| Content | `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError` |
 | Consumers | All feature modules |
 
 ### DT-SDC-003: Taxonomy VOs
@@ -102,29 +102,45 @@ The shared kernel provides taxonomy constants, error types, value objects, and s
 | Content | `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError` |
 | Consumers | All worktree modules, `cli` surface |
 
-### DT-GIT-001: Git Contracts
+### DT-ISSUE-001: Issue Contracts
 
 | Aspect | Detail |
 |--------|--------|
-| Type | `contract_git_aggregate.py`, `contract_git_protocol.py` |
-| Content | `IGitAggregate` ABC; `IGitWatchlistProtocol`, `IGitGhChecksProtocol`, `IGitGhGateProtocol` |
-| Consumers | `git` module (AgentGit), `cli` surface |
+| Type | `contract_issue_aggregate.py`, `contract_issue_protocol.py` |
+| Content | `IIssueAggregate` ABC; `IIssueScanProtocol`, `IIssueOpenProtocol` |
+| Consumers | `issue` module (IssueAgent), `cli` surface |
 
-### DT-GIT-002: Git Taxonomy
-
-| Aspect | Detail |
-|--------|--------|
-| Type | `taxonomy_git_request.py`, `taxonomy_git_constant.py` |
-| Content | `GitWatchlistRequest/Result`, `GitChecksRequest/Result`, `GitGateRequest/Result`; watchlist/check constants |
-| Consumers | `git` module, `cli` surface |
-
-### DT-GIT-003: Git Utilities
+### DT-ISSUE-002: Issue Taxonomy
 
 | Aspect | Detail |
 |--------|--------|
-| Type | `utility_git_helper.py` |
-| Content | `gh_run`, `strip_ansi`, `load_watchlist`, `save_watchlist`, `watchlist_path` |
-| Consumers | `git` capabilities |
+| Type | `taxonomy_issue_request.py`, `taxonomy_issue_vo.py`, `taxonomy_issue_constant.py` |
+| Content | `IssueRequest`, `IssueResult` VOs; issue constants |
+| Consumers | `issue` module, `cli` surface |
+
+### DT-WATCH-001: Watchlist Contracts
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `contract_watchlist_aggregate.py`, `contract_watchlist_protocol.py` |
+| Content | `IWatchlistAggregate` ABC; `IWatchlistListProtocol`, `IWatchlistAddProtocol`, `IWatchlistRemoveProtocol` |
+| Consumers | `watchlist` module (AgentWatchlist), `cli` surface |
+
+### DT-WATCH-002: Watchlist Taxonomy
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `taxonomy_watchlist_vo.py`, `taxonomy_watchlist_constant.py` |
+| Content | `WatchlistRequest`, `WatchlistResult` VOs; watchlist constants |
+| Consumers | `watchlist` module, `cli` surface |
+
+### DT-WATCH-003: Watchlist Utility
+
+| Aspect | Detail |
+|--------|--------|
+| Type | `utility_watchlist_helper.py` |
+| Content | Trailing-comma-tolerant JSON load, atomic save, repo.json path resolution |
+| Consumers | `watchlist` capabilities |
 
 ## Reference
 

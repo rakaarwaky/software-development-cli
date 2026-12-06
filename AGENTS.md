@@ -65,12 +65,7 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   ├── FRD.md
     │   └── BACKLOG.md
     ├── shared/                 # Shared kernel
-    │   ├── src/common/         # taxonomy + utility
-    │   ├── src/host/           # host contracts + taxonomy
-    │   ├── src/memory/         # memory contracts + taxonomy
-    │   ├── src/planner/        # planner contracts + taxonomy
-    │   ├── src/issue/          # issue contracts + taxonomy
-    │   ├── src/worktree/       # worktree contracts + taxonomy
+    │   ├── src/                # taxonomy + utility (flat)
     │   ├── DATA.md
     │   └── BACKLOG.md
     ├── worktree/               # Native git worktree manager

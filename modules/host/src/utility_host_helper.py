@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import os
-import re
 import shutil
 import stat
-import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -15,7 +12,6 @@ from pathlib import Path
 from host.src.taxonomy_host_request import HostResult
 from shared.src.taxonomy_sdc_constant import (
     DEVELOP_ROOT,
-    GIT_TIMEOUT_SECONDS,
     VALID_SKILL_SUBDIRS,
 )
 from shared.src.taxonomy_sdc_error import HostError
@@ -36,8 +32,10 @@ def _slugify(name: str) -> str:
     dashes. The two copies must stay byte-identical — the cross-module
     consistency test ``unit_utility_consistency`` enforces that.
     """
-    slug = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
-    return re.sub(r"-{2,}", "-", slug)
+    from shared.src.taxonomy_sdc_constant import _SLUG_DASH_RE, _SLUG_INVALID_RE
+
+    slug = _SLUG_INVALID_RE.sub("-", name.lower()).strip("-")
+    return _SLUG_DASH_RE.sub("-", slug)
 
 
 def resolve_subdir(subdir: str) -> str:
@@ -52,55 +50,6 @@ def develop_root() -> Path:
     return Path.home() / DEVELOP_ROOT
 
 
-def repo_slug() -> str:
-    """Return the git repository slug (from remote origin, else git toplevel dir name).
-
-    Resolution order:
-    1. ``git remote get-url origin`` — extract the repo name and slugify.
-    2. ``git rev-parse --show-toplevel`` dir name — slugify as fallback.
-
-    Raises ``HostError`` when the current directory is not inside a git
-    repository or the slug cannot be derived.
-    """
-    try:
-        toplevel_result = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
-            capture_output=True,
-            check=False,
-            text=True,
-            timeout=GIT_TIMEOUT_SECONDS,
-        )
-    except (OSError, subprocess.SubprocessError):
-        raise HostError("host: git command failed")
-    if toplevel_result.returncode != 0 or not toplevel_result.stdout.strip():
-        raise HostError("host: not inside a git repository")
-
-    remote_result = subprocess.run(
-        ["git", "remote", "get-url", "origin"],
-        capture_output=True,
-        check=False,
-        text=True,
-        timeout=GIT_TIMEOUT_SECONDS,
-    )
-    if remote_result.returncode == 0 and remote_result.stdout.strip():
-        url = remote_result.stdout.strip().rstrip("/")
-        while url.endswith(".git"):
-            url = url[:-4]
-        if ":" in url and "//" not in url:
-            url = url.rsplit(":", 1)[-1]
-        name = url.rsplit("/", 1)[-1]
-        if name:
-            slug = _slugify(name)
-            if slug:
-                return slug
-
-    name = Path(toplevel_result.stdout.strip()).name
-    slug = _slugify(name)
-    if not slug:
-        raise HostError("host: could not derive project repo name from git root")
-    return slug
-
-
 def resolve_python() -> str:
     if os.name != "posix" or sys.platform != "linux":
         raise HostError("host: this helper runs on Linux only")
@@ -113,8 +62,7 @@ def resolve_python() -> str:
     raise HostError("host: no Python 3 interpreter found")
 
 
-def make_scratch_dir(subdir: str, run_id: str) -> Path:
-    slug = repo_slug()
+def make_scratch_dir(subdir: str, run_id: str, slug: str) -> Path:
     path = develop_root() / slug / subdir / run_id
     path.mkdir(parents=True, exist_ok=True)
     try:
@@ -124,10 +72,9 @@ def make_scratch_dir(subdir: str, run_id: str) -> Path:
     return path
 
 
-def make_setup_result(subdir: str) -> HostResult:
-    repo_slug()
+def make_setup_result(subdir: str, slug: str) -> HostResult:
     run_id = make_run_id()
-    scratch = make_scratch_dir(subdir, run_id)
+    scratch = make_scratch_dir(subdir, run_id, slug)
     return HostResult(
         python=resolve_python(),
         scratch_dir=str(scratch),
@@ -163,23 +110,3 @@ def make_cleanup_result(paths: list[str]) -> HostResult:
             print(f"host: could not remove {raw}: {exc}", file=sys.stderr)
             failed += 1
     return HostResult(failed_count=failed)
-
-
-def strip_ansi(text: str) -> str:
-    return re.sub(r"\x1b\[[0-9;]*m", "", text)
-
-
-def gh_run(args: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["gh", *args], capture_output=True, check=False, text=True, timeout=30
-    )
-
-
-def load_watchlist(path: Path) -> dict:
-    if path.exists():
-        return json.loads(path.read_text())
-    return {}
-
-
-def save_watchlist(path: Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=2))

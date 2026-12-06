@@ -73,6 +73,7 @@ __all__ = [
     "repo_name_from_remote",
     "repo_slug",
     "resolve_python",
+    "run_git",
     "sanitize_one_line",
     "scratch_dir_for",
     "slugify",

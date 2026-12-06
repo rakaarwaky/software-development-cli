@@ -220,7 +220,6 @@ def test_doc_state_line_captured_for_backlog_owned_feature() -> None:
         "modules/featurename/BACKLOG.md",
         text,
         "modules/featurename",
-        "modules/featurename",
     )
     assert parsed.doc_state == "In Progress"
     assert "FR-FEAT-001" in parsed.ids["fr_declared"]
@@ -246,7 +245,7 @@ _AES_ROADMAP = """# ROADMAP — sample
 
 
 def test_roadmap_status_entry_becomes_rollup_claim() -> None:
-    parsed = scan.parse_doc("ROADMAP.md", _AES_ROADMAP, "root", ".")
+    parsed = scan.parse_doc("ROADMAP.md", _AES_ROADMAP, "root")
     assert parsed.rows == []
     assert parsed.ids["fr_referenced"] == []
     assert parsed.rollups == [{"feature": "crates/filesystem", "claimed_state": "Done"}]
@@ -271,7 +270,6 @@ def test_backlog_status_entry_becomes_task_row_without_next_action() -> None:
     parsed = scan.parse_doc(
         "crates/filesystem/BACKLOG.md",
         _AES_BACKLOG,
-        "crates/filesystem",
         "crates/filesystem",
     )
     assert parsed.rollups == []
@@ -316,7 +314,6 @@ def test_bare_id_entry_heading_without_colon_is_a_row() -> None:
         "crates/filesystem/BACKLOG.md",
         text,
         "crates/filesystem",
-        "crates/filesystem",
     )
     # Mixed-case scopes register as declared too (FR_ID_RE is case-faithful).
     assert "FR-Filesystem-001" in parsed.ids["fr_declared"]
@@ -348,7 +345,7 @@ def test_entry_table_outside_status_section_is_ignored() -> None:
 | State | Done |
 | Backlog | [BACKLOG.md](crates/x/BACKLOG.md) |
 """
-    parsed = scan.parse_doc("PRD.md", text, "root", ".")
+    parsed = scan.parse_doc("PRD.md", text, "root")
     assert parsed.rows == []
     assert parsed.rollups == []
     assert parsed.warnings == []
@@ -358,7 +355,7 @@ def test_roadmap_status_entry_without_feature_link_warns() -> None:
     text = _AES_ROADMAP.replace(
         "[BACKLOG.md](crates/filesystem/BACKLOG.md)", "BACKLOG.md"
     )
-    parsed = scan.parse_doc("ROADMAP.md", text, "root", ".")
+    parsed = scan.parse_doc("ROADMAP.md", text, "root")
     assert parsed.rows == []
     assert parsed.rollups == []
     assert any("without a feature Backlog link" in w for w in parsed.warnings)
@@ -371,7 +368,7 @@ def test_entry_context_is_scoped_to_its_own_h2() -> None:
     text = _AES_ROADMAP + (
         "\n## Backlog Status\n\n| Aspect | Detail |\n|---|---|\n| State | Ready |\n"
     )
-    parsed = scan.parse_doc("ROADMAP.md", text, "root", ".")
+    parsed = scan.parse_doc("ROADMAP.md", text, "root")
     assert parsed.rollups == [{"feature": "crates/filesystem", "claimed_state": "Done"}]
     assert parsed.rows == []
     assert parsed.warnings == []
@@ -386,7 +383,6 @@ def test_root_group_pr_declared_and_referenced() -> None:
         "ROADMAP.md",
         "# ROADMAP\nPR-TEST-001\n\n| ID | State |\n|---|---|\n| PR-TEST-002 | Ready |\n",
         "root",
-        ".",
     )
     assert "PR-TEST-001" in parsed.ids["pr_declared"]
     assert "PR-TEST-002" in parsed.ids["pr_referenced"]
@@ -420,7 +416,7 @@ def test_parse_doc_ds_dt_pr_backlog_status() -> None:
 | Updated | 2026-10-18 |
 """
     parsed = scan.parse_doc(
-        "crates/filesystem/BACKLOG.md", text, "crates/filesystem", "crates/filesystem"
+        "crates/filesystem/BACKLOG.md", text, "crates/filesystem"
     )
 
     # All three entries should be recognized as task rows

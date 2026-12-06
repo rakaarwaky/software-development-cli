@@ -32,9 +32,3 @@ class HostResult:
     scratch_dir: str = ""
     run_id: str = ""
     failed_count: int = 0
-
-
-@dataclass(frozen=True)
-class HostActionResult:
-    path: str = ""
-    run_id: str = ""

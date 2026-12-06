@@ -37,9 +37,7 @@ class WorktreeRequest:
     branch: str = ""
     parent: str = ""
     force: bool = False
-    worktree_id: str = ""
     status: str = ""
-    json: bool = False
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,7 @@
 """Tests for CapabilitiesWorktreeGit.
 
 Covers the git worktree subprocess capability:
-- add / remove / list sub-actions drive git worktree
-- unknown action -> WorktreeUsageError
+- add / remove / list methods drive git worktree
 """
 
 from __future__ import annotations
@@ -17,7 +16,6 @@ bootstrap_ns_roots()
 
 from shared.src.taxonomy_sdc_error import (
     WorktreeError,
-    WorktreeUsageError,
 )
 from worktree.src.capabilities_worktree_git import (
     CapabilitiesWorktreeGit,
@@ -76,44 +74,33 @@ def not_a_git_repo(tmp_path, monkeypatch):
 class TestAddListRemove:
     def test_add_then_list_then_remove(self, git_cap, git_repo, tmp_path):
         wt_path = tmp_path / "wt-feature"
-        add = git_cap.git(
-            WorktreeRequest(action="add", path=str(wt_path), branch="feature-x")
-        )
+        add = git_cap.add(WorktreeRequest(path=str(wt_path), branch="feature-x"))
         assert add.exit_code == 0
 
-        listing = git_cap.git(WorktreeRequest(action="list"))
+        listing = git_cap.list_worktrees()
         paths = [e["worktree"] for e in listing.payload["worktrees"]]
         assert str(wt_path) in paths
 
-        rm = git_cap.git(WorktreeRequest(action="remove", path=str(wt_path)))
+        rm = git_cap.remove(WorktreeRequest(path=str(wt_path)))
         assert rm.exit_code == 0
         assert not wt_path.exists()
 
     def test_add_existing_branch_without_force_fails(self, git_cap, git_repo, tmp_path):
         # First add succeeds.
         wt1 = tmp_path / "wt1"
-        git_cap.git(WorktreeRequest(action="add", path=str(wt1), branch="dup"))
+        git_cap.add(WorktreeRequest(path=str(wt1), branch="dup"))
         # Second add of the same branch fails (git refuses).
         wt2 = tmp_path / "wt2"
         with pytest.raises(WorktreeError, match="git worktree add failed"):
-            git_cap.git(WorktreeRequest(action="add", path=str(wt2), branch="dup"))
+            git_cap.add(WorktreeRequest(path=str(wt2), branch="dup"))
 
     def test_remove_force_on_dirty_worktree(self, git_cap, git_repo, tmp_path):
         wt = tmp_path / "wtdirty"
-        git_cap.git(WorktreeRequest(action="add", path=str(wt), branch="dirty"))
+        git_cap.add(WorktreeRequest(path=str(wt), branch="dirty"))
         # Make the worktree dirty so a plain remove is refused.
         (wt / "untracked.txt").write_text("x", encoding="utf-8")
         with pytest.raises(WorktreeError, match="git worktree remove failed"):
-            git_cap.git(WorktreeRequest(action="remove", path=str(wt)))
-        res = git_cap.git(WorktreeRequest(action="remove", path=str(wt), force=True))
+            git_cap.remove(WorktreeRequest(path=str(wt)))
+        res = git_cap.remove(WorktreeRequest(path=str(wt), force=True))
         assert res.exit_code == 0
         assert not wt.exists()
-
-
-# ─── unknown action ──────────────────────────────────────────────────
-
-
-class TestUnknownAction:
-    def test_unknown_action_raises_usage(self, git_cap):
-        with pytest.raises(WorktreeUsageError, match="unsupported action"):
-            git_cap.git(WorktreeRequest(action="bogus"))

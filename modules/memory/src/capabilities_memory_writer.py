@@ -35,7 +35,7 @@ class CapabilitiesWriter(IMemoryWriterProtocol):
 
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
-    def update(self, spec: Any) -> MemoryResult:
+    def update(self, spec: UpdateSpec | dict[str, Any]) -> MemoryResult:
         if isinstance(spec, dict):
             spec = UpdateSpec(data=spec)
         if not isinstance(spec, UpdateSpec) or not spec.data:

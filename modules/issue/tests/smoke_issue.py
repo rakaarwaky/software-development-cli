@@ -14,4 +14,4 @@ class TestIssueSmoke:
 
         feature = create_issue_feature()
         assert feature is not None
-        assert callable(getattr(feature, "dispatch", None))
+        assert callable(getattr(feature, "execute", None))

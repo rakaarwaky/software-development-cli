@@ -18,7 +18,9 @@ from worktree.src.contract_worktree_protocol import (
 
 
 def _make_capabilities():
-    from worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
+    from worktree.src.capabilities_worktree_coordinator import (
+        CapabilitiesWorktreeCoordinator,
+    )
     from worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
     from worktree.src.capabilities_worktree_manifest import (
         CapabilitiesWorktreeManifest,
@@ -38,7 +40,7 @@ def _make_agent():
 
 
 class TestIWorktreeGitProtocol:
-    """IWorktreeGitProtocol contract: git method exists."""
+    """IWorktreeGitProtocol contract: typed git methods exist."""
 
     def test_capabilities_worktree_git_implements_protocol(self) -> None:
         from worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
@@ -46,16 +48,17 @@ class TestIWorktreeGitProtocol:
         cap = CapabilitiesWorktreeGit()
         assert isinstance(cap, IWorktreeGitProtocol)
 
-    def test_capabilities_worktree_git_has_git_method(self) -> None:
+    def test_capabilities_worktree_git_has_git_methods(self) -> None:
         from worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
 
         cap = CapabilitiesWorktreeGit()
-        assert hasattr(cap, "git")
-        assert callable(cap.git)
+        for method in ("add", "remove", "list_worktrees"):
+            assert hasattr(cap, method)
+            assert callable(getattr(cap, method))
 
 
 class TestIWorktreeManifestProtocol:
-    """IWorktreeManifestProtocol contract: manifest method exists."""
+    """IWorktreeManifestProtocol contract: typed manifest methods exist."""
 
     def test_capabilities_worktree_manifest_implements_protocol(self) -> None:
         from worktree.src.capabilities_worktree_manifest import (
@@ -65,14 +68,15 @@ class TestIWorktreeManifestProtocol:
         cap = CapabilitiesWorktreeManifest()
         assert isinstance(cap, IWorktreeManifestProtocol)
 
-    def test_capabilities_worktree_manifest_has_manifest_method(self) -> None:
+    def test_capabilities_worktree_manifest_has_manifest_methods(self) -> None:
         from worktree.src.capabilities_worktree_manifest import (
             CapabilitiesWorktreeManifest,
         )
 
         cap = CapabilitiesWorktreeManifest()
-        assert hasattr(cap, "manifest")
-        assert callable(cap.manifest)
+        for method in ("ls", "write", "read", "remove", "set_status"):
+            assert hasattr(cap, method)
+            assert callable(getattr(cap, method))
 
 
 class TestICapabilitiesProtocol:

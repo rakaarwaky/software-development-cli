@@ -134,8 +134,6 @@ SECTION_RECENT_RUNS_RE: Final = re.compile(r"^##\s+Recent Runs\s*$")
 CATEGORY_RE: Final = re.compile(r"^###\s+(.+?)\s*$")
 ISSUE_RE: Final = re.compile(r"^-\s+(.+?)\s+\(seen\s+(\d+)\s+times?\)\s*$")
 RUN_RE: Final = re.compile(r"^###\s+(\d{4}-\d{2}-\d{2})\s*[\u2014\u2013-]\s*(.+?)\s*$")
-#: A run body line recording the workflow provenance.
-WORKFLOW_LINE_RE: Final = re.compile(r"^- \*\*Workflow\*\*: (.+)$")
 PUNCT_TAIL_RE: Final = re.compile(r"[.;:,!?\s]+$")
 WHITESPACE_RE: Final = re.compile(r"\s+")
 

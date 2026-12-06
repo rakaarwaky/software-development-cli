@@ -47,10 +47,6 @@ class IssueAgent(IIssueAggregate):
             f"scan, open"
         )
 
-    # Backward-compat alias: the aggregate was historically exposed as
-    # ``dispatch``; ``execute`` is the canonical name in the contract.
-    dispatch = execute
-
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 
     @classmethod

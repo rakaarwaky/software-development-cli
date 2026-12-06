@@ -251,3 +251,19 @@ def git_output(*args: str) -> str | None:
         return None
     out = result.stdout.strip()
     return out or None
+
+
+def run_git(
+    args: list[str],
+    cwd: str | None = None,
+    timeout: int = GIT_TIMEOUT_SECONDS,
+) -> subprocess.CompletedProcess[str]:
+    """Run a git command, capturing stdout/stderr. Raises OSError/TimeoutExpired on failure."""
+    return subprocess.run(  # nosec: git args are internally built
+        [_git_executable(), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=cwd,
+        timeout=timeout,
+    )

@@ -7,6 +7,7 @@ Receives the two protocol seams via DI; performs no I/O directly.
 
 from __future__ import annotations
 
+from shared.src.taxonomy_sdc_constant import WORKTREE_DIR_SUBDIR
 from shared.src.utility_sdc_common import repo_slug
 from worktree.src.contract_worktree_protocol import (
     ICapabilitiesProtocol,
@@ -18,7 +19,6 @@ from worktree.src.taxonomy_worktree_request import (
     WorktreeResult,
 )
 from worktree.src.utility_worktree_helper import (
-    WORKTREE_DIR_SUBDIR,
     manifest_path,
     worktree_root,
 )
@@ -44,24 +44,15 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
         name = request.name
         target = manifest_path(repo, name)
         if target.exists():
-            data = self._manifest.manifest(
-                WorktreeRequest(action="read", repo=repo, name=name)
-            )
+            data = self._manifest.read(WorktreeRequest(repo=repo, name=name))
             return WorktreeResult(payload=data.payload, exit_code=0)
         path = self._worktree_path(repo, name)
         branch = request.branch or name
-        self._git.git(
+        self._git.add(WorktreeRequest(path=path, branch=branch))
+        data = self._manifest.write(
             WorktreeRequest(
-                action="add",
-                path=path,
-                branch=branch,
-            )
-        )
-        data = self._manifest.manifest(
-            WorktreeRequest(
-                action="write",
-                repo=repo,
                 name=name,
+                repo=repo,
                 path=path,
                 branch=branch,
                 parent=repo,
@@ -72,18 +63,14 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
     def remove(self, request: WorktreeRequest) -> WorktreeResult:
         repo = self._resolve_repo(request)
         name = request.name
-        data = self._manifest.manifest(
-            WorktreeRequest(action="read", repo=repo, name=name)
-        ).payload
+        data = self._manifest.read(WorktreeRequest(repo=repo, name=name)).payload
         path = str(data["path"])
-        self._git.git(WorktreeRequest(action="remove", path=path, force=True))
-        removed = self._manifest.manifest(
-            WorktreeRequest(action="remove", repo=repo, name=name)
-        )
+        self._git.remove(WorktreeRequest(path=path, force=True))
+        removed = self._manifest.remove(WorktreeRequest(repo=repo, name=name))
         return WorktreeResult(payload=removed.payload, exit_code=0)
 
     def ls(self, request: WorktreeRequest) -> WorktreeResult:
-        return self._manifest.manifest(request)
+        return self._manifest.ls(request)
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

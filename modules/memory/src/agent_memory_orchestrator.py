@@ -16,7 +16,6 @@ from memory.src.contract_memory_protocol import (
 from memory.src.taxonomy_memory_request import (
     MemoryRequest,
     MemoryResult,
-    UpdateSpec,
 )
 from shared.src.taxonomy_sdc_error import SpecError
 from shared.src.taxonomy_sdc_vo import PatternCategory, PatternCount
@@ -56,20 +55,11 @@ class AgentMemory(IMemoryAggregate):
             category = PatternCategory(request.category) if request.category else None
             return self._top.top(n, category)
         if request.action == "update":
-            return self._writer.update(self._as_update_spec(request.spec))
+            return self._writer.update(request.spec)
         raise SpecError(
             f"memory: unknown action {request.action!r}; "
             "expected 'path', 'read', 'top', or 'update'"
         )
-
-    @staticmethod
-    def _as_update_spec(spec: object) -> UpdateSpec:
-        """Coerce a raw dict into an ``UpdateSpec``."""
-        if isinstance(spec, UpdateSpec):
-            return spec
-        if isinstance(spec, dict):
-            return UpdateSpec(data=spec)
-        raise SpecError("update spec must be an UpdateSpec or a dict")
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

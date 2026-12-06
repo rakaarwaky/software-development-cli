@@ -23,8 +23,18 @@ class IWorktreeGitProtocol(ABC):
     """Git worktree subprocess capability seam."""
 
     @abstractmethod
-    def git(self, request: WorktreeRequest) -> WorktreeResult:
-        """Run a git worktree add/remove/list --porcelain operation."""
+    def add(self, request: WorktreeRequest) -> WorktreeResult:
+        """Create a git worktree at ``request.path``."""
+        ...
+
+    @abstractmethod
+    def remove(self, request: WorktreeRequest) -> WorktreeResult:
+        """Remove a git worktree at ``request.path``."""
+        ...
+
+    @abstractmethod
+    def list_worktrees(self) -> WorktreeResult:
+        """List git worktrees via ``git worktree list --porcelain``."""
         ...
 
 
@@ -32,8 +42,28 @@ class IWorktreeManifestProtocol(ABC):
     """Worktree manifest capability seam."""
 
     @abstractmethod
-    def manifest(self, request: WorktreeRequest) -> WorktreeResult:
-        """Read, write, or transition a worktree manifest entry."""
+    def ls(self, request: WorktreeRequest) -> WorktreeResult:
+        """List worktree manifest entries, optionally filtered by ``request.repo``."""
+        ...
+
+    @abstractmethod
+    def write(self, request: WorktreeRequest) -> WorktreeResult:
+        """Persist a worktree manifest entry."""
+        ...
+
+    @abstractmethod
+    def read(self, request: WorktreeRequest) -> WorktreeResult:
+        """Read a worktree manifest entry."""
+        ...
+
+    @abstractmethod
+    def remove(self, request: WorktreeRequest) -> WorktreeResult:
+        """Delete a worktree manifest entry and return its last payload."""
+        ...
+
+    @abstractmethod
+    def set_status(self, request: WorktreeRequest) -> WorktreeResult:
+        """Transition a worktree manifest status."""
         ...
 
 

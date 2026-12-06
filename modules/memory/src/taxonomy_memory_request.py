@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass(frozen=True)
+class UpdateSpec:
+    """A parsed JSON memory-update spec (patterns + optional run)."""
+
+    data: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -10,23 +18,15 @@ class MemoryRequest:
     """Request dispatched to the memory capability.
 
     ``action`` is one of ``path``, ``read``, ``top``, ``update``.
-    For ``update``, ``spec`` holds the parsed JSON dict (from
-    stdin or ``--file``). For ``top``, ``n`` and ``category`` hold the
-    top-N query parameters.
+    For ``update``, ``spec`` holds the parsed ``UpdateSpec`` (or raw
+    dict from tests/callers). For ``top``, ``n`` and ``category`` hold
+    the top-N query parameters.
     """
 
     action: str
-    spec: dict = field(default_factory=dict)
-    file: str = ""
+    spec: UpdateSpec | dict[str, Any] = field(default_factory=dict)
     n: int = 10
     category: str = ""
-
-
-@dataclass(frozen=True)
-class UpdateSpec:
-    """A parsed JSON memory-update spec (patterns + optional run)."""
-
-    data: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

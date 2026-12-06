@@ -53,9 +53,6 @@ class IssueContext:
     artifact_dir: Path
     discovery: Path
     scan_out: Path
-    classify_out: Path
-    ledger: Path
-    report: Path
 
 
 @dataclass(frozen=True)

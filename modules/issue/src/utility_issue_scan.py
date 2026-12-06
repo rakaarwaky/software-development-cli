@@ -149,7 +149,7 @@ def _is_aspect_detail_table(headers: list[str]) -> bool:
     return "aspect" in names and "detail" in names
 
 
-def _aspect_rows(headers: list[str], data: list[list[str]]) -> dict[str, str]:
+def _aspect_rows(data: list[list[str]]) -> dict[str, str]:
     """Map an Aspect|Detail table's row labels (first column) to values."""
     out: dict[str, str] = {}
     for cells in data:
@@ -182,7 +182,6 @@ def parse_doc(
     doc_rel: str,
     text: str,
     feature: str,
-    feature_dir: str,
 ) -> ParsedDoc:
     """Parse one spec doc.
 
@@ -268,7 +267,7 @@ def parse_doc(
                     )
         elif entry and section in ENTRY_SECTIONS and _is_aspect_detail_table(headers):
             entry_id, entry_title = entry
-            aspects = _aspect_rows(headers, data)
+            aspects = _aspect_rows(data)
             if section == "roadmap status":
                 # A Roadmap Status PR entry is a feature-index claim: the
                 # roll-up state comes from its State row, the feature key
@@ -614,7 +613,7 @@ def run_scan(
                     {"doc": doc_rel, "rows": [], "warning": f"unreadable: {doc_rel}"}
                 )
                 continue
-            parsed = parse_doc(doc_rel, text, name, dir_rel)
+            parsed = parse_doc(doc_rel, text, name)
             doc_warnings = parsed.warnings
             doc_rollups = parsed.rollups
             rows = parsed.rows

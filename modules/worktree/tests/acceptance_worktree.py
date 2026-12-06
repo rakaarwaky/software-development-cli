@@ -8,7 +8,9 @@ from __future__ import annotations
 from worktree.src.taxonomy_worktree_request import WorktreeRequest
 
 from modules.worktree.src.agent_worktree_orchestrator import WorktreeAgent
-from modules.worktree.src.capabilities_worktree_coordinator import CapabilitiesWorktreeCoordinator
+from modules.worktree.src.capabilities_worktree_coordinator import (
+    CapabilitiesWorktreeCoordinator,
+)
 from modules.worktree.src.capabilities_worktree_git import CapabilitiesWorktreeGit
 from modules.worktree.src.capabilities_worktree_manifest import (
     CapabilitiesWorktreeManifest,
@@ -33,6 +35,10 @@ class TestFRWORKTREE001Acceptance:
             "worktree.src.capabilities_worktree_coordinator.worktree_root",
             lambda: tmp_path,
         )
+        monkeypatch.setattr(
+            "worktree.src.utility_worktree_helper.worktree_root",
+            lambda: tmp_path,
+        )
         add = agent.execute(WorktreeRequest(action="create", name="acceptance"))
         assert add.exit_code == 0
 
@@ -49,9 +55,8 @@ class TestFRWORKTREE002Acceptance:
             lambda: tmp_path,
         )
         cap = CapabilitiesWorktreeManifest()
-        write_result = cap.manifest(
+        write_result = cap.write(
             WorktreeRequest(
-                action="write",
                 repo="my-repo",
                 name="my-worktree",
                 path=str(tmp_path / "wt"),
@@ -60,7 +65,5 @@ class TestFRWORKTREE002Acceptance:
             )
         )
         assert write_result.payload["name"] == "my-worktree"
-        read_result = cap.manifest(
-            WorktreeRequest(action="read", repo="my-repo", name="my-worktree")
-        )
+        read_result = cap.read(WorktreeRequest(repo="my-repo", name="my-worktree"))
         assert read_result.payload["status"] in ("active", "idle")

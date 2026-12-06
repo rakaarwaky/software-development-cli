@@ -3,11 +3,10 @@
 Covers the JSON manifest capability:
 - write persists a manifest at ~/develop/<repo>/worktrees/<name>.json
 - read round-trips the manifest
-- set-status transitions active <-> idle
+- set_status transitions active <-> idle
 - remove deletes the manifest
 - ls lists manifests (optionally filtered by repo)
 - missing / malformed manifest -> WorktreeSpecError
-- unknown action -> WorktreeUsageError
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ from shared.src.taxonomy_sdc_constant import (
 )
 from shared.src.taxonomy_sdc_error import (
     WorktreeSpecError,
-    WorktreeUsageError,
 )
 from worktree.src.capabilities_worktree_manifest import (
     CapabilitiesWorktreeManifest,
@@ -51,7 +49,6 @@ def isolated_home(tmp_path, monkeypatch):
 
 def _write_req(**kw) -> WorktreeRequest:
     base = {
-        "action": "write",
         "repo": "my-repo",
         "name": "feature-a",
         "path": "/tmp/wt/feature-a",
@@ -66,7 +63,7 @@ def _write_req(**kw) -> WorktreeRequest:
 
 class TestWriteRead:
     def test_write_persists_manifest(self, manifest_cap, isolated_home):
-        result = manifest_cap.manifest(_write_req())
+        result = manifest_cap.write(_write_req())
         assert result.exit_code == 0
         expected = (
             isolated_home
@@ -85,18 +82,14 @@ class TestWriteRead:
         assert data["created_at"]  # non-empty timestamp
 
     def test_read_round_trips(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req())
-        result = manifest_cap.manifest(
-            WorktreeRequest(action="read", repo="my-repo", name="feature-a")
-        )
+        manifest_cap.write(_write_req())
+        result = manifest_cap.read(WorktreeRequest(repo="my-repo", name="feature-a"))
         assert result.payload["name"] == "feature-a"
         assert result.payload["branch"] == "feature-a"
 
     def test_read_missing_raises_spec(self, manifest_cap, isolated_home):
         with pytest.raises(WorktreeSpecError, match="manifest not found"):
-            manifest_cap.manifest(
-                WorktreeRequest(action="read", repo="my-repo", name="ghost")
-            )
+            manifest_cap.read(WorktreeRequest(repo="my-repo", name="ghost"))
 
     def test_malformed_manifest_raises_spec(self, manifest_cap, isolated_home):
         path = (
@@ -109,9 +102,7 @@ class TestWriteRead:
         path.parent.mkdir(parents=True)
         path.write_text("{not json", encoding="utf-8")
         with pytest.raises(WorktreeSpecError, match="invalid JSON"):
-            manifest_cap.manifest(
-                WorktreeRequest(action="read", repo="my-repo", name="bad")
-            )
+            manifest_cap.read(WorktreeRequest(repo="my-repo", name="bad"))
 
     def test_missing_required_field_raises_spec(self, manifest_cap, isolated_home):
         path = (
@@ -124,9 +115,7 @@ class TestWriteRead:
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps({"name": "x"}), encoding="utf-8")
         with pytest.raises(WorktreeSpecError, match="missing required field"):
-            manifest_cap.manifest(
-                WorktreeRequest(action="read", repo="my-repo", name="incomplete")
-            )
+            manifest_cap.read(WorktreeRequest(repo="my-repo", name="incomplete"))
 
 
 # ─── status transitions ──────────────────────────────────────────────
@@ -134,10 +123,9 @@ class TestWriteRead:
 
 class TestStatusTransitions:
     def test_set_status_idle_then_active(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req())
-        idle = manifest_cap.manifest(
+        manifest_cap.write(_write_req())
+        idle = manifest_cap.set_status(
             WorktreeRequest(
-                action="set-status",
                 repo="my-repo",
                 name="feature-a",
                 status=WORKTREE_STATUS_IDLE,
@@ -145,9 +133,8 @@ class TestStatusTransitions:
         )
         assert idle.payload["status"] == WORKTREE_STATUS_IDLE
 
-        active = manifest_cap.manifest(
+        active = manifest_cap.set_status(
             WorktreeRequest(
-                action="set-status",
                 repo="my-repo",
                 name="feature-a",
                 status=WORKTREE_STATUS_ACTIVE,
@@ -156,11 +143,10 @@ class TestStatusTransitions:
         assert active.payload["status"] == WORKTREE_STATUS_ACTIVE
 
     def test_invalid_status_raises_spec(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req())
+        manifest_cap.write(_write_req())
         with pytest.raises(WorktreeSpecError, match="invalid status"):
-            manifest_cap.manifest(
+            manifest_cap.set_status(
                 WorktreeRequest(
-                    action="set-status",
                     repo="my-repo",
                     name="feature-a",
                     status="bogus",
@@ -173,9 +159,9 @@ class TestStatusTransitions:
 
 class TestRemove:
     def test_remove_deletes_manifest(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req())
-        removed = manifest_cap.manifest(
-            WorktreeRequest(action="remove", repo="my-repo", name="feature-a")
+        manifest_cap.write(_write_req())
+        removed = manifest_cap.remove(
+            WorktreeRequest(repo="my-repo", name="feature-a")
         )
         assert removed.payload["name"] == "feature-a"
         expected = (
@@ -189,9 +175,7 @@ class TestRemove:
 
     def test_remove_missing_raises_spec(self, manifest_cap, isolated_home):
         with pytest.raises(WorktreeSpecError, match="manifest not found"):
-            manifest_cap.manifest(
-                WorktreeRequest(action="remove", repo="my-repo", name="ghost")
-            )
+            manifest_cap.remove(WorktreeRequest(repo="my-repo", name="ghost"))
 
 
 # ─── ls ──────────────────────────────────────────────────────────────
@@ -199,29 +183,20 @@ class TestRemove:
 
 class TestList:
     def test_ls_lists_all_manifests(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req(name="a"))
-        manifest_cap.manifest(_write_req(name="b", path="/tmp/wt/b"))
-        result = manifest_cap.manifest(WorktreeRequest(action="ls"))
+        manifest_cap.write(_write_req(name="a"))
+        manifest_cap.write(_write_req(name="b", path="/tmp/wt/b"))
+        result = manifest_cap.ls(WorktreeRequest())
         names = {w["name"] for w in result.payload["worktrees"]}
         assert names == {"a", "b"}
         assert result.payload["count"] == 2
 
     def test_ls_filters_by_repo(self, manifest_cap, isolated_home):
-        manifest_cap.manifest(_write_req(repo="r1", name="a"))
-        manifest_cap.manifest(_write_req(repo="r2", name="b"))
-        result = manifest_cap.manifest(WorktreeRequest(action="ls", repo="r1"))
+        manifest_cap.write(_write_req(repo="r1", name="a"))
+        manifest_cap.write(_write_req(repo="r2", name="b"))
+        result = manifest_cap.ls(WorktreeRequest(repo="r1"))
         names = {w["name"] for w in result.payload["worktrees"]}
         assert names == {"a"}
 
     def test_ls_empty_when_no_root(self, manifest_cap, isolated_home):
-        result = manifest_cap.manifest(WorktreeRequest(action="ls"))
+        result = manifest_cap.ls(WorktreeRequest())
         assert result.payload == {"worktrees": [], "count": 0}
-
-
-# ─── unknown action ──────────────────────────────────────────────────
-
-
-class TestUnknownAction:
-    def test_unknown_action_raises_usage(self, manifest_cap):
-        with pytest.raises(WorktreeUsageError, match="unsupported action"):
-            manifest_cap.manifest(WorktreeRequest(action="bogus"))

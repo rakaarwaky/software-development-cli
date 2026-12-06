@@ -10,6 +10,7 @@ One file for the memory feature declaring 4 rich capability seams:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 from memory.src.taxonomy_memory_request import (
     MemoryResult,
@@ -45,7 +46,7 @@ class IMemoryWriterProtocol(ABC):
     """Exclusive-lock update capability seam for the memory file."""
 
     @abstractmethod
-    def update(self, spec: UpdateSpec) -> MemoryResult:
+    def update(self, spec: UpdateSpec | dict[str, Any]) -> MemoryResult:
         """Merge a run spec into the memory file under exclusive lock; return stats."""
         ...
 

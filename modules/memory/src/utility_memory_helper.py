@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from shared.src.taxonomy_sdc_constant import (
+    _SLUG_DASH_RE,
+    _SLUG_INVALID_RE,
     CASE_INSENSITIVE_HOSTS,
     CATEGORY_RE,
     DEFAULT_HEADER,
@@ -171,10 +173,8 @@ def _repo_slug() -> str:
 
 def _slugify(name: str) -> str:
     """Slugify ``name`` to lowercase-alphanumeric-plus-dash."""
-    _invalid_re = re.compile(r"[^a-z0-9-]+")
-    _dash_re = re.compile(r"-{2,}")
-    slug = _invalid_re.sub("-", name.lower()).strip("-")
-    return _dash_re.sub("-", slug)
+    slug = _SLUG_INVALID_RE.sub("-", name.lower()).strip("-")
+    return _SLUG_DASH_RE.sub("-", slug)
 
 
 def _git_output(*args: str) -> str | None:

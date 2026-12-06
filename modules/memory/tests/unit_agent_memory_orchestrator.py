@@ -143,7 +143,7 @@ class TestAgentMemoryDispatch:
         res = agent.execute(req)
         assert res.file == "/tmp/memory/repo.md"
         assert res.stats == {"new_patterns": 1}
-        assert writer_cap.last_spec.data == spec
+        assert writer_cap.last_spec == spec
 
     def test_unknown_action_raises_spec_error(self, agent: AgentMemory) -> None:
         req = MemoryRequest(action="invalid_action")

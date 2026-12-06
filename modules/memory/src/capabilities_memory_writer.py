@@ -6,7 +6,6 @@ under exclusive flock, rendering the new markdown atomically.
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from memory.src.contract_memory_protocol import IMemoryWriterProtocol
@@ -84,13 +83,10 @@ class CapabilitiesWriter(IMemoryWriterProtocol):
             )
         finally:
             release_lock(fd)
-            # Remove the lock file after releasing the flock. Safe: any
-            # concurrent waiter that opened the file before unlinking still
-            # holds a valid fd to the unlinked inode.
-            try:
-                os.unlink(str(lock_path))
-            except OSError:
-                pass
+            # Lock file persists: flock serializes on the inode, and a
+            # persistent file avoids the re-create race where two O_CREAT
+            # waiters get different inodes and hold "exclusive" locks
+            # simultaneously.
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 

@@ -8,6 +8,7 @@ Receives the two protocol seams via DI; performs no I/O directly.
 from __future__ import annotations
 
 from shared.src.taxonomy_sdc_constant import WORKTREE_DIR_SUBDIR
+from shared.src.taxonomy_sdc_error import WorktreeUsageError
 from shared.src.utility_sdc_common import repo_slug
 from worktree.src.contract_worktree_protocol import (
     ICapabilitiesProtocol,
@@ -63,10 +64,15 @@ class CapabilitiesWorktreeCoordinator(ICapabilitiesProtocol):
     def remove(self, request: WorktreeRequest) -> WorktreeResult:
         repo = self._resolve_repo(request)
         name = request.name
-        data = self._manifest.read(WorktreeRequest(repo=repo, name=name)).payload
-        path = str(data["path"])
-        self._git.remove(WorktreeRequest(path=path, force=True))
+        target = manifest_path(repo, name)
+        if not target.exists():
+            raise WorktreeUsageError(
+                f"worktree: manifest not found: {name} (repo: {repo})"
+            )
+        data = self._manifest.read(WorktreeRequest(repo=repo, name=name))
+        path = str(data.payload["path"])
         removed = self._manifest.remove(WorktreeRequest(repo=repo, name=name))
+        self._git.remove(WorktreeRequest(path=path, force=request.force))
         return WorktreeResult(payload=removed.payload, exit_code=0)
 
     def ls(self, request: WorktreeRequest) -> WorktreeResult:

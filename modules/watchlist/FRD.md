@@ -40,8 +40,8 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
   entry matching repo name `R` (empty array when no match).
 - `add` merges the provided fields into the entry matching `name`; when no
   entry exists, a new one is created. Unspecified fields are preserved.
-- `remove` drops the entry matching `name`; a missing entry raises
-  `WatchlistError`.
+- `remove` drops the entry matching `name`; a missing entry is a no-op
+  (`removed=False`, exit 0), consistent with the host cleanup convention.
 - The loader tries a strict JSON parse first; on failure it strips
   `,<close>` pairs and retries; if that still fails it raises
   `WatchlistError` with the verbatim error.
@@ -50,7 +50,7 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
 
 #### Edge Cases
 - Trailing comma before `}` or `]` → loaded via the fallback parser.
-- `remove` of an absent entry → `WatchlistError` (exit code 1), file unchanged.
+- `remove` of an absent entry → no-op, exit 0 (`removed: false`), file unchanged.
 - `add` of an existing entry → no duplicate appended.
 - Missing `repo.json` → `WatchlistError` (exit code 1).
 
@@ -62,7 +62,7 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
 | **Protocol** | `IWatchlistListProtocol`, `IWatchlistAddProtocol`, `IWatchlistRemoveProtocol` |
 | **Method** | `list_(request)`, `add(request)`, `remove(request)` |
 | **Event** | none |
-| **Error** | `WatchlistError` (exit 1) for missing/invalid `repo.json` or missing remove target; `WatchlistUsageError` (exit 2) for unknown action |
+| **Error** | `WatchlistError` (exit 1) for missing/invalid `repo.json`; `WatchlistUsageError` (exit 2) for unknown action |
 
 #### Test
 | Context | When Action | Then Observable Result |
@@ -73,6 +73,7 @@ trailing-comma-tolerant parser and saved atomically (temp file + rename).
 | New entry | `sdc watchlist add --name n --path p --url u --branch b --ci-yaml need-setup --mergify-yaml need-setup --release-yaml need-setup` | Entry created with all fields; JSON `{action: "add", entry: {...}}`; exit 0 |
 | Existing entry, partial update | `sdc watchlist add --name n --release-yaml ready` | Entry merged: `release.yaml` updated, other fields preserved; exit 0 |
 | Entry present | `sdc watchlist remove --name n` | Entry dropped; JSON `{action: "remove", removed: true}`; exit 0 |
+| Entry absent | `sdc watchlist remove --name n` | No-op; JSON `{action: "remove", removed: false}`; exit 0 |
 | Trailing-comma file | `sdc watchlist list` | Loaded via fallback; exit 0 |
 | No repo.json | `sdc watchlist list` | JSON error to stderr; exit 1 |
 | Unknown action | `sdc watchlist bogus` | JSON error to stderr; exit 2 |

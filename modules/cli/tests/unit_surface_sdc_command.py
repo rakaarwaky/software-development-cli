@@ -250,7 +250,9 @@ def test_unwired_planner_exits_one_not_two():
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 1, f"expected exit 1, got {code}"
-    assert "planner capability not wired" in err.getvalue()
+    err_data = json.loads(err.getvalue())
+    assert err_data["class"] == "PlanNotWiredError"
+    assert "planner capability not wired" in err_data["error"]
 
 
 def test_unknown_subcommand_exits_two():
@@ -319,7 +321,9 @@ def test_unexpected_error_prints_error_exits_one():
     finally:
         sys.stdout, sys.stderr = old_out, old_err
     assert code == 1
-    assert "boom" in err.getvalue()
+    err_data = json.loads(err.getvalue())
+    assert err_data["class"] == "TypeError"
+    assert "boom" in err_data["error"]
 
 
 # ── new behavior contracts ──────────────────────────────────────────────
@@ -375,8 +379,10 @@ def test_bad_json_via_file_names_the_file_in_error():
         finally:
             sys.stdout, sys.stderr = old_out, old_err
         assert code == 4
-        assert f"invalid JSON in {bad_file.name}" in err.getvalue()
-        assert "stdin" not in err.getvalue()
+        err_data = json.loads(err.getvalue())
+        assert err_data["class"] == "SpecError"
+        assert f"invalid JSON in {bad_file.name}" in err_data["error"]
+        assert "stdin" not in err_data["error"]
     finally:
         os.unlink(bad_file.name)
 

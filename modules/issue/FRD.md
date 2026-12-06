@@ -66,6 +66,8 @@ only scans state and opens issues.
 - A missing file returns exit code 1 with `{"violations": ["file not found: ..."]}`.
 - Malformed JSON returns exit code 1 with `{"violations": ["invalid JSON: ..."]}`.
 - `GhAuthError` / `GhRateLimited` returns exit code 1.
+- Valid input opens GitHub issues immediately and irreversibly; no dry-run mode.
+  Callers should validate issue.json out-of-band before invoking `sdc issue open`.
 
 #### Technical Specification
 | Aspect | Detail |

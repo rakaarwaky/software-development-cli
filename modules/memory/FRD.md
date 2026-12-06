@@ -147,7 +147,7 @@ The feature shall merge a run specification into the memory markdown file under 
 - When the number of patterns in a category exceeds `MAX_PATTERNS_PER_CATEGORY` (25), the feature shall sort by descending count then ascending description and truncate the lowest-count entries.
 - When the number of recent runs exceeds `MAX_RECENT_RUNS` (20), the feature shall drop the oldest entries.
 - The memory file shall be written atomically via `tempfile.mkstemp` + `os.replace`, with mode `0o600`; the parent directory shall be `fsync`-ed after the rename for crash durability.
-- The lock file shall be deleted after `flock` is released; any concurrent waiter that opened the file before deletion holds a valid fd to the unlinked inode.
+- The lock file shall persist across invocations; `flock` serializes on the inode, and a persistent file avoids the re-create race where two `O_CREAT` waiters get different inodes and hold "exclusive" locks simultaneously.
 - The return payload shall include `file` (absolute path), `existed_before` (boolean), `stats` (merge counters), `total_categories`, `total_patterns`, and `total_recent_runs`.
 
 #### Edge Cases

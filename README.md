@@ -52,7 +52,7 @@ Repo watchlist, sibling of the host helper.
 
 - `list [--repo R]`: read `~/develop/repo.json` (trailing-comma tolerant). Without `--repo`, lists all entries; with `--repo R`, returns only the entry matching that repo name. Prints `{action: "list", repos: [...]}`.
 - `add --name N [--path P] [--url U] [--branch B] [--ci-yaml Y] [--mergify-yaml M] [--release-yaml R]`: create or update a repo entry. `--name` is required; all other flags are optional. When the entry already exists, only the provided fields are merged into it — unspecified fields are preserved. Prints `{action: "add", entry: {...}}`.
-- `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. The `--name` flag is required. Prints `{action: "remove", removed: true}`. Raises `WatchlistError` (exit 1) when the entry is absent.
+- `remove --name N`: drop the entry matching `--name` from `~/develop/repo.json`. The `--name` flag is required. Prints `{action: "remove", removed: true}` when the entry was present, `{action: "remove", removed: false}` when it was absent (idempotent no-op, exit 0).
 
 ### `sdc issue scan|open`
 
@@ -63,7 +63,7 @@ Issue-worker pipeline: two user-facing verbs — `scan` and `open`. `scan --path
 
 ### `sdc worktree <create|rm|ls>`
 
-Native git worktree manager (Orca replacement). `create`, `rm`, and `ls` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create --name <name>` takes only the worktree name; the repo slug is derived from the current git toplevel. `rm --name <name>` removes the worktree and its manifest, always forcing the git remove. `ls --repo <slug>` lists manifests for the given repo slug; the flag is required. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
+Native git worktree manager (Orca replacement). `create`, `rm`, and `ls` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create --name <name>` takes only the worktree name; the repo slug is derived from the current git toplevel. `rm --name <name>` removes the worktree and its manifest; the manifest is unlinked before the git worktree is removed so a crash never leaves a stale manifest, and a missing manifest is a usage error (exit 2). `ls --repo <slug>` lists manifests for the given repo slug; the flag is required. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
 
 ## Reference
 

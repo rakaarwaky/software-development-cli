@@ -1,8 +1,8 @@
 """Watchlist remove capability (AES capabilities layer).
 
 Implements IWatchlistRemoveProtocol: remove an entry from the per-user
-repo watchlist ``~/develop/repo.json``. A missing entry raises
-``WatchlistError``.
+repo watchlist ``~/develop/repo.json``. A missing entry is a no-op
+(``removed=False``, exit 0), matching the host cleanup convention.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ class CapabilitiesWatchlistRemove(IWatchlistRemoveProtocol):
             if r.get("name") != request.name
         ]
         if len(data["repos"]) == before:
-            raise WatchlistError(f"watchlist: no entry for {request.name!r}")
+            return WatchlistResult(action="remove", removed=False)
         save_watchlist(path, data)
         return WatchlistResult(action="remove", removed=True)
 

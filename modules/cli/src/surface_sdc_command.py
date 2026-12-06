@@ -16,6 +16,13 @@ Exit-code contract (primary agent-readable state signal):
   4  memory spec error (malformed JSON on stdin, ``SpecError``); plan
      parse error — missing ``## PR Plan`` section or no entries
      (``PlanParseError``)
+
+Classified-error stderr format: every classified exception is emitted as
+a single compact JSON object on stderr —
+``json.dumps({"error": str(exc), "class": type(exc).__name__})`` — with no
+indentation, so consumers of ``sdc`` stderr parse one shape regardless of
+subcommand. The plan report shape (``{"valid", "errors"}``) on stdout is
+the result payload, not an error object, and keeps its own indentation.
 """
 
 from __future__ import annotations
@@ -139,11 +146,6 @@ def _build_parser() -> argparse.ArgumentParser:
         "issue",
         help="Issue-worker pipeline (spec docs -> GitHub issues).",
     )
-    issue.add_argument(
-        "--path",
-        default="",
-        help="Path to the AES repo (default: cwd).",
-    )
     issue_sub = issue.add_subparsers(
         dest="issue_cmd", required=True, metavar="<command>"
     )
@@ -153,7 +155,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     issue_scan.add_argument(
         "--path",
-        default=None,
+        default="",
         help="Path to the AES repo (default: cwd).",
     )
 
@@ -354,11 +356,9 @@ def _dispatch_validate_plan(args: argparse.Namespace) -> int:
 
 def _dispatch_issue(args: argparse.Namespace) -> int:
     if args.issue_cmd == "scan":
-        # Subparser --path (default=None) overrides parent --path (default="").
-        path = args.path if args.path is not None else ""
+        path = args.path or ""
         request = IssueRequest(action="scan", path=path)
     elif args.issue_cmd == "open":
-        # --path here is the issue.json file path (required on the subparser).
         request = IssueRequest(action="open", path=args.path)
     else:
         return 2
@@ -567,7 +567,10 @@ def cmd_sdc(argv: list[str]) -> int:
         IssueUsageError,
         IssueNotWiredError,
     ) as exc:
-        print(f"sdc: {exc}", file=sys.stderr)
+        print(
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except (
         WorktreeError,
@@ -576,28 +579,27 @@ def cmd_sdc(argv: list[str]) -> int:
         WorktreeNotWiredError,
     ) as exc:
         print(
-            json.dumps(
-                {"error": str(exc), "class": type(exc).__name__},
-                indent=2,
-            ),
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
             file=sys.stderr,
         )
         return exc.exit_code
     except (WatchlistUsageError, WatchlistError) as exc:
         print(
-            json.dumps(
-                {"error": str(exc), "class": type(exc).__name__},
-                indent=None,
-                separators=(",", ":"),
-            ),
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
             file=sys.stderr,
         )
         return exc.exit_code
     except LockTimeoutError as exc:
-        print(f"sdc: {exc}", file=sys.stderr)
+        print(
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except SpecError as exc:
-        print(f"sdc: {exc}", file=sys.stderr)
+        print(
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
         return exc.exit_code
     except PlanValidationError as exc:
         print(
@@ -612,10 +614,16 @@ def cmd_sdc(argv: list[str]) -> int:
         )
         return exc.exit_code
     except OSError as exc:
-        print(f"sdc: I/O error: {exc}", file=sys.stderr)
+        print(
+            json.dumps({"error": f"I/O error: {exc}", "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
         return getattr(exc, "exit_code", 1)
     except KeyboardInterrupt:
         raise
     except (ValueError, KeyError, TypeError) as exc:
-        print(f"sdc: unexpected error: {exc}", file=sys.stderr)
+        print(
+            json.dumps({"error": f"unexpected error: {exc}", "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
         return 1

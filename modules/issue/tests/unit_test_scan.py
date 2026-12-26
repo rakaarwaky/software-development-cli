@@ -63,7 +63,7 @@ def _discovery() -> str:
     )
 
 
-from issue.src import utility_issue_scan as scan
+from issue.src.capabilities_issue_scan import parse_doc, run_scan
 
 
 def _run(
@@ -72,7 +72,7 @@ def _run(
     if tmp_path is not None:
         disc_path = tmp_path / "test-discovery.json"
         disc_path.write_text(_discovery(), encoding="utf-8")
-        return scan.run_scan(
+        return run_scan(
             str(REPO_ROOT), str(disc_path), features_filter=features_filter
         )
     # Fallback for callers that don't pass tmp_path
@@ -81,7 +81,7 @@ def _run(
     with tempfile.TemporaryDirectory() as td:
         disc_path = Path(td) / "test-discovery.json"
         disc_path.write_text(_discovery(), encoding="utf-8")
-        return scan.run_scan(
+        return run_scan(
             str(REPO_ROOT), str(disc_path), features_filter=features_filter
         )
 
@@ -163,7 +163,7 @@ def test_unreadable_doc_emits_empty_rows_and_warning(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    result = scan.run_scan(str(REPO_ROOT), str(discovery))
+    result = run_scan(str(REPO_ROOT), str(discovery))
     assert result["docs"] == [
         {
             "doc": "ghost/BACKLOG.md",
@@ -216,7 +216,7 @@ def test_doc_state_line_captured_for_backlog_owned_feature() -> None:
     text = (REPO_ROOT / "modules/featurename" / "BACKLOG.md").read_text(
         encoding="utf-8"
     )
-    parsed = scan.parse_doc(
+    parsed = parse_doc(
         "modules/featurename/BACKLOG.md",
         text,
         "modules/featurename",
@@ -245,7 +245,7 @@ _AES_ROADMAP = """# ROADMAP — sample
 
 
 def test_roadmap_status_entry_becomes_rollup_claim() -> None:
-    parsed = scan.parse_doc("ROADMAP.md", _AES_ROADMAP, "root")
+    parsed = parse_doc("ROADMAP.md", _AES_ROADMAP, "root")
     assert parsed.rows == []
     assert parsed.ids["fr_referenced"] == []
     assert parsed.rollups == [{"feature": "crates/filesystem", "claimed_state": "Done"}]
@@ -267,7 +267,7 @@ _AES_BACKLOG = """# BACKLOG — filesystem
 
 
 def test_backlog_status_entry_becomes_task_row_without_next_action() -> None:
-    parsed = scan.parse_doc(
+    parsed = parse_doc(
         "crates/filesystem/BACKLOG.md",
         _AES_BACKLOG,
         "crates/filesystem",
@@ -310,7 +310,7 @@ def test_bare_id_entry_heading_without_colon_is_a_row() -> None:
 | --- | --- |
 | PRD.md | spec |
 """
-    parsed = scan.parse_doc(
+    parsed = parse_doc(
         "crates/filesystem/BACKLOG.md",
         text,
         "crates/filesystem",
@@ -345,7 +345,7 @@ def test_entry_table_outside_status_section_is_ignored() -> None:
 | State | Done |
 | Backlog | [BACKLOG.md](crates/x/BACKLOG.md) |
 """
-    parsed = scan.parse_doc("PRD.md", text, "root")
+    parsed = parse_doc("PRD.md", text, "root")
     assert parsed.rows == []
     assert parsed.rollups == []
     assert parsed.warnings == []
@@ -355,7 +355,7 @@ def test_roadmap_status_entry_without_feature_link_warns() -> None:
     text = _AES_ROADMAP.replace(
         "[BACKLOG.md](crates/filesystem/BACKLOG.md)", "BACKLOG.md"
     )
-    parsed = scan.parse_doc("ROADMAP.md", text, "root")
+    parsed = parse_doc("ROADMAP.md", text, "root")
     assert parsed.rows == []
     assert parsed.rollups == []
     assert any("without a feature Backlog link" in w for w in parsed.warnings)
@@ -368,7 +368,7 @@ def test_entry_context_is_scoped_to_its_own_h2() -> None:
     text = _AES_ROADMAP + (
         "\n## Backlog Status\n\n| Aspect | Detail |\n|---|---|\n| State | Ready |\n"
     )
-    parsed = scan.parse_doc("ROADMAP.md", text, "root")
+    parsed = parse_doc("ROADMAP.md", text, "root")
     assert parsed.rollups == [{"feature": "crates/filesystem", "claimed_state": "Done"}]
     assert parsed.rows == []
     assert parsed.warnings == []
@@ -379,7 +379,7 @@ def test_root_group_pr_declared_and_referenced() -> None:
     # Check that root group has pr_declared
     root_group = result["fr_groups"]["root"]
     assert len(root_group["pr_declared"]) > 0
-    parsed = scan.parse_doc(
+    parsed = parse_doc(
         "ROADMAP.md",
         "# ROADMAP\nPR-TEST-001\n\n| ID | State |\n|---|---|\n| PR-TEST-002 | Ready |\n",
         "root",
@@ -415,7 +415,7 @@ def test_parse_doc_ds_dt_pr_backlog_status() -> None:
 | State | Done |
 | Updated | 2026-10-18 |
 """
-    parsed = scan.parse_doc(
+    parsed = parse_doc(
         "crates/filesystem/BACKLOG.md", text, "crates/filesystem"
     )
 

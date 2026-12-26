@@ -20,15 +20,16 @@ from orch.src.taxonomy_orch_request import OrchRequest, OrchResult
 from orch.src.utility_orch_helper import (
     TASK_FAILED,
     TASK_SUCCEEDED,
+    materialize_run_dir,
     orch_usage_error,
     read_signal,
     read_tasks,
     ready_tasks,
+    resolve_run_dir,
     run_lock,
     task_status,
     tasks_path,
     utc_stamp,
-    write_json_file,
     write_tasks,
 )
 
@@ -44,8 +45,6 @@ class CapabilitiesOrchTask(IOrchTaskProtocol):
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def create(self, request: OrchRequest) -> OrchResult:
-        from orch.src.utility_orch_helper import materialize_run_dir
-
         run_dir = materialize_run_dir(request.run_dir, request.repo)
         doc = _parse_tasks_doc(request.tasks)
         # Normalise: ensure every task has an id, subject, and depends_on.
@@ -68,8 +67,6 @@ class CapabilitiesOrchTask(IOrchTaskProtocol):
         )
 
     def list(self, request: OrchRequest) -> OrchResult:
-        from orch.src.utility_orch_helper import resolve_run_dir
-
         run_dir = resolve_run_dir(request.run_dir, request.repo)
         doc = read_tasks(run_dir)
         rows = []
@@ -84,8 +81,6 @@ class CapabilitiesOrchTask(IOrchTaskProtocol):
         return OrchResult(payload={"tasks": rows}, exit_code=0)
 
     def dispatch_ready(self, request: OrchRequest) -> OrchResult:
-        from orch.src.utility_orch_helper import resolve_run_dir
-
         run_dir = resolve_run_dir(request.run_dir, request.repo)
         ready = ready_tasks(run_dir)
         doc = read_tasks(run_dir)
@@ -103,8 +98,6 @@ class CapabilitiesOrchTask(IOrchTaskProtocol):
         )
 
     def settle(self, request: OrchRequest) -> OrchResult:
-        from orch.src.utility_orch_helper import materialize_run_dir
-
         run_dir = materialize_run_dir(request.run_dir, request.repo)
         if not request.task_id:
             raise _usage("orch: task-settle requires --task <id>")

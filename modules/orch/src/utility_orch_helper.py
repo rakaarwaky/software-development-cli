@@ -18,11 +18,10 @@ import os
 import re
 import stat
 import subprocess
-import tempfile
-import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any
 from uuid import uuid4
 
 from shared.src.taxonomy_sdc_error import OrchError
@@ -96,18 +95,25 @@ def _git_repo_slug() -> str:
     try:
         url = subprocess.run(
             ["git", "remote", "get-url", "origin"],
-            capture_output=True, text=True, timeout=5, check=False, shell=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            shell=False,
         ).stdout.strip()
         if url:
-            if url.endswith(".git"):
-                url = url[:-4]
+            url = url.removesuffix(".git")
             for sep in ("/", ":"):
                 url = url.split(sep)[-1]
             if url:
                 return url
         top = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, timeout=5, check=False, shell=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            shell=False,
         ).stdout.strip()
         return top.rsplit("/", 1)[-1] if top else "default"
     except (OSError, subprocess.SubprocessError):
@@ -221,7 +227,9 @@ def read_pid(run_dir: str, worker: str) -> int | None:
         return None
 
 
-def write_pid(run_dir: str, worker: str, pid: int, started_at: float | None = None) -> None:
+def write_pid(
+    run_dir: str, worker: str, pid: int, started_at: float | None = None
+) -> None:
     """Persist the worker's PID and, when given, its start time.
 
     Recording the start epoch (DR-S2-009) lets ``stop``/``teardown``
@@ -281,7 +289,11 @@ def pid_identity_verified(run_dir: str, worker: str, pid: int | None) -> bool:
         return True
     try:
         btime = int(
-            Path("/proc/stat").read_text(encoding="utf-8").split("btime ", 1)[1].splitlines()[0].split()[0]
+            Path("/proc/stat")
+            .read_text(encoding="utf-8")
+            .split("btime ", 1)[1]
+            .splitlines()[0]
+            .split()[0]
         )
     except (OSError, IndexError, ValueError):
         return True
@@ -356,7 +368,12 @@ def read_signal(run_dir: str, worker: str) -> dict[str, Any]:
         outcome = data.get("outcome")
         if outcome != "succeeded":
             outcome = "failed"
-        return {"state": "settled", "outcome": outcome, "summary": data.get("summary", ""), "raw": data}
+        return {
+            "state": "settled",
+            "outcome": outcome,
+            "summary": data.get("summary", ""),
+            "raw": data,
+        }
     return {"state": "running"}
 
 
@@ -597,7 +614,13 @@ def list_gates(run_dir: str) -> list[dict[str, str]]:
             continue
         entry = gates.setdefault(
             gate_id,
-            {"gate": gate_id, "subject": "", "context": "", "resolution": "", "state": "open"},
+            {
+                "gate": gate_id,
+                "subject": "",
+                "context": "",
+                "resolution": "",
+                "state": "open",
+            },
         )
         if suffix == "subject":
             entry["subject"] = path.read_text(encoding="utf-8").strip()
@@ -705,6 +728,8 @@ def ready_tasks(run_dir: str) -> list[str]:
         if task_status(run_dir, tid) in (TASK_SUCCEEDED, TASK_FAILED, TASK_RUNNING):
             continue
         deps = task.get("depends_on", []) or []
-        if all(dep in by_id and task_status(run_dir, dep) == TASK_SUCCEEDED for dep in deps):
+        if all(
+            dep in by_id and task_status(run_dir, dep) == TASK_SUCCEEDED for dep in deps
+        ):
             ready.append(tid)
     return ready

@@ -25,15 +25,15 @@ from orch.src.utility_orch_helper import (
     read_tasks,
     ready_tasks,
     run_lock,
-    tasks_path,
     task_status,
+    tasks_path,
     utc_stamp,
     write_json_file,
     write_tasks,
 )
 
-
 # ─── Block 1: Module Declaration ──────────────────────────────────────
+
 
 class CapabilitiesOrchTask(IOrchTaskProtocol):
     """Task DAG capability over the Run directory."""
@@ -187,7 +187,7 @@ def _outcome_from_signal(run_dir: str, task_id: str) -> str:
         return TASK_FAILED
     return ""
 
+
 def _usage(message: str) -> Exception:
     """Build the classified usage error for this capability."""
     return orch_usage_error(message)
-

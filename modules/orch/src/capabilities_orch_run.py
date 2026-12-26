@@ -18,7 +18,6 @@ from orch.src.utility_orch_helper import (
     ensure_run_dir,
     materialize_run_dir,
     read_json_file,
-    resolve_run_dir,
 )
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
@@ -95,7 +94,7 @@ def _fresh_run_dir(repo: str, objective: str) -> str:
     """
     import time
 
-    from orch.src.utility_orch_helper import _develop_root, default_run_dir
+    from orch.src.utility_orch_helper import default_run_dir
 
     # Reuse the same slug logic as default_run_dir (drop 'current').
     base = default_run_dir(repo or "")

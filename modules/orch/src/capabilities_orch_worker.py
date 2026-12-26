@@ -137,7 +137,6 @@ class CapabilitiesOrchWorker(IOrchWorkerProtocol):
         pid = read_pid(run_dir, worker)
         killed = False
         reused = False
-        confirmed_dead = False
         if pid_alive(pid):
             # DR-S2-009: verify the PID still names the recorded worker
             # before signalling it.
@@ -150,10 +149,8 @@ class CapabilitiesOrchWorker(IOrchWorkerProtocol):
             else:
                 reused = True
             if killed:
-                confirmed_dead = True
                 drop_pid(run_dir, worker)
         else:
-            confirmed_dead = True
             drop_pid(run_dir, worker)
         payload: dict = {"worker": worker, "killed": killed, "pid": pid}
         if reused:

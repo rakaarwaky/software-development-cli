@@ -10,7 +10,6 @@ task-giver" flow.
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -97,8 +96,14 @@ class TestE2eWorkerLane:
         # The two-way lane: the worker's report reached the coordinator inbox.
         inbox = run_dir / "inbox" / "coordinator.jsonl"
         assert inbox.is_file()
-        recs = [json.loads(l) for l in inbox.read_text(encoding="utf-8").splitlines() if l.strip()]
-        assert any(r["type"] == "worker_done" and r["to"] == "coordinator" for r in recs)
+        recs = [
+            json.loads(l)
+            for l in inbox.read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        ]
+        assert any(
+            r["type"] == "worker_done" and r["to"] == "coordinator" for r in recs
+        )
 
         # Coordinator reads its inbox through the surface capability.
         listing = agent.execute(
@@ -118,4 +123,9 @@ class TestE2eWorkerLane:
         )
         worker_inbox = run_dir / "inbox" / "w1.jsonl"
         assert worker_inbox.is_file()
-        assert json.loads(worker_inbox.read_text(encoding="utf-8").splitlines()[-1])["type"] == "reply"
+        assert (
+            json.loads(worker_inbox.read_text(encoding="utf-8").splitlines()[-1])[
+                "type"
+            ]
+            == "reply"
+        )

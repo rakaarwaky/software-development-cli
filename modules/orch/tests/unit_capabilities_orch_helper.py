@@ -15,8 +15,6 @@ import json
 from pathlib import Path
 
 import pytest
-from shared.src.taxonomy_sdc_error import OrchError, OrchUsageError
-from orch.src.taxonomy_orch_request import OrchRequest
 from orch.src.utility_orch_helper import (
     default_run_dir,
     ensure_run_dir,
@@ -24,7 +22,6 @@ from orch.src.utility_orch_helper import (
     inbox_path,
     list_gates,
     materialize_run_dir,
-    read_cursor,
     read_inbox,
     read_pid,
     read_signal,
@@ -37,6 +34,7 @@ from orch.src.utility_orch_helper import (
     write_json_file,
     write_pid,
 )
+from shared.src.taxonomy_sdc_error import OrchError, OrchUsageError
 
 # ─── Run dir ─────────────────────────────────────────────────────────
 
@@ -116,7 +114,9 @@ class TestWorkerSignals:
 
     def test_settled_from_done(self, isolated_home):
         d = materialize_run_dir("", "r")
-        write_json_file(Path(d) / "w1.done.json", {"outcome": "succeeded", "summary": "ok"})
+        write_json_file(
+            Path(d) / "w1.done.json", {"outcome": "succeeded", "summary": "ok"}
+        )
         signal = read_signal(d, "w1")
         assert signal["state"] == "settled"
         assert signal["outcome"] == "succeeded"
@@ -141,7 +141,9 @@ class TestWorkerSignals:
 class TestMailbox:
     def test_send_appends_to_recipient_inbox(self, isolated_home):
         d = materialize_run_dir("", "r")
-        record = send_message(d, to="coordinator", from_agent="worker-1", mtype="worker_done", body="done")
+        record = send_message(
+            d, to="coordinator", from_agent="worker-1", mtype="worker_done", body="done"
+        )
         assert record["to"] == "coordinator"
         assert record["from"] == "worker-1"
         msgs = read_inbox(d, "coordinator")
@@ -159,7 +161,9 @@ class TestMailbox:
         d = materialize_run_dir("", "r")
         # DR-S2-013: an empty worker_done body is a usage error.
         with pytest.raises(OrchUsageError):
-            send_message(d, to="coordinator", from_agent="w", mtype="worker_done", body="   ")
+            send_message(
+                d, to="coordinator", from_agent="w", mtype="worker_done", body="   "
+            )
 
     def test_inbox_empty_when_absent(self, isolated_home):
         d = materialize_run_dir("", "r")
@@ -167,8 +171,20 @@ class TestMailbox:
 
     def test_two_way_round_trip(self, isolated_home):
         d = materialize_run_dir("", "r")
-        send_message(d, to="coordinator", from_agent="worker-1", mtype="worker_done", body="finished")
-        send_message(d, to="worker-1", from_agent="coordinator", mtype="reply", body="good, next task")
+        send_message(
+            d,
+            to="coordinator",
+            from_agent="worker-1",
+            mtype="worker_done",
+            body="finished",
+        )
+        send_message(
+            d,
+            to="worker-1",
+            from_agent="coordinator",
+            mtype="reply",
+            body="good, next task",
+        )
         assert len(read_inbox(d, "worker-1")) == 1
         assert read_inbox(d, "worker-1")[0]["type"] == "reply"
 
@@ -214,7 +230,9 @@ class TestTaskDag:
         )
         assert ready_tasks(d) == ["t1"]
         # settle t1: worker done-signal + recorded status -> t2 becomes ready
-        write_json_file(Path(d) / "t1.done.json", {"outcome": "succeeded", "summary": "ok"})
+        write_json_file(
+            Path(d) / "t1.done.json", {"outcome": "succeeded", "summary": "ok"}
+        )
         doc = read_tasks(d)
         for t in doc["tasks"]:
             if t["id"] == "t1":
@@ -225,7 +243,9 @@ class TestTaskDag:
     def test_task_status_settled_from_worker_done(self, isolated_home):
         d = materialize_run_dir("", "r")
         self._write_tasks(d, [{"id": "t1", "subject": "a", "depends_on": []}])
-        write_json_file(Path(d) / "t1.done.json", {"outcome": "succeeded", "summary": "ok"})
+        write_json_file(
+            Path(d) / "t1.done.json", {"outcome": "succeeded", "summary": "ok"}
+        )
         assert task_status(d, "t1") == "succeeded"
 
     def test_task_status_pending(self, isolated_home):
@@ -263,7 +283,9 @@ class TestTaskDag:
                 {"id": "t2", "subject": "b", "depends_on": ["t1"]},
             ],
         )
-        write_json_file(Path(d) / "t1.done.json", {"outcome": "failed", "summary": "boom"})
+        write_json_file(
+            Path(d) / "t1.done.json", {"outcome": "failed", "summary": "boom"}
+        )
         assert ready_tasks(d) == []
 
     def test_ready_task_without_status_runs_immediately(self, isolated_home):

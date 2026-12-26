@@ -14,7 +14,6 @@ import time
 from pathlib import Path
 
 import pytest
-from shared.src.taxonomy_sdc_error import OrchError, OrchUsageError
 from orch.src.agent_orch_orchestrator import AgentOrch
 from orch.src.capabilities_orch_gate import CapabilitiesOrchGate
 from orch.src.capabilities_orch_mailbox import CapabilitiesOrchMailbox
@@ -23,6 +22,7 @@ from orch.src.capabilities_orch_task import CapabilitiesOrchTask
 from orch.src.capabilities_orch_wait import CapabilitiesOrchWait
 from orch.src.capabilities_orch_worker import CapabilitiesOrchWorker
 from orch.src.taxonomy_orch_request import ORCH_ACTIONS, OrchRequest
+from shared.src.taxonomy_sdc_error import OrchUsageError
 
 
 @pytest.fixture()
@@ -46,7 +46,7 @@ def _action_request(action: str, run_dir: str) -> OrchRequest:
     if action in ("worker-show", "worker-read", "worker-stop", "worker-wait"):
         base.update(worker="ghost")
     if action == "worker-wait":
-        base.update(timeout_s=0, poll_s=1)
+        base.update(timeout_s=1, poll_s=1)
     if action == "worker-start":
         base.update(worker="w1", cli="/bin/true", spec="do x")
     if action in ("gate-create",):
@@ -54,7 +54,11 @@ def _action_request(action: str, run_dir: str) -> OrchRequest:
     if action in ("gate-resolve",):
         base.update(gate="1", resolution="approved")
     if action in ("task-create",):
-        base.update(tasks=json.dumps({"tasks": [{"id": "t1", "subject": "a", "depends_on": []}]}))
+        base.update(
+            tasks=json.dumps(
+                {"tasks": [{"id": "t1", "subject": "a", "depends_on": []}]}
+            )
+        )
     if action in ("task-settle",):
         base.update(task_id="t1", outcome="succeeded")
     if action in ("send",):
@@ -71,7 +75,9 @@ def _action_request(action: str, run_dir: str) -> OrchRequest:
 class TestAgentRouting:
     def test_unknown_action_raises(self, agent, isolated_home):
         with pytest.raises(OrchUsageError):
-            agent.execute(OrchRequest(action="bogus", run_dir=str(isolated_home / "run")))
+            agent.execute(
+                OrchRequest(action="bogus", run_dir=str(isolated_home / "run"))
+            )
 
     def test_every_orch_action_is_routable(self, agent, isolated_home):
         run = str(isolated_home / "run")
@@ -95,7 +101,9 @@ class TestRunCapability:
         assert data["status"] == "active"
 
     def test_run_use_resumes(self, agent, isolated_home):
-        agent.execute(OrchRequest(action="run-create", repo="my-repo", objective="build X"))
+        agent.execute(
+            OrchRequest(action="run-create", repo="my-repo", objective="build X")
+        )
         result = agent.execute(OrchRequest(action="run-use", repo="my-repo"))
         assert result.exit_code == 0
         assert result.payload["id"] == "current"
@@ -106,7 +114,9 @@ class TestRunCapability:
         )
         assert result.payload["created"] is True
         # A second create on the same current Run reports created False.
-        again = agent.execute(OrchRequest(action="run-create", repo="my-repo", objective="fresh"))
+        again = agent.execute(
+            OrchRequest(action="run-create", repo="my-repo", objective="fresh")
+        )
         assert again.payload["created"] is False
 
 
@@ -141,14 +151,20 @@ class TestMailboxCapability:
             )
         )
         result = agent.execute(
-            OrchRequest(action="inbox", run_dir=str(isolated_home / "run"), from_agent="coordinator")
+            OrchRequest(
+                action="inbox",
+                run_dir=str(isolated_home / "run"),
+                from_agent="coordinator",
+            )
         )
         assert result.payload["count"] == 1
         assert result.payload["messages"][0]["body"] == "done"
 
     def test_reply_requires_recipient(self, agent, isolated_home):
         with pytest.raises(OrchUsageError):
-            agent.execute(OrchRequest(action="reply", run_dir=str(isolated_home / "run")))
+            agent.execute(
+                OrchRequest(action="reply", run_dir=str(isolated_home / "run"))
+            )
 
     def test_structured_payload(self, agent, isolated_home):
         result = agent.execute(
@@ -255,10 +271,12 @@ class TestTaskCapability:
                 action="task-create",
                 run_dir=run_dir,
                 tasks=json.dumps(
-                    {"tasks": [
-                        {"id": "t1", "subject": "a", "depends_on": []},
-                        {"id": "t2", "subject": "b", "depends_on": ["t1"]},
-                    ]}
+                    {
+                        "tasks": [
+                            {"id": "t1", "subject": "a", "depends_on": []},
+                            {"id": "t2", "subject": "b", "depends_on": ["t1"]},
+                        ]
+                    }
                 ),
             )
         )
@@ -266,7 +284,11 @@ class TestTaskCapability:
     def test_create_normalises_ids(self, agent, isolated_home):
         run_dir = str(isolated_home / "run")
         agent.execute(
-            OrchRequest(action="task-create", run_dir=run_dir, tasks=json.dumps({"tasks": [{"subject": "a"}]}))
+            OrchRequest(
+                action="task-create",
+                run_dir=run_dir,
+                tasks=json.dumps({"tasks": [{"subject": "a"}]}),
+            )
         )
         result = agent.execute(OrchRequest(action="task-list", run_dir=run_dir))
         assert result.payload["tasks"][0]["id"] == "t1"
@@ -274,7 +296,9 @@ class TestTaskCapability:
     def test_dispatch_ready_only_first(self, agent, isolated_home):
         run_dir = str(isolated_home / "run")
         self._mk(agent, run_dir)
-        result = agent.execute(OrchRequest(action="task-dispatch-ready", run_dir=run_dir))
+        result = agent.execute(
+            OrchRequest(action="task-dispatch-ready", run_dir=run_dir)
+        )
         assert result.payload["ready"] == ["t1"]
 
     def test_settle_updates_status(self, agent, isolated_home):
@@ -288,7 +312,9 @@ class TestTaskCapability:
                 outcome="succeeded",
             )
         )
-        result = agent.execute(OrchRequest(action="task-dispatch-ready", run_dir=run_dir))
+        result = agent.execute(
+            OrchRequest(action="task-dispatch-ready", run_dir=run_dir)
+        )
         assert result.payload["ready"] == ["t2"]
 
     def test_settle_inferred_from_signal(self, agent, isolated_home):
@@ -357,7 +383,7 @@ class TestWorkerCapability:
                     action="worker-wait",
                     run_dir=str(isolated_home / "run"),
                     worker="ghost",
-                    timeout_s=0,  # forces immediate deadline
+                    timeout_s=1,
                     poll_s=1,
                 )
             )
@@ -381,7 +407,7 @@ class TestWorkerCapability:
                 action="worker-wait",
                 run_dir=str(isolated_home / "run"),
                 worker="dead",
-                timeout_s=0,
+                timeout_s=1,
                 poll_s=1,
             )
         )
@@ -400,7 +426,7 @@ class TestWorkerCapability:
                 action="worker-wait",
                 run_dir=str(isolated_home / "run"),
                 worker="b",
-                timeout_s=0,
+                timeout_s=1,
                 poll_s=1,
             )
         )

@@ -10,6 +10,14 @@ from orch.src.capabilities_orch_task import CapabilitiesOrchTask
 from orch.src.capabilities_orch_wait import CapabilitiesOrchWait
 from orch.src.capabilities_orch_worker import CapabilitiesOrchWorker
 from orch.src.contract_orch_aggregate import IOrchAggregate
+from orch.src.taxonomy_orch_request import ORCH_ACTIONS
+from orch.src.utility_orch_helper import orch_usage_error
+
+
+def _unknown_action(action: str) -> Exception:
+    return orch_usage_error(
+        f"orch: unknown action {action!r}; expected one of {', '.join(ORCH_ACTIONS)}"
+    )
 
 
 class OrchContainer:

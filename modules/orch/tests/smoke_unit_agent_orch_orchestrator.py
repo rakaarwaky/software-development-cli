@@ -50,9 +50,12 @@ class TestSmokeAgentOrchBoots:
         assert "test-repo" in create.payload["run_dir"]
 
         # Resume the same Run by its explicit path (repo-resolve creates "current").
-        resume = agent.execute(OrchRequest(
-            action="run-use", run_dir=create.payload["run_dir"],
-        ))
+        resume = agent.execute(
+            OrchRequest(
+                action="run-use",
+                run_dir=create.payload["run_dir"],
+            )
+        )
         assert resume.exit_code == 0
         assert resume.payload["run_dir"] == create.payload["run_dir"]
         assert resume.payload["objective"] == "test objective"

@@ -10,7 +10,6 @@ Verifies the AES contract layer before behaviour tests:
 from __future__ import annotations
 
 import pytest
-
 from orch.src.agent_orch_orchestrator import AgentOrch
 from orch.src.capabilities_orch_gate import CapabilitiesOrchGate
 from orch.src.capabilities_orch_mailbox import CapabilitiesOrchMailbox
@@ -28,17 +27,25 @@ from orch.src.contract_orch_protocol import (
     IOrchWorkerProtocol,
 )
 from orch.src.root_orch_container import create_orch_feature
-from orch.src.taxonomy_orch_request import OrchRequest, ORCH_ACTIONS
+from orch.src.taxonomy_orch_request import ORCH_ACTIONS, OrchRequest
 from shared.src.taxonomy_sdc_error import OrchUsageError
 
 #: Protocol -> implementing capability + the methods each seam must expose.
 _SEAMS: list[tuple[type, type, tuple[str, ...]]] = [
     (IOrchRunProtocol, CapabilitiesOrchRun, ("create", "use")),
-    (IOrchWorkerProtocol, CapabilitiesOrchWorker, ("start", "show", "read", "stop", "teardown")),
+    (
+        IOrchWorkerProtocol,
+        CapabilitiesOrchWorker,
+        ("start", "show", "read", "stop", "teardown"),
+    ),
     (IOrchWaitProtocol, CapabilitiesOrchWait, ("wait",)),
     (IOrchMailboxProtocol, CapabilitiesOrchMailbox, ("send", "reply", "inbox")),
     (IOrchGateProtocol, CapabilitiesOrchGate, ("create", "resolve", "list")),
-    (IOrchTaskProtocol, CapabilitiesOrchTask, ("create", "list", "dispatch_ready", "settle")),
+    (
+        IOrchTaskProtocol,
+        CapabilitiesOrchTask,
+        ("create", "list", "dispatch_ready", "settle"),
+    ),
 ]
 
 
@@ -53,12 +60,25 @@ class TestCapabilityProtocols:
         instance = impl()
         assert isinstance(instance, protocol)
         for name in methods:
-            assert callable(getattr(instance, name)), f"{impl.__name__} missing {name!r}"
+            assert callable(getattr(instance, name)), (
+                f"{impl.__name__} missing {name!r}"
+            )
 
     @pytest.mark.parametrize(
         "protocol",
         [p[0] for p in _SEAMS] + [IOrchAggregate],
-        ids=[p.__name__ for p in [IOrchRunProtocol, IOrchWorkerProtocol, IOrchWaitProtocol, IOrchMailboxProtocol, IOrchGateProtocol, IOrchTaskProtocol, IOrchAggregate]],
+        ids=[
+            p.__name__
+            for p in [
+                IOrchRunProtocol,
+                IOrchWorkerProtocol,
+                IOrchWaitProtocol,
+                IOrchMailboxProtocol,
+                IOrchGateProtocol,
+                IOrchTaskProtocol,
+                IOrchAggregate,
+            ]
+        ],
     )
     def test_protocol_is_abc(self, protocol) -> None:
         """The protocol/aggregate ABCs refuse direct instantiation."""

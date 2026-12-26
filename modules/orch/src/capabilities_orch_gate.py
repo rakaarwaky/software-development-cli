@@ -71,10 +71,16 @@ class CapabilitiesOrchGate(IOrchGateProtocol):
         paths = gate_paths(run_dir, gate)
         if not paths["subject"].exists():
             raise _usage(f"orch: gate {gate!r} does not exist in {run_dir}")
-        text = request.resolution + (f" {request.note}".rstrip() if request.note else "")
+        text = request.resolution + (
+            f" {request.note}".rstrip() if request.note else ""
+        )
         paths["resolution"].write_text(text + "\n", encoding="utf-8")
         return OrchResult(
-            payload={"gate": gate, "resolution": request.resolution, "state": "resolved"},
+            payload={
+                "gate": gate,
+                "resolution": request.resolution,
+                "state": "resolved",
+            },
             exit_code=0,
         )
 

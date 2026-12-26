@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
-import time
 from pathlib import Path
 
 import pytest
-
 from orch.src.agent_orch_orchestrator import AgentOrch
 from orch.src.capabilities_orch_gate import CapabilitiesOrchGate
 from orch.src.capabilities_orch_mailbox import CapabilitiesOrchMailbox
@@ -47,7 +44,6 @@ class TestDogfoodE2eOrchWorkerLane:
         # In CI or bare environments, the CLI may not be present, so we skip.
         # We can check for a marker or the CLI binary.
         # For now, the test suite runs; real dogfood would assert on output.
-        pass
 
     def test_live_orch_worker_spawn_and_wait(self, agent, isolated_home) -> None:
         """Spawn a real headless worker via sdc orch, wait, and verify inbox round-trip.
@@ -118,9 +114,15 @@ print("fake worker finished", file=sys.stderr)
         # Verify the two-way mailbox: worker's report reached the coordinator's inbox.
         inbox_file = run_dir / "inbox" / "coordinator.jsonl"
         assert inbox_file.is_file()
-        records = [json.loads(line) for line in inbox_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+        records = [
+            json.loads(line)
+            for line in inbox_file.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
         assert any(
-            r["type"] == "worker_done" and r["to"] == "coordinator" and r["from"] == worker_name
+            r["type"] == "worker_done"
+            and r["to"] == "coordinator"
+            and r["from"] == worker_name
             for r in records
         ), f"worker_done not found in coordinator inbox: {records}"
 

@@ -12,24 +12,16 @@ Use ``pytest --benchmark-only`` (or run the file directly) to measure.
 
 from __future__ import annotations
 
-import json
-import time
 from pathlib import Path
 
-import pytest
-
 from orch.src.utility_orch_helper import (
-    default_run_dir,
     ensure_run_dir,
     gate_paths,
-    inbox_path,
     list_gates,
     read_inbox,
     read_pid,
     read_signal,
-    read_tasks,
     ready_tasks,
-    resolve_run_dir,
     send_message,
     task_status,
     write_json_file,
@@ -94,7 +86,9 @@ def bench_task_dag_ready(benchmark, tmp_path, monkeypatch) -> None:
     write_json_file(Path(d) / "tasks.json", {"tasks": tasks})
     # Pre-settle all except the last two so the chain has a frontier.
     for i in range(1, 99):
-        write_json_file(Path(d) / f"t{i}.done.json", {"outcome": "succeeded", "summary": "ok"})
+        write_json_file(
+            Path(d) / f"t{i}.done.json", {"outcome": "succeeded", "summary": "ok"}
+        )
 
     result = benchmark(ready_tasks, str(d))
     assert len(result) >= 1

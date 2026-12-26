@@ -202,6 +202,27 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 2. Author runs `sdc worktree ls --repo <slug>` to list manifests for a repo.
 3. Author runs `sdc worktree rm --name <name>` to remove a worktree and its manifest.
 
+### PR-orch-008: orch
+
+#### User Stories
+
+| As a | I want | So that | Priority |
+|------|--------|---------|----------|
+| Coordinator agent | to spawn a headless CLI worker that writes its outcome to a signal file | I can run supervised worker processes without the Orca runtime | P1 |
+| Coordinator agent | to wait for a worker to settle and read its result | I can block on completion without polling | P1 |
+| Coordinator agent | to exchange two-way messages with workers via the Run-dir inbox | I can hand follow-ups back to workers that already reported | P1 |
+
+#### Proposed Solution
+
+`sdc orch <verb>` drives a file-based Orchestration Run dir under `~/develop/<repo>/orch/current`: `run create|use` for run lifecycle, `worker start|wait` for headless CLI workers (PID files, `<worker>.log`, `.done.json`/`.blocked.json` signals), `send`/`reply`/`inbox` for the two-way JSONL mailbox, `gate create|resolve|list` for decision gates, and `task settle` for the dependency task DAG. Stdlib-only, no Orca runtime dependency. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
+
+#### Main User Flow
+
+1. Author runs `sdc orch run create --objective "<goal>"` to establish the Run dir and manifest.
+2. Author runs `sdc orch worker start --cli "<command>" --worker w1` to spawn a headless worker.
+3. Author runs `sdc orch worker wait --as w1` and reads the settled result.
+4. Author runs `sdc orch gate resolve --gate 1 --resolution approved` to settle the task DAG.
+
 ## Reference
 
 | Artifact | Purpose | Link |

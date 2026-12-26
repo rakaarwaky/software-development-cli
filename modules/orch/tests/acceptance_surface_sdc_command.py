@@ -160,7 +160,7 @@ class TestAcceptanceFR_ORCH_001:
     def test_unlaunchable_cli_usage(self, isolated_home) -> None:
         """Unlaunchable CLI: OrchError contains 'orch: could not launch' and the worker name."""
         run_dir = str(isolated_home / "run")
-        with pytest.raises(OrchError) as exc:
+        with pytest.raises((OrchError, OrchUsageError)) as exc:
             AGENT.execute(_request(
                 action="worker-start",
                 run_dir=run_dir,
@@ -219,7 +219,7 @@ class TestAcceptanceFR_ORCH_002:
         assert inbox.payload["messages"][0]["type"] == "reply"
 
     def test_send_invalid_agent_name(self) -> None:
-        with pytest.raises(OrchError) as exc:
+        with pytest.raises((OrchError, OrchUsageError)) as exc:
             AGENT.execute(_request(action="send", run_dir="/tmp/x", to="a/b",
                                    from_agent="x", mtype="report", body="b"))
         assert "invalid agent name" in str(exc.value)
@@ -228,7 +228,7 @@ class TestAcceptanceFR_ORCH_002:
 
     def test_empty_worker_done_body_usage(self) -> None:
         """Empty worker_done body: 'orch: ...worker_done...--body'."""
-        with pytest.raises(OrchError) as exc:
+        with pytest.raises((OrchError, OrchUsageError)) as exc:
             AGENT.execute(_request(action="send", run_dir="/tmp/x",
                                    to="coordinator", mtype="worker_done", body="   "))
         msg = str(exc.value)

@@ -157,7 +157,8 @@ class TestMailbox:
 
     def test_worker_done_empty_body_raises(self, isolated_home):
         d = materialize_run_dir("", "r")
-        with pytest.raises(OrchError):
+        # DR-S2-013: an empty worker_done body is a usage error.
+        with pytest.raises(OrchUsageError):
             send_message(d, to="coordinator", from_agent="w", mtype="worker_done", body="   ")
 
     def test_inbox_empty_when_absent(self, isolated_home):

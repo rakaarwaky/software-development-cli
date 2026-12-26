@@ -15,7 +15,9 @@ from orch.src.utility_orch_helper import (
     GATE_DENIED,
     gate_paths,
     list_gates,
+    materialize_run_dir,
     resolve_run_dir,
+    safe_token,
 )
 
 # ─── Block 1: Module Declaration ──────────────────────────────────────
@@ -30,16 +32,22 @@ class CapabilitiesOrchGate(IOrchGateProtocol):
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def create(self, request: OrchRequest) -> OrchResult:
-        run_dir = resolve_run_dir(request.run_dir, request.repo)
-        gate = request.gate
-        if not gate:
+        run_dir = materialize_run_dir(request.run_dir, request.repo)
+        if not request.gate:
             raise _usage("orch: gate-create requires --gate <n>")
+        gate = safe_token(request.gate, "gate")
         if not request.subject:
             raise _usage("orch: gate-create requires --subject <text>")
         paths = gate_paths(run_dir, gate)
-        paths["subject"].write_text(request.subject + "\n", encoding="utf-8")
+        # DR-S2-006: a recreated gate must start open — drop any stale
+        # resolution (and stale context when not re-supplied) so the new
+        # decision cannot inherit an old auto-approval.
+        paths["resolution"].unlink(missing_ok=True)
         if request.context:
             paths["context"].write_text(request.context + "\n", encoding="utf-8")
+        else:
+            paths["context"].unlink(missing_ok=True)
+        paths["subject"].write_text(request.subject + "\n", encoding="utf-8")
         return OrchResult(
             payload={
                 "gate": gate,
@@ -52,10 +60,10 @@ class CapabilitiesOrchGate(IOrchGateProtocol):
         )
 
     def resolve(self, request: OrchRequest) -> OrchResult:
-        run_dir = resolve_run_dir(request.run_dir, request.repo)
-        gate = request.gate
-        if not gate:
+        run_dir = materialize_run_dir(request.run_dir, request.repo)
+        if not request.gate:
             raise _usage("orch: gate-resolve requires --gate <n>")
+        gate = safe_token(request.gate, "gate")
         if not request.resolution:
             raise _usage("orch: gate-resolve requires --resolution <approved|denied>")
         if request.resolution not in (GATE_APPROVED, GATE_DENIED):
@@ -90,6 +98,7 @@ class CapabilitiesOrchGate(IOrchGateProtocol):
 
 
 def _usage(message: str) -> Exception:
-    from shared.src.taxonomy_sdc_error import OrchUsageError
+    """Build the classified usage error for this capability."""
+    from orch.src.utility_orch_helper import orch_usage_error
 
-    return OrchUsageError(message)
+    return orch_usage_error(message)

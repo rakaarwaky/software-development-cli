@@ -16,6 +16,8 @@ from orch.src.taxonomy_orch_request import OrchRequest, OrchResult
 from orch.src.utility_orch_helper import (
     ORCH_RUN_ACTIVE,
     ensure_run_dir,
+    materialize_run_dir,
+    read_json_file,
     resolve_run_dir,
 )
 
@@ -37,8 +39,6 @@ class CapabilitiesOrchRun(IOrchRunProtocol):
         path = ensure_run_dir(target, request.objective)
         data = {}
         if existed:
-            from orch.src.utility_orch_helper import read_json_file
-
             data = read_json_file(manifest, "run")
         else:
             data = {
@@ -46,25 +46,29 @@ class CapabilitiesOrchRun(IOrchRunProtocol):
                 "objective": request.objective,
                 "status": ORCH_RUN_ACTIVE,
             }
-        return OrchResult(
-            payload={
-                "run_dir": str(path),
-                "id": path.name,
-                "objective": data.get("objective", ""),
-                "status": data.get("status", ORCH_RUN_ACTIVE),
-                "created": not existed,
-            },
-            exit_code=0,
-        )
+        payload = {
+            "run_dir": str(path),
+            "id": path.name,
+            "objective": data.get("objective", ""),
+            "status": data.get("status", ORCH_RUN_ACTIVE),
+            "created": not existed,
+        }
+        # DR-S2-012 (smallest mitigation): when a *fresh* Run was just
+        # created, also point the repo's ``current`` Run at it so the
+        # other verbs (which resolve ``orch/current``) resume this Run
+        # instead of a disconnected empty dir. Thread ``--run-dir``
+        # explicitly when a skill wants a specific path.
+        if not existed and not request.run_dir:
+            current = materialize_run_dir("", request.repo, request.objective)
+            payload["current_run_dir"] = current
+        return OrchResult(payload=payload, exit_code=0)
 
     def use(self, request: OrchRequest) -> OrchResult:
-        target = resolve_run_dir(request.run_dir, request.repo, request.objective)
+        target = materialize_run_dir(request.run_dir, request.repo, request.objective)
         path = ensure_run_dir(target, request.objective)
         manifest = path / "run.json"
         data = {}
         if manifest.exists():
-            from orch.src.utility_orch_helper import read_json_file
-
             data = read_json_file(manifest, "run")
         return OrchResult(
             payload={
@@ -83,12 +87,20 @@ class CapabilitiesOrchRun(IOrchRunProtocol):
 
 
 def _fresh_run_dir(repo: str, objective: str) -> str:
-    """Return a fresh per-run Run dir: ``~/develop/<repo>/orch/<ts>-<obj>``."""
+    """Return a fresh per-run Run dir: ``~/develop/<repo>/orch/<ts>-<obj>``.
+
+    DR-S2-012: the repo slug is resolved exactly as ``default_run_dir``
+    does (git toplevel when ``repo`` is empty), so a Run and its later
+    verbs land under the same tree.
+    """
     import time
 
-    from orch.src.utility_orch_helper import _develop_root
+    from orch.src.utility_orch_helper import _develop_root, default_run_dir
 
+    # Reuse the same slug logic as default_run_dir (drop 'current').
+    base = default_run_dir(repo or "")
+    # base ends in .../orch/current; replace 'current' with the timestamped run.
+    parent = base.rsplit("/", 1)[0]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     slug = (objective or "run").strip().replace(" ", "-")[:24] or "run"
-    base = _develop_root() / (repo or "default") / "orch"
-    return str(base / f"{stamp}-{slug}")
+    return str(Path(parent) / f"{stamp}-{slug}")

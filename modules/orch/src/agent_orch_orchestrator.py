@@ -15,34 +15,38 @@ from orch.src.contract_orch_protocol import (
     IOrchWaitProtocol,
     IOrchWorkerProtocol,
 )
-from orch.src.taxonomy_orch_request import OrchRequest, OrchResult
+from orch.src.taxonomy_orch_request import (
+    ORCH_ACTION_GATE_CREATE,
+    ORCH_ACTION_GATE_LIST,
+    ORCH_ACTION_GATE_RESOLVE,
+    ORCH_ACTION_INBOX,
+    ORCH_ACTION_REPLY,
+    ORCH_ACTION_RUN_CREATE,
+    ORCH_ACTION_RUN_USE,
+    ORCH_ACTION_SEND,
+    ORCH_ACTION_TASK_CREATE,
+    ORCH_ACTION_TASK_DISPATCH_READY,
+    ORCH_ACTION_TASK_LIST,
+    ORCH_ACTION_TASK_SETTLE,
+    ORCH_ACTION_WORKER_READ,
+    ORCH_ACTION_WORKER_SHOW,
+    ORCH_ACTION_WORKER_START,
+    ORCH_ACTION_WORKER_STOP,
+    ORCH_ACTION_WORKER_TEARDOWN,
+    ORCH_ACTION_WORKER_WAIT,
+    ORCH_ACTIONS,
+    OrchRequest,
+    OrchResult,
+)
 
-_RUN_CREATE = "run-create"
-_RUN_USE = "run-use"
-_WORKER_START = "worker-start"
-_WORKER_SHOW = "worker-show"
-_WORKER_READ = "worker-read"
-_WORKER_STOP = "worker-stop"
-_WORKER_WAIT = "worker-wait"
-_WORKER_TEARDOWN = "worker-teardown"
-_SEND = "send"
-_REPLY = "reply"
-_INBOX = "inbox"
-_GATE_CREATE = "gate-create"
-_GATE_RESOLVE = "gate-resolve"
-_GATE_LIST = "gate-list"
-_TASK_CREATE = "task-create"
-_TASK_LIST = "task-list"
-_TASK_DISPATCH_READY = "task-dispatch-ready"
-_TASK_SETTLE = "task-settle"
-
-# ─── Block 1: Module Declaration ──────────────────────────────────────
 
 class AgentOrch(IOrchAggregate):
     """Agent orchestrator for the orchestration feature.
 
     Routes each request to the owning capability seam by action string.
-    Six injected subsystems cover the six capability families.
+    Six injected subsystems cover the six capability families. The action
+    vocabulary lives in the taxonomy layer (``ORCH_ACTIONS``) — the agent
+    only routes, it never owns the list.
     """
 
     def __init__(
@@ -64,43 +68,44 @@ class AgentOrch(IOrchAggregate):
     # ─── Block 2: Module Contract ──────────────────────────────────────
 
     def execute(self, request: OrchRequest) -> OrchResult:
-        if request.action == _RUN_CREATE:
+        action = request.action
+        if action == ORCH_ACTION_RUN_CREATE:
             return self._run.create(request)
-        if request.action == _RUN_USE:
+        if action == ORCH_ACTION_RUN_USE:
             return self._run.use(request)
-        if request.action == _WORKER_START:
+        if action == ORCH_ACTION_WORKER_START:
             return self._worker.start(request)
-        if request.action == _WORKER_SHOW:
+        if action == ORCH_ACTION_WORKER_SHOW:
             return self._worker.show(request)
-        if request.action == _WORKER_READ:
+        if action == ORCH_ACTION_WORKER_READ:
             return self._worker.read(request)
-        if request.action == _WORKER_STOP:
+        if action == ORCH_ACTION_WORKER_STOP:
             return self._worker.stop(request)
-        if request.action == _WORKER_WAIT:
+        if action == ORCH_ACTION_WORKER_WAIT:
             return self._wait.wait(request)
-        if request.action == _WORKER_TEARDOWN:
+        if action == ORCH_ACTION_WORKER_TEARDOWN:
             return self._worker.teardown(request)
-        if request.action == _SEND:
+        if action == ORCH_ACTION_SEND:
             return self._mailbox.send(request)
-        if request.action == _REPLY:
+        if action == ORCH_ACTION_REPLY:
             return self._mailbox.reply(request)
-        if request.action == _INBOX:
+        if action == ORCH_ACTION_INBOX:
             return self._mailbox.inbox(request)
-        if request.action == _GATE_CREATE:
+        if action == ORCH_ACTION_GATE_CREATE:
             return self._gate.create(request)
-        if request.action == _GATE_RESOLVE:
+        if action == ORCH_ACTION_GATE_RESOLVE:
             return self._gate.resolve(request)
-        if request.action == _GATE_LIST:
+        if action == ORCH_ACTION_GATE_LIST:
             return self._gate.list(request)
-        if request.action == _TASK_CREATE:
+        if action == ORCH_ACTION_TASK_CREATE:
             return self._task.create(request)
-        if request.action == _TASK_LIST:
+        if action == ORCH_ACTION_TASK_LIST:
             return self._task.list(request)
-        if request.action == _TASK_DISPATCH_READY:
+        if action == ORCH_ACTION_TASK_DISPATCH_READY:
             return self._task.dispatch_ready(request)
-        if request.action == _TASK_SETTLE:
+        if action == ORCH_ACTION_TASK_SETTLE:
             return self._task.settle(request)
-        raise _unknown_action(request.action)
+        raise _unknown_action(action)
 
     # ─── Block 3: Module Helpers ───────────────────────────────────────
 
@@ -128,11 +133,8 @@ class AgentOrch(IOrchAggregate):
 
 
 def _unknown_action(action: str) -> Exception:
-    from shared.src.taxonomy_sdc_error import OrchUsageError
+    from orch.src.utility_orch_helper import orch_usage_error
 
-    return OrchUsageError(
-        f"orch: unknown action {action!r}; expected one of run-create, run-use, "
-        f"worker-start, worker-show, worker-read, worker-stop, worker-wait, "
-        f"worker-teardown, send, reply, inbox, gate-create, gate-resolve, "
-        f"gate-list, task-create, task-list, task-dispatch-ready, task-settle"
+    return orch_usage_error(
+        f"orch: unknown action {action!r}; expected one of {', '.join(ORCH_ACTIONS)}"
     )

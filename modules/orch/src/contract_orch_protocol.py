@@ -1,7 +1,8 @@
 """Orch-domain capability contracts (AES contract layer, ABC).
 
-Five capability seams for the file-based orchestration lane:
+Six capability seams for the file-based orchestration lane:
 
+  IOrchRunProtocol     — Run-dir create / use
   IOrchWorkerProtocol  — spawn/inspect/settle headless CLI workers
   IOrchWaitProtocol    — poll-and-wait + signal-file reads
   IOrchMailboxProtocol — two-way send / inbox / reply messages

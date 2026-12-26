@@ -9,6 +9,8 @@ capabilities.
 from __future__ import annotations
 
 import json
+import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -338,14 +340,69 @@ class TestWorkerCapability:
         assert result.payload["lines"] == ""
 
     def test_wait_times_out_when_running(self, agent, isolated_home):
+        # A live process with no signal file times out (not "exited").
+        # Use a real sleeper so the PID is genuinely alive, proving the
+        # timed-out branch is distinct from the crashed (exited) branch.
+        proc = subprocess.Popen(["sleep", "1"])
+        try:
+            from orch.src.utility_orch_helper import write_pid
+
+            run_dir = str(isolated_home / "run")
+            from orch.src.utility_orch_helper import materialize_run_dir
+
+            d = materialize_run_dir(run_dir, "")
+            write_pid(d, "ghost", proc.pid, started_at=time.time())
+            result = agent.execute(
+                OrchRequest(
+                    action="worker-wait",
+                    run_dir=str(isolated_home / "run"),
+                    worker="ghost",
+                    timeout_s=0,  # forces immediate deadline
+                    poll_s=1,
+                )
+            )
+            assert result.payload["state"] == "running"
+            assert result.payload["timed_out"] is True
+            assert result.payload["crashed"] is False
+        finally:
+            proc.terminate()
+            proc.wait()
+
+    def test_wait_exited_when_pid_gone_without_signal(self, agent, isolated_home):
+        # DR-S2-007: a dead PID with no signal file is "exited" (crashed),
+        # never a silent timeout.
+        from orch.src.utility_orch_helper import materialize_run_dir, write_pid
+
+        run_dir = str(isolated_home / "run")
+        d = materialize_run_dir(run_dir, "")
+        write_pid(d, "dead", 999999, started_at=time.time())  # nonexistent pid
         result = agent.execute(
             OrchRequest(
                 action="worker-wait",
                 run_dir=str(isolated_home / "run"),
-                worker="ghost",
-                timeout_s=0,  # forces immediate deadline
+                worker="dead",
+                timeout_s=0,
                 poll_s=1,
             )
         )
-        assert result.payload["state"] == "running"
-        assert result.payload["timed_out"] is True
+        assert result.payload["state"] == "exited"
+        assert result.payload["crashed"] is True
+        assert result.payload["timed_out"] is False
+
+    def test_wait_blocked_when_signal_blocked(self, agent, isolated_home):
+        from orch.src.utility_orch_helper import materialize_run_dir, write_json_file
+
+        run_dir = str(isolated_home / "run")
+        d = materialize_run_dir(run_dir, "")
+        write_json_file(Path(d) / "b.blocked.json", {"message": "need creds"})
+        result = agent.execute(
+            OrchRequest(
+                action="worker-wait",
+                run_dir=str(isolated_home / "run"),
+                worker="b",
+                timeout_s=0,
+                poll_s=1,
+            )
+        )
+        assert result.payload["state"] == "blocked"
+        assert result.payload["message"] == "need creds"

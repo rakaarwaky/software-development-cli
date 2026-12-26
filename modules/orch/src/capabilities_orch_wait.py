@@ -61,12 +61,17 @@ class CapabilitiesOrchWait(IOrchWaitProtocol):
             last_signal = read_signal(run_dir, worker)
 
         outcome = last_signal.get("state", "running")
-        timed_out = outcome == "running"
+        # DR-S2-007: a dead PID with no signal file is an explicit
+        # "exited" (not "timed_out") so a coordinator can settle the
+        # task as failed rather than re-waiting forever on a dead worker.
+        crashed = outcome == "running" and not pid_alive(read_pid(run_dir, worker))
+        timed_out = outcome == "running" and not crashed
         return OrchResult(
             payload={
                 "worker": worker,
-                "state": outcome,
+                "state": "exited" if crashed else outcome,
                 "timed_out": timed_out,
+                "crashed": crashed,
                 "outcome": last_signal.get("outcome", ""),
                 "summary": last_signal.get("summary", ""),
                 "message": last_signal.get("message", ""),

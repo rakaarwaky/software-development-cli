@@ -38,26 +38,46 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-#: The orchestration verbs dispatched by the surface.
+#: The orchestration verbs dispatched by the surface (canonical vocabulary).
+ORCH_ACTION_RUN_CREATE = "run-create"
+ORCH_ACTION_RUN_USE = "run-use"
+ORCH_ACTION_WORKER_START = "worker-start"
+ORCH_ACTION_WORKER_SHOW = "worker-show"
+ORCH_ACTION_WORKER_READ = "worker-read"
+ORCH_ACTION_WORKER_STOP = "worker-stop"
+ORCH_ACTION_WORKER_WAIT = "worker-wait"
+ORCH_ACTION_WORKER_TEARDOWN = "worker-teardown"
+ORCH_ACTION_SEND = "send"
+ORCH_ACTION_REPLY = "reply"
+ORCH_ACTION_INBOX = "inbox"
+ORCH_ACTION_GATE_CREATE = "gate-create"
+ORCH_ACTION_GATE_RESOLVE = "gate-resolve"
+ORCH_ACTION_GATE_LIST = "gate-list"
+ORCH_ACTION_TASK_CREATE = "task-create"
+ORCH_ACTION_TASK_LIST = "task-list"
+ORCH_ACTION_TASK_DISPATCH_READY = "task-dispatch-ready"
+ORCH_ACTION_TASK_SETTLE = "task-settle"
+
+#: The orchestration verbs, in surface help order.
 ORCH_ACTIONS: tuple[str, ...] = (
-    "run-create",
-    "run-use",
-    "worker-start",
-    "worker-show",
-    "worker-read",
-    "worker-stop",
-    "worker-wait",
-    "worker-teardown",
-    "send",
-    "reply",
-    "inbox",
-    "gate-create",
-    "gate-resolve",
-    "gate-list",
-    "task-create",
-    "task-list",
-    "task-dispatch-ready",
-    "task-settle",
+    ORCH_ACTION_RUN_CREATE,
+    ORCH_ACTION_RUN_USE,
+    ORCH_ACTION_WORKER_START,
+    ORCH_ACTION_WORKER_SHOW,
+    ORCH_ACTION_WORKER_READ,
+    ORCH_ACTION_WORKER_STOP,
+    ORCH_ACTION_WORKER_WAIT,
+    ORCH_ACTION_WORKER_TEARDOWN,
+    ORCH_ACTION_SEND,
+    ORCH_ACTION_REPLY,
+    ORCH_ACTION_INBOX,
+    ORCH_ACTION_GATE_CREATE,
+    ORCH_ACTION_GATE_RESOLVE,
+    ORCH_ACTION_GATE_LIST,
+    ORCH_ACTION_TASK_CREATE,
+    ORCH_ACTION_TASK_LIST,
+    ORCH_ACTION_TASK_DISPATCH_READY,
+    ORCH_ACTION_TASK_SETTLE,
 )
 
 

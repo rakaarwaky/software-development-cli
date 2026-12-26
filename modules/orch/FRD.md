@@ -50,20 +50,36 @@ fence/stop a stuck one, and settle every live worker in a Run.
   via `subprocess.Popen` with `start_new_session=True` so the worker
   survives the coordinator's exit. The Run-dir signal contract is
   inlined into the spec so the worker knows where to write its outcome.
-- A fresh PID file is written per worker; `worker-show` reports alive
-  state (via `kill -0`), the settled/blocked signal, and the CWD record.
+- A fresh PID file **plus a start-time record** is written per worker
+  (`<worker>.pid` + `<worker>.started`); the start-time lets a later
+  settle re-verify the PID still names the worker it was recorded for,
+  so a PID reused by an unrelated process is never signalled
+  (DR-S2-009). A filesystem-unsafe worker name raises the classified
+  `OrchError` before any path is built (DR-S2-005).
+- `worker-show` reports alive state (via `kill -0`), the settled/blocked
+  signal, and the CWD record.
 - `worker-wait` blocks on a bounded deadline (poll interval), returning
   the worker's settlement state or `timed_out=true` when the deadline
-  elapses.
-- `worker-stop` sends SIGTERM to a live worker and drops its PID file.
+  elapses. A dead PID with **no** signal file is reported as
+  `state=exited` / `crashed=true` (distinct from `timed_out`) so a
+  coordinator can settle the task as failed instead of re-waiting
+  forever on a dead worker (DR-S2-007).
+- `worker-stop` sends SIGTERM to a live worker (only after re-verifying
+  the recorded PID still names the worker) and drops its PID file.
 - `worker-teardown` SIGTERMs every live worker in the Run and drops all
-  PID files (idempotent).
+  PID files (idempotent); a kill that *failed* (e.g. EPERM) is listed
+  under `failed` and its PID file is kept so the live worker stays
+  trackable (DR-S3-025).
+- `worker-read` returns the bounded tail of `<worker>.log` (default 50
+  lines) — the whole file is never read into memory (DR-S3-024).
 
 #### Edge Cases
 - A missing `--worker` or `--cli` raises the classified usage error.
 - An unlaunchable CLI (OSError) raises `OrchError` carrying the OS detail.
 - A worker that already exited before its signal file is read is settled
   from whatever signal files exist.
+- A recorded PID reused by an unrelated process is **not** signalled;
+  the worker is reported `failed` and left trackable.
 
 #### Technical Specification
 | Aspect | Detail |
@@ -78,8 +94,10 @@ fence/stop a stuck one, and settle every live worker in a Run.
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Launchable CLI | worker-start with valid cli + spec | PID file written; log opened; payload carries pid/run_dir/log |
+| Launchable CLI | worker-start with valid cli + spec | PID + start-time written; log opened; payload carries pid/run_dir/log |
 | Running worker | worker-wait with a deadline | blocks until settled or timed_out=true |
+| Dead worker, no signal | worker-wait | state=exited, crashed=true (never a silent timed_out) |
+| Reused PID | worker-stop / worker-teardown | PID not signalled; worker listed failed, PID kept |
 | Stuck worker | worker-stop | SIGTERM sent; PID file dropped |
 
 #### Metric
@@ -104,13 +122,23 @@ reports to the task-giver" primitive.
 #### Business Logic
 - `send --to <agent> [--type worker_done|report|question|handoff] --body <text>
   [--payload <json>]` appends one JSON record to `<run_dir>/inbox/<to>.jsonl`.
-- `worker_done` messages must carry a non-empty body.
-- `inbox --as <agent>` lists one agent's mailbox with read/unread counts.
-- `reply --to <sender>` appends a reply to the original sender's inbox.
+  Each record carries a unique `id` (uuid4 hex) so two identical messages
+  are not indistinguishable (DR-S2-015).
+- `worker_done` messages must carry a non-empty body; a missing `--to`
+  raises the classified usage error instead of self-delivering
+  (DR-S2-004 / DR-S2-013).
+- `inbox --as <agent>` lists one agent's mailbox and reports how many
+  messages are new since the last read, then advances that agent's
+  read-cursor (`<run_dir>/inbox/<agent>.read`) — the unread count
+  actually decreases between polls (DR-S2-016).
+- `reply --to <sender>` appends a reply to the original sender's inbox;
+  a reply with no recipient raises the classified usage error.
 
 #### Edge Cases
 - A malformed `--payload` raises the classified usage error.
 - An invalid agent name (filesystem-unsafe) raises `OrchError`.
+- A missing `--to` on `send` or `reply` raises the classified usage
+  error (no self-delivery).
 
 #### Technical Specification
 | Aspect | Detail |
@@ -120,14 +148,15 @@ reports to the task-giver" primitive.
 | **Protocol** | `IOrchMailboxProtocol` |
 | **Method** | `send`, `inbox`, `reply` |
 | **Event** | `message_sent`, `message_read` |
-| **Error** | `OrchUsageError` for empty `worker_done` body or malformed payload; `OrchError` for unsafe agent name |
+| **Error** | `OrchUsageError` for empty `worker_done` body, missing `--to`, or malformed payload; `OrchError` for unsafe agent name |
 
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
 | Fresh lane | send worker_done to coordinator | one record appended to coordinator's inbox JSONL |
-| coordinator | inbox --as coordinator | count=1; the worker_done body is present |
+| coordinator | inbox --as coordinator | count=1; the worker_done body is present; unread=1 then 0 on second read |
 | coordinator | reply --to worker | a reply record appended to worker's inbox |
+| missing recipient | send / reply with no --to | classified usage error (no self-delivery) |
 
 #### Metric
 | Target Metric | Value |
@@ -147,10 +176,18 @@ block a task at a round-cap escalation.
 
 #### Business Logic
 - `gate-create --gate <n> --subject <text> [--context <text>]` writes the
-  subject (and optional context) files; the gate is open.
+  subject (and optional context) files; the gate is open. A recreated
+  gate drops any stale resolution (and stale context when not re-supplied)
+  so the new decision cannot inherit an old auto-approval (DR-S2-006).
+  The gate name is validated as a filesystem-safe token before any path
+  is built (DR-S2-005).
 - `gate-resolve --gate <n> --resolution approved|denied [--note <text>]`
-  writes the resolution file; the gate is resolved.
+  writes the resolution file; the gate is resolved. Resolving a gate that
+  does not exist raises the usage error rather than creating it.
 - `gate-list` returns every gate with its state (`open` / `resolved`).
+  A gate name is parsed as its last dotted component; an entry whose
+  suffix is not one of the known gate-file kinds is not reported as a
+  gate (DR-S2-014).
 
 #### Edge Cases
 - Resolving a gate that does not exist raises the classified usage error.
@@ -188,8 +225,9 @@ The feature shall maintain a JSON task DAG and settle it as workers
 complete.
 
 #### Business Logic
-- `task-create --tasks '<json>'` writes `tasks.json`; tasks are
-  normalised to carry `id`, `subject`, `depends_on`, and `status`.
+- `task-create --tasks '<json>'` writes `tasks.json` under the run lock;
+  tasks are normalised to carry `id`, `subject`, `depends_on`, and
+  `status`.
 - `task-list` returns the DAG with each task's live status
   (pending / running / succeeded / failed).
 - `task-dispatch-ready` lists tasks whose dependencies are all
@@ -199,9 +237,19 @@ complete.
   omitted).
 
 #### Edge Cases
-- A `--tasks` payload that is not a JSON object with a `tasks` list raises
-  the classified usage error.
-- Settling a task id not present in the DAG raises the usage error.
+- A `--tasks` payload that is not a JSON object with a `tasks` list, an
+  entry that is not an object, a duplicate task id, or a `depends_on`
+  reference to a task that is not in the DAG raises the classified usage
+  error (DR-S1-001 / DR-S2-010 / DR-S2-017).
+- Settling a task id not present in the DAG raises the usage error
+  instead of a silent no-op (DR-S2-003). A read-modify-write of the DAG
+  is serialized by an exclusive `run.lock` (DR-S2-008).
+
+#### Business Logic — ready semantics
+- `task-dispatch-ready` lists tasks whose dependencies are all settled
+  to `succeeded`. A task whose dependency id is **not in the DAG** is
+  **blocked** (never ready) rather than silently ignored (DR-S1-001);
+  a task whose dependency settled to `failed` is also not ready.
 
 #### Technical Specification
 | Aspect | Detail |
@@ -218,6 +266,8 @@ complete.
 |---------|-------------|------------------------|
 | t2 depends on t1 | t1 succeeded, task-dispatch-ready | t2 is ready |
 | Worker writes t1.done.json | task-settle t1 (no --outcome) | outcome inferred = succeeded |
+| t3 depends on ghost | task-dispatch-ready | t3 is blocked (never ready) |
+| Unknown task id | task-settle | classified usage error, no silent no-op |
 
 #### Metric
 | Target Metric | Value |
@@ -237,9 +287,18 @@ coordinating the repo's current Run.
 #### Business Logic
 - `run-create` writes `run.json` (id, objective, status, created_at) into
   a fresh per-run dir; the `created` flag reports whether the manifest
-  pre-existed.
+  pre-existed. When a *fresh* Run is created without an explicit
+  `--run-dir`, the repo's `current` Run dir is also materialized so the
+  other verbs (which resolve `orch/current`) resume this Run instead of
+  a disconnected empty dir; the payload carries `current_run_dir`
+  (DR-S2-012, smallest mitigation).
 - `run-use` resolves the repo's current Run dir (creating it idempotently)
-  and returns its path and manifest state.
+  and returns its path and manifest state. Resolution is **pure**
+  (no I/O); only verbs that mutate the Run call the materializing
+  variant, so a read-only query can't create a phantom Run (DR-S2-018).
+- The repo slug is resolved from the git toplevel with a trailing `.git`
+  stripped before splitting, so `~/develop/<repo>` matches the checkout
+  name (DR-S3-026).
 
 #### Edge Cases
 - An explicit `--run-dir` wins over the repo-resolved path.
@@ -258,7 +317,7 @@ coordinating the repo's current Run.
 #### Test
 | Context | When Action | Then Observable Result |
 |---------|-------------|------------------------|
-| Fresh repo | run-create | new Run dir created; `created=true` |
+| Fresh repo | run-create | new Run dir created; `created=true`; repo's `current` Run also materialized |
 | Existing Run | run-create with a pre-existing manifest | manifest untouched; `created=false` |
 
 #### Metric

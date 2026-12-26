@@ -36,14 +36,12 @@ architecture:
       enabled: true
       exceptions:
         - "conftest.py"
-        - "test_release_pipeline.py"
     AES102:
       enabled: true
       exceptions: []
     AES103:
       enabled: true
-      exceptions:
-        - "test_release_pipeline.py"
+      exceptions: []
     # ─── AES200 ───
     AES201:
       enabled: true

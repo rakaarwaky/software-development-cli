@@ -12,6 +12,7 @@ import json
 import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 from orch.src.agent_orch_orchestrator import AgentOrch
@@ -42,34 +43,45 @@ def agent():
 
 def _action_request(action: str, run_dir: str) -> OrchRequest:
     """Build a valid request for each action so routing can be exercised."""
-    base = dict(action=action, run_dir=run_dir)
+    base: dict[str, object] = {"action": action, "run_dir": run_dir}
     if action in ("worker-show", "worker-read", "worker-stop", "worker-wait"):
-        base.update(worker="ghost")
+        base["worker"] = "ghost"
     if action == "worker-wait":
-        base.update(timeout_s=1, poll_s=1)
+        base["timeout_s"] = 1
+        base["poll_s"] = 1
     if action == "worker-start":
-        base.update(worker="w1", cli="/bin/true", spec="do x")
+        base["worker"] = "w1"
+        base["cli"] = "/bin/true"
+        base["spec"] = "do x"
     if action in ("gate-create",):
-        base.update(gate="1", subject="s")
+        base["gate"] = "1"
+        base["subject"] = "s"
     if action in ("gate-resolve",):
-        base.update(gate="1", resolution="approved")
+        base["gate"] = "1"
+        base["resolution"] = "approved"
     if action in ("task-create",):
-        base.update(
-            tasks=json.dumps(
-                {"tasks": [{"id": "t1", "subject": "a", "depends_on": []}]}
-            )
+        base["tasks"] = json.dumps(
+            {"tasks": [{"id": "t1", "subject": "a", "depends_on": []}]}
         )
     if action in ("task-settle",):
-        base.update(task_id="t1", outcome="succeeded")
+        base["task_id"] = "t1"
+        base["outcome"] = "succeeded"
     if action in ("send",):
-        base.update(to="coordinator", from_agent="w1", mtype="report", body="hello")
+        base["to"] = "coordinator"
+        base["from_agent"] = "w1"
+        base["mtype"] = "report"
+        base["body"] = "hello"
     if action in ("reply",):
-        base.update(to="w1", from_agent="coordinator", body="re")
+        base["to"] = "w1"
+        base["from_agent"] = "coordinator"
+        base["body"] = "re"
     if action in ("inbox",):
-        base.update(from_agent="coordinator")
+        base["from_agent"] = "coordinator"
     if action in ("run-create", "run-use"):
-        base.update(repo="my-repo")
-    return OrchRequest(**base)
+        base["repo"] = "my-repo"
+    # OrchRequest has a flat str/int/bool schema; cast the mixed dict.
+    kwargs: dict[str, Any] = {str(k): v for k, v in base.items()}
+    return OrchRequest(**kwargs)
 
 
 class TestAgentRouting:

@@ -645,7 +645,7 @@ def settle_workers(run_dir: str) -> dict[str, Any]:
     for worker in all_worker_names(run_dir):
         pid = read_pid(run_dir, worker)
         alive = pid_alive(pid)
-        if alive:
+        if pid is not None and alive:
             if not pid_identity_verified(run_dir, worker, pid):
                 # Recorded PID was reused by another process: do not kill it.
                 report["failed"].append(worker)

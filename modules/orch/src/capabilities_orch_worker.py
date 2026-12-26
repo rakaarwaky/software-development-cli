@@ -137,7 +137,7 @@ class CapabilitiesOrchWorker(IOrchWorkerProtocol):
         pid = read_pid(run_dir, worker)
         killed = False
         reused = False
-        if pid_alive(pid):
+        if pid is not None and pid_alive(pid):
             # DR-S2-009: verify the PID still names the recorded worker
             # before signalling it.
             if pid_identity_verified(run_dir, worker, pid):

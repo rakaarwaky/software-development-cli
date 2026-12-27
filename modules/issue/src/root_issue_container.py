@@ -8,6 +8,8 @@ to the LLM agent; the CLI only scans state and opens issues.
 from __future__ import annotations
 
 from issue.src.contract_issue_aggregate import IIssueAggregate
+from issue.src.taxonomy_issue_constant import FR_ID_RE
+from issue.src.taxonomy_issue_vo import DocIds
 
 from modules.issue.src.agent_issue_orchestrator import IssueAgent
 from modules.issue.src.capabilities_issue_open import CapabilitiesIssueOpen
@@ -16,6 +18,12 @@ from modules.issue.src.capabilities_issue_scan import CapabilitiesIssueScan
 
 class IssueContainer:
     """Construct the issue capabilities and orchestrator (wiring only)."""
+
+    #: Scan pattern consumed from the taxonomy layer (AES501).
+    FR_ID_RE = FR_ID_RE
+
+    #: Scan data shape consumed from the taxonomy layer (AES501).
+    DocIds = DocIds
 
     def __init__(self) -> None:
         self._orchestrator = IssueAgent(

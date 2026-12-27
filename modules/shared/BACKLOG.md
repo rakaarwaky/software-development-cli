@@ -2,7 +2,7 @@
 
 ## Progress Overview
 
-The shared layer is implemented: taxonomy and contract (ABC) modules for host, memory, planner, issue, worktree, and watchlist, plus the sdc common utility (arg parsing, errors, paths, output).
+The shared layer is implemented: taxonomy and contract (ABC) modules for host, memory, planner, issue, worktree, watchlist, and orch, plus the sdc common utility (arg parsing, errors, paths, output).
 
 ## Backlog Status
 
@@ -101,7 +101,7 @@ The shared layer is implemented: taxonomy and contract (ABC) modules for host, m
 | Aspect       | Detail                                       |
 |--------------|----------------------------------------------|
 | State        | Done                                         |
-| Done         | `taxonomy_sdc_error.py` defines all sdc error types: `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError` |
+| Done         | `taxonomy_sdc_error.py` defines all sdc error types: `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError`, `OrchError`, `OrchUsageError`, `OrchNotWiredError` |
 | In Progress  | None                                         |
 | Risk         | None                                         |
 | Updated      | 2026-12-05                                   |

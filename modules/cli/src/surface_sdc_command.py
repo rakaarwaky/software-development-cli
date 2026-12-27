@@ -35,6 +35,7 @@ from typing import cast
 from host.src.taxonomy_host_request import HostRequest, HostResult
 from issue.src.taxonomy_issue_request import IssueRequest, IssueResult
 from memory.src.taxonomy_memory_request import MemoryRequest, MemoryResult
+from orch.src.taxonomy_orch_request import OrchRequest, OrchResult
 from planner.src.taxonomy_planner_request import PlanRequest, PlanResult
 from shared.src.taxonomy_sdc_error import (
     HostError,
@@ -43,6 +44,9 @@ from shared.src.taxonomy_sdc_error import (
     LockTimeoutError,
     MemoryHelperError,
     MemoryUsageError,
+    OrchError,
+    OrchNotWiredError,
+    OrchUsageError,
     PlanNotWiredError,
     PlanParseError,
     PlanUsageError,
@@ -210,6 +214,167 @@ def _build_parser() -> argparse.ArgumentParser:
 
     wl_remove = wl_sub.add_parser("remove", help="Remove a repo entry.")
     wl_remove.add_argument("--name", required=True, help="Repo name to remove.")
+
+    # sdc orch <run-create|worker-start|...>
+    orch = sub.add_parser(
+        "orch",
+        help="File-based orchestration lane: spawn headless CLI workers, "
+        "two-way mailbox, decision gates, task DAGs (Orca replacement).",
+    )
+    orch_sub = orch.add_subparsers(dest="orch_cmd", required=True, metavar="<command>")
+
+    _orc_run_create = orch_sub.add_parser(
+        "run-create",
+        help="Create a fresh Run dir with its manifest; print its path.",
+    )
+    _orc_run_create.add_argument("--repo", default="", help="Repo slug (default: git toplevel).")
+    _orc_run_create.add_argument("--objective", default="", help="One-line run objective.")
+
+    _orc_run_use = orch_sub.add_parser(
+        "run-use",
+        help="Resume coordinating the repo's current Run; print its path.",
+    )
+    _orc_run_use.add_argument("--repo", default="", help="Repo slug (default: git toplevel).")
+
+    _orc_worker_start = orch_sub.add_parser(
+        "worker-start",
+        help="Launch a headless CLI worker in the background; record its PID.",
+    )
+    _orc_worker_start.add_argument("--worker", required=True, help="Worker name (<role>-r<round>).")
+    _orc_worker_start.add_argument("--cli", required=True, help="Headless CLI command (absolute path recommended).")
+    _orc_worker_start.add_argument("--spec", required=True, help="Task spec passed as the CLI's -p argument.")
+    _orc_worker_start.add_argument("--cwd", default="", help="Worker working directory (CWD binding).")
+    _orc_worker_start.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_start.add_argument("--run-dir", default="", help="Explicit Run dir (overrides --repo).")
+    _orc_worker_start.add_argument("--no-session", action="store_true", help="Pass --no-session to the CLI.")
+    _orc_worker_start.add_argument("--model", default="", help="Model override flag value.")
+    _orc_worker_start.add_argument("--extra-args", default="", help="Extra CLI flags inserted before the spec.")
+
+    _orc_worker_show = orch_sub.add_parser(
+        "worker-show", help="Inspect one worker (alive?, state?, last signal files?)."
+    )
+    _orc_worker_show.add_argument("--worker", required=True, help="Worker name.")
+    _orc_worker_show.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_show.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_worker_read = orch_sub.add_parser(
+        "worker-read", help="Return the last N lines of one worker's log."
+    )
+    _orc_worker_read.add_argument("--worker", required=True, help="Worker name.")
+    _orc_worker_read.add_argument("--lines", type=int, default=50, help="Number of log lines (default 50).")
+    _orc_worker_read.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_read.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_worker_stop = orch_sub.add_parser(
+        "worker-stop", help="Fence + SIGTERM one stuck worker; drop its PID file."
+    )
+    _orc_worker_stop.add_argument("--worker", required=True, help="Worker name.")
+    _orc_worker_stop.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_stop.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_worker_wait = orch_sub.add_parser(
+        "worker-wait",
+        help="Block (bounded) until one worker settles or the timeout elapses.",
+    )
+    _orc_worker_wait.add_argument("--worker", required=True, help="Worker name.")
+    _orc_worker_wait.add_argument("--timeout", type=int, default=300, help="Max seconds to wait (default 300).")
+    _orc_worker_wait.add_argument("--poll", type=int, default=10, help="Seconds between polls (default 10).")
+    _orc_worker_wait.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_wait.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_worker_teardown = orch_sub.add_parser(
+        "worker-teardown",
+        help="Settle every live worker in the Run (idempotent SIGTERM + PID drop).",
+    )
+    _orc_worker_teardown.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_worker_teardown.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_send = orch_sub.add_parser(
+        "send", help="Append a message to a recipient's inbox file (two-way mailbox)."
+    )
+    _orc_send.add_argument("--to", required=True, help="Recipient agent name (inbox file).")
+    _orc_send.add_argument("--from", dest="from_agent", default="", help="Sender agent name (default: coordinator).")
+    _orc_send.add_argument("--type", default="report", help="Message type (worker_done, report, question, handoff).")
+    _orc_send.add_argument("--body", default="", help="Message body text.")
+    _orc_send.add_argument("--payload", default="", help="Optional structured JSON payload object.")
+    _orc_send.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_send.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_reply = orch_sub.add_parser(
+        "reply", help="Append a reply to the original sender's inbox file."
+    )
+    _orc_reply.add_argument("--to", required=True, help="Original sender's agent name.")
+    _orc_reply.add_argument("--from", dest="from_agent", default="", help="Replier agent name (default: coordinator).")
+    _orc_reply.add_argument("--body", default="", help="Reply body text.")
+    _orc_reply.add_argument("--type", default="reply", help="Message type (default: reply).")
+    _orc_reply.add_argument("--payload", default="", help="Optional structured JSON payload object.")
+    _orc_reply.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_reply.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_inbox = orch_sub.add_parser(
+        "inbox", help="List one agent's inbox messages (JSONL) as JSON."
+    )
+    _orc_inbox.add_argument("--as", dest="from_agent", default="", help="Agent whose inbox to read (default: coordinator).")
+    _orc_inbox.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_inbox.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_gate_create = orch_sub.add_parser(
+        "gate-create", help="Create an open decision gate with a subject."
+    )
+    _orc_gate_create.add_argument("--gate", required=True, help="Gate id (numeric token).")
+    _orc_gate_create.add_argument("--subject", required=True, help="What the gate is about.")
+    _orc_gate_create.add_argument("--context", default="", help="Supporting context.")
+    _orc_gate_create.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_gate_create.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_gate_resolve = orch_sub.add_parser(
+        "gate-resolve", help="Resolve an open gate (approved or denied + note)."
+    )
+    _orc_gate_resolve.add_argument("--gate", required=True, help="Gate id.")
+    _orc_gate_resolve.add_argument("--resolution", required=True, help="'approved' or 'denied'.")
+    _orc_gate_resolve.add_argument("--note", default="", help="Optional free-text note.")
+    _orc_gate_resolve.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_gate_resolve.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_gate_list = orch_sub.add_parser(
+        "gate-list", help="List every gate (resolved and open) as JSON."
+    )
+    _orc_gate_list.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_gate_list.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_task_create = orch_sub.add_parser(
+        "task-create", help="Write the task DAG JSON into the Run dir."
+    )
+    _orc_task_create.add_argument(
+        "--tasks",
+        required=True,
+        help='JSON: {"tasks": [{"id": "t1", "subject": "...", "depends_on": []}]}',
+    )
+    _orc_task_create.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_task_create.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_task_list = orch_sub.add_parser(
+        "task-list", help="Return the task DAG with per-task status."
+    )
+    _orc_task_list.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_task_list.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_task_ready = orch_sub.add_parser(
+        "task-dispatch-ready",
+        help="List tasks whose dependencies are all settled-and-succeeded.",
+    )
+    _orc_task_ready.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_task_ready.add_argument("--run-dir", default="", help="Explicit Run dir.")
+
+    _orc_task_settle = orch_sub.add_parser(
+        "task-settle",
+        help="Record one task's outcome (from a worker's .done.json or explicit --outcome).",
+    )
+    _orc_task_settle.add_argument("--task", required=True, help="Task id to settle.")
+    _orc_task_settle.add_argument("--outcome", default="", help="'succeeded' or 'failed' (inferred from signal when omitted).")
+    _orc_task_settle.add_argument("--summary", default="", help="Optional one-line summary.")
+    _orc_task_settle.add_argument("--repo", default="", help="Repo slug (Run dir scope).")
+    _orc_task_settle.add_argument("--run-dir", default="", help="Explicit Run dir.")
 
     return parser
 
@@ -418,6 +583,157 @@ def _dispatch_watchlist(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dispatch_orch(args: argparse.Namespace) -> int:
+    cmd = args.orch_cmd
+    if cmd == "run-create":
+        request = OrchRequest(
+            action="run-create",
+            objective=args.objective,
+            repo=args.repo,
+        )
+    elif cmd == "run-use":
+        request = OrchRequest(action="run-use", repo=args.repo)
+    elif cmd == "worker-start":
+        request = OrchRequest(
+            action="worker-start",
+            worker=args.worker,
+            cli=args.cli,
+            spec=args.spec,
+            cwd=args.cwd,
+            repo=args.repo,
+            run_dir=args.run_dir,
+            no_session=args.no_session,
+            model=args.model,
+            extra_args=args.extra_args,
+        )
+    elif cmd == "worker-show":
+        request = OrchRequest(
+            action="worker-show",
+            worker=args.worker,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "worker-read":
+        request = OrchRequest(
+            action="worker-read",
+            worker=args.worker,
+            tail_lines=args.lines,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "worker-stop":
+        request = OrchRequest(
+            action="worker-stop",
+            worker=args.worker,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "worker-wait":
+        request = OrchRequest(
+            action="worker-wait",
+            worker=args.worker,
+            timeout_s=args.timeout,
+            poll_s=args.poll,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "worker-teardown":
+        request = OrchRequest(
+            action="worker-teardown",
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "send":
+        request = OrchRequest(
+            action="send",
+            to=args.to,
+            from_agent=args.from_agent,
+            mtype=args.type,
+            body=args.body,
+            payload=args.payload,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "reply":
+        request = OrchRequest(
+            action="reply",
+            to=args.to,
+            from_agent=args.from_agent,
+            mtype=args.type,
+            body=args.body,
+            payload=args.payload,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "inbox":
+        request = OrchRequest(
+            action="inbox",
+            from_agent=args.from_agent,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "gate-create":
+        request = OrchRequest(
+            action="gate-create",
+            gate=args.gate,
+            subject=args.subject,
+            context=args.context,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "gate-resolve":
+        request = OrchRequest(
+            action="gate-resolve",
+            gate=args.gate,
+            resolution=args.resolution,
+            note=args.note,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "gate-list":
+        request = OrchRequest(
+            action="gate-list",
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "task-create":
+        request = OrchRequest(
+            action="task-create",
+            tasks=args.tasks,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "task-list":
+        request = OrchRequest(
+            action="task-list",
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "task-dispatch-ready":
+        request = OrchRequest(
+            action="task-dispatch-ready",
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    elif cmd == "task-settle":
+        request = OrchRequest(
+            action="task-settle",
+            task_id=args.task,
+            outcome=args.outcome,
+            summary=args.summary,
+            repo=args.repo,
+            run_dir=args.run_dir,
+        )
+    else:
+        return 2
+
+    result = cast(OrchResult, _call_orch(request))
+    if result.payload:
+        json.dump(result.payload, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    return result.exit_code
+
+
 def _read_update_spec(args: argparse.Namespace) -> dict:
     """Read the update JSON spec from ``--file`` or stdin."""
     source = args.file if args.file else "stdin"
@@ -446,6 +762,7 @@ _PLANNER_CAPABILITY: object | None = None
 _ISSUE_AGENT: object | None = None
 _WORKTREE_AGENT: object | None = None
 _WATCHLIST_AGENT: object | None = None
+_ORCH_AGENT: object | None = None
 
 
 def set_capabilities(
@@ -455,6 +772,7 @@ def set_capabilities(
     issue: object | None = None,
     worktree: object | None = None,
     watchlist: object | None = None,
+    orch: object | None = None,
 ) -> None:
     """Inject the capability instances. Called by the root entry."""
     global \
@@ -463,13 +781,15 @@ def set_capabilities(
         _PLANNER_CAPABILITY, \
         _ISSUE_AGENT, \
         _WORKTREE_AGENT, \
-        _WATCHLIST_AGENT
+        _WATCHLIST_AGENT, \
+        _ORCH_AGENT
     _HOST_AGENT = host
     _MEMORY_CAPABILITY = memory
     _PLANNER_CAPABILITY = planner
     _ISSUE_AGENT = issue
     _WORKTREE_AGENT = worktree
     _WATCHLIST_AGENT = watchlist
+    _ORCH_AGENT = orch
 
 
 def reset_capabilities() -> None:
@@ -480,13 +800,15 @@ def reset_capabilities() -> None:
         _PLANNER_CAPABILITY, \
         _ISSUE_AGENT, \
         _WORKTREE_AGENT, \
-        _WATCHLIST_AGENT
+        _WATCHLIST_AGENT, \
+        _ORCH_AGENT
     _HOST_AGENT = None
     _MEMORY_CAPABILITY = None
     _PLANNER_CAPABILITY = None
     _ISSUE_AGENT = None
     _WORKTREE_AGENT = None
     _WATCHLIST_AGENT = None
+    _ORCH_AGENT = None
 
 
 def _call_host(request: HostRequest) -> HostResult:
@@ -534,6 +856,12 @@ def _call_watchlist(
     return _WATCHLIST_AGENT.dispatch(request)
 
 
+def _call_orch(request: OrchRequest) -> OrchResult:
+    if _ORCH_AGENT is None:
+        raise OrchNotWiredError("orch agent not wired; call set_capabilities first")
+    return _ORCH_AGENT.execute(request)
+
+
 def cmd_sdc(argv: list[str]) -> int:
     """Entry point for ``sdc <subcommand> [flags]``.
 
@@ -556,6 +884,8 @@ def cmd_sdc(argv: list[str]) -> int:
             return _dispatch_worktree(args)
         if args.subcommand == "watchlist":
             return _dispatch_watchlist(args)
+        if args.subcommand == "orch":
+            return _dispatch_orch(args)
         return 2
     except (
         HostError,
@@ -584,6 +914,12 @@ def cmd_sdc(argv: list[str]) -> int:
         )
         return exc.exit_code
     except (WatchlistUsageError, WatchlistError) as exc:
+        print(
+            json.dumps({"error": str(exc), "class": type(exc).__name__}),
+            file=sys.stderr,
+        )
+        return exc.exit_code
+    except (OrchUsageError, OrchError, OrchNotWiredError) as exc:
         print(
             json.dumps({"error": str(exc), "class": type(exc).__name__}),
             file=sys.stderr,

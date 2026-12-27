@@ -66,6 +66,14 @@ their priority and state; backlog evidence lives in each feature's `BACKLOG.md`.
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/worktree/BACKLOG.md) |
 
+### PR-orch-008: orch
+
+| Aspect       | Detail                                    |
+|--------------|-------------------------------------------|
+| Priority     | P1                                        |
+| State        | Done                                      |
+| Backlog      | [BACKLOG.md](modules/orch/BACKLOG.md)     |
+
 ## Reference
 
 | Artifact     | Purpose                                    | Link                       |

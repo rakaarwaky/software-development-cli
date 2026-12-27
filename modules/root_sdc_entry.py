@@ -26,6 +26,7 @@ def _wire_capabilities() -> None:
     from host.src.root_host_container import create_host_feature
     from issue.src.root_issue_container import create_issue_feature
     from memory.src.root_memory_container import create_memory_feature
+    from orch.src.root_orch_container import create_orch_feature
     from planner.src.root_planner_container import create_planner_feature
     from watchlist.src.root_watchlist_container import create_watchlist_feature
     from worktree.src.root_worktree_container import create_worktree_feature
@@ -37,6 +38,7 @@ def _wire_capabilities() -> None:
         issue=create_issue_feature(),
         worktree=create_worktree_feature(),
         watchlist=create_watchlist_feature(),
+        orch=create_orch_feature(),
     )
 
 
@@ -45,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     if not args:
         print(
-            "Usage: sdc <host|memory|validate-plan|issue|worktree|watchlist> [flags]\n"
+            "Usage: sdc <host|memory|validate-plan|issue|worktree|watchlist|orch> [flags]\n"
             "Run 'sdc --help' for details on available commands.",
             file=sys.stderr,
         )

@@ -3,17 +3,18 @@
 ## Feature Overview
 
 The CLI surface is the user-facing entry point for `sdc`. It parses argv,
-dispatches to the host, memory, and planner capabilities via their
-contract aggregates, and renders JSON output to stdout.
+dispatches to the host, memory, planner, issue, worktree, watchlist, and
+orch capabilities via their contract aggregates, and renders JSON output to
+stdout.
 
 ## Functional Requirements
 
 ### FR-CLI-001: Subcommand Dispatch
 
-**Description:** Parse argv and route `sdc <host|memory|validate-plan>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
+**Description:** Parse argv and route `sdc <host|memory|validate-plan|issue|worktree|watchlist|orch>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
 
 #### Business Logic
-- Validate the subcommand is one of `host`, `memory`, or `validate-plan`.
+- Validate the subcommand is one of `host`, `memory`, `validate-plan`, `issue`, `worktree`, `watchlist`, or `orch`.
 - Validate required flags and positional arguments for each subcommand.
 - Route the request to the injected capability aggregate and return its result.
 
@@ -25,9 +26,9 @@ contract aggregates, and renders JSON output to stdout.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `sdc <host|memory|validate-plan> [flags]` |
+| **Input** | `sdc <host|memory|validate-plan|issue|worktree|watchlist|orch> [flags]` |
 | **Output** | JSON on stdout, exit code on stderr |
-| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate` |
+| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate`, `IIssueAggregate`, `IWorktreeAggregate`, `IWatchlistAggregate`, `IOrchAggregate` |
 | **Method** | `cmd_sdc(argv)` → `int` |
 | **Event** | none |
 | **Error** | `SdcError` subclasses → formatted to stderr with exit code |
@@ -171,12 +172,20 @@ contract aggregates, and renders JSON output to stdout.
 - `IHostAggregate.dispatch(HostRequest) → HostResult`
 - `IMemoryAggregate.execute(MemoryRequest) → MemoryResult`
 - `IPlanAggregate.execute(PlanRequest) → PlanResult`
+- `IIssueAggregate.execute(IssueRequest) → IssueResult`
+- `IWorktreeAggregate.execute(WorktreeRequest) → WorktreeResult`
+- `IWatchlistAggregate.dispatch(WatchlistRequest) → WatchlistResult`
+- `IOrchAggregate.execute(OrchRequest) → OrchResult`
 
 ### Aggregate API
 
 - `HostAgent` implements `IHostAggregate`
 - `AgentMemory` implements `IMemoryAggregate`
 - `AgentPlanner` implements `IPlanAggregate`
+- `IssueAgent` implements `IIssueAggregate`
+- `WorktreeAgent` implements `IWorktreeAggregate`
+- `AgentWatchlist` implements `IWatchlistAggregate`
+- `AgentOrch` implements `IOrchAggregate`
 
 ## Reference
 

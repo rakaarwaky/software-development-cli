@@ -5,7 +5,7 @@
 `sdc` is a single stdlib-only Python CLI that consolidates the helper scripts
 used by the `software-development` skills (`implement`, `planner`, `execute-plan`)
 into one binary. It provides `sdc <subcommand>` dispatch to the host, memory,
-planner, watchlist, issue, and worktree capabilities, so skill step files stay
+planner, watchlist, issue, worktree, and orch capabilities, so skill step files stay
 thin and consistent.
 
 ## Prerequisites
@@ -29,6 +29,7 @@ thin and consistent.
 | 8 | Watchlist | `sdc watchlist <list\|add\|remove>` — `list`: `--repo` optional filter; `add`: `--name` required, others optional (merge); `remove`: `--name` required |
 | 9 | Issue worker | `sdc issue scan --path <repo>` / `sdc issue open --path <issue.json>` |
 | 10 | Worktree manager | `sdc worktree <create|rm|ls> [flags]` |
+| 11 | Orchestration lane | `sdc orch <verb>` (see `sdc orch` section) |
 
 ### `sdc host <setup|cleanup>`
 
@@ -64,6 +65,31 @@ Issue-worker pipeline: two user-facing verbs — `scan` and `open`. `scan --path
 ### `sdc worktree <create|rm|ls>`
 
 Native git worktree manager (Orca replacement). `create`, `rm`, and `ls` run `git worktree add/remove/list --porcelain` directly and persist a JSON manifest under `~/develop/<repo>/worktrees/<name>.json`. `create` is idempotent: if the manifest for `(repo, name)` already exists it returns the existing manifest without touching git. `create --name <name>` takes only the worktree name; the repo slug is derived from the current git toplevel. `rm --name <name>` removes the worktree and its manifest; the manifest is unlinked before the git worktree is removed so a crash never leaves a stale manifest, and a missing manifest is a usage error (exit 2). `ls --repo <slug>` lists manifests for the given repo slug; the flag is required. No Orca binary is required. Output is JSON to stdout with exit codes 0/1/2/3/4.
+
+### `sdc orch <command>`
+
+Orch lane (Orca replacement). Eighteen verbs under `sdc orch <verb>`:
+
+- `run-create`: Create a fresh Run dir with its manifest; print its path.
+- `run-use`: Resume coordinating the repo's current Run; print its path.
+- `worker-start`: Launch a headless CLI worker in the background; record its PID.
+- `worker-show`: Inspect one worker (alive?, state?, last signal files?).
+- `worker-read`: Return the last N lines of one worker's log.
+- `worker-stop`: Fence + SIGTERM one stuck worker; drop its PID file.
+- `worker-wait`: Block (bounded) until one worker settles or the timeout elapses.
+- `worker-teardown`: Settle every live worker in the Run (idempotent SIGTERM + PID drop).
+- `send`: Append a message to a recipient's inbox file (two-way mailbox).
+- `reply`: Append a reply to the original sender's inbox file.
+- `inbox`: List one agent's inbox messages (JSONL) as JSON.
+- `gate-create`: Create an open decision gate with a subject.
+- `gate-resolve`: Resolve an open gate (approved or denied + note).
+- `gate-list`: List every gate (resolved and open) as JSON.
+- `task-create`: Write the task DAG JSON into the Run dir.
+- `task-list`: Return the task DAG with per-task status.
+- `task-dispatch-ready`: List tasks whose dependencies are all settled-and-succeeded.
+- `task-settle`: Record one task's outcome (from a worker's `.done.json` or explicit `--outcome`).
+
+Run-dir scope is usually set with `--repo` or `--run-dir`; `task-create` takes `--tasks`, and `task-settle` takes `--task`.
 
 ## Reference
 

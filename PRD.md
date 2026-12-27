@@ -45,7 +45,8 @@ each added skill.
 - `sdc watchlist <list|add|remove>` for the repo watchlist (read/write `~/develop/repo.json`), implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc issue <scan|open>` for the issue-worker pipeline, implemented on the AES 7-layer architecture and shipped through the XDG installer.
 - `sdc worktree <create|rm|ls>` for native git worktree management, implemented on the AES 7-layer architecture and shipped through the XDG installer.
-- `sdc` CLI surface dispatching to host, memory, planner, watchlist, issue, and worktree contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
+- `sdc orch <verb>` for the file-based orchestration lane (worker lifecycle, mailbox, gates, task DAG), implemented on the AES 7-layer architecture and shipped through the XDG installer.
+- `sdc` CLI surface dispatching to host, memory, planner, watchlist, issue, worktree, and orch contracts, shipped through `scripts/install.sh` to `~/.local/bin/sdc`.
 
 ### Out of Scope
 
@@ -63,7 +64,7 @@ each added skill.
 
 | As a | I want | So that | Priority |
 |------|--------|---------|----------|
-| Skill author | to call `sdc host|memory|validate-plan` with flags, installed via `scripts/install.sh` and built on the AES 7-layer architecture | skill step files stay thin | P0 |
+| Skill author | to call `sdc <host|memory|validate-plan|issue|worktree|watchlist|orch>` with flags, installed via `scripts/install.sh` and built on the AES 7-layer architecture | skill step files stay thin | P0 |
 
 #### Proposed Solution
 
@@ -214,14 +215,14 @@ no cycles), computes level assignments, and reports max parallelism as JSON.
 
 #### Proposed Solution
 
-`sdc orch <verb>` drives a file-based Orchestration Run dir under `~/develop/<repo>/orch/current`: `run create|use` for run lifecycle, `worker start|wait` for headless CLI workers (PID files, `<worker>.log`, `.done.json`/`.blocked.json` signals), `send`/`reply`/`inbox` for the two-way JSONL mailbox, `gate create|resolve|list` for decision gates, and `task settle` for the dependency task DAG. Stdlib-only, no Orca runtime dependency. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
+`sdc orch <verb>` drives a file-based Orchestration Run dir under `~/develop/<repo>/orch/current`: `run-create` and `run-use` for run lifecycle, `worker-start`, `worker-show`, `worker-read`, `worker-stop`, `worker-wait`, and `worker-teardown` for headless CLI workers (PID files, `<worker>.log`, `.done.json`/`.blocked.json` signals), `send`, `reply`, and `inbox` for the two-way JSONL mailbox, `gate-create`, `gate-resolve`, and `gate-list` for decision gates, and `task-create`, `task-list`, `task-dispatch-ready`, and `task-settle` for the dependency task DAG. Stdlib-only, no Orca runtime dependency. Output is JSON to stdout with exit codes 0/1/2/3/4; classified failures emit `{"error", "class"}` to stderr.
 
 #### Main User Flow
 
-1. Author runs `sdc orch run create --objective "<goal>"` to establish the Run dir and manifest.
-2. Author runs `sdc orch worker start --cli "<command>" --worker w1` to spawn a headless worker.
-3. Author runs `sdc orch worker wait --as w1` and reads the settled result.
-4. Author runs `sdc orch gate resolve --gate 1 --resolution approved` to settle the task DAG.
+1. Author runs `sdc orch run-create --objective "<goal>"` to establish the Run dir and manifest.
+2. Author runs `sdc orch worker-start --cli "<command>" --worker w1 --spec "<spec>"` to spawn a headless worker.
+3. Author runs `sdc orch worker-wait --worker w1` and reads the settled result.
+4. Author runs `sdc orch gate-resolve --gate 1 --resolution approved` to settle the task DAG.
 
 ## Reference
 

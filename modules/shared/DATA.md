@@ -2,7 +2,7 @@
 
 ## Data Overview
 
-The shared kernel provides taxonomy constants, error types, value objects, and stateless utilities consumed by all feature modules (cli, host, memory, planner, issue, worktree, watchlist, orch). These data shapes define the contracts that every capability implements and the error taxonomy the CLI surface uses to classify failures.
+The shared kernel provides taxonomy constants, error types, value objects, and stateless utilities consumed by all feature modules (cli, host, memory, planner, issue, worktree, watchlist). These data shapes define the contracts that every capability implements and the error taxonomy the CLI surface uses to classify failures.
 
 ## Data Requirements
 
@@ -12,14 +12,14 @@ The shared kernel provides taxonomy constants, error types, value objects, and s
 |--------|--------|
 | Type | `taxonomy_sdc_constant.py` |
 | Content | Artifact root paths, memory file config, naming patterns, exit codes |
-| Consumers | All feature modules (host, memory, planner, issue, worktree, watchlist, orch, cli) |
+| Consumers | All feature modules (host, memory, planner, issue, worktree, watchlist, cli) |
 
 ### DT-SDC-002: Taxonomy Errors
 
 | Aspect | Detail |
 |--------|--------|
 | Type | `taxonomy_sdc_error.py` |
-| Content | `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError`, `OrchError`, `OrchUsageError`, `OrchNotWiredError` |
+| Content | `SdcError`, `WorkspaceIdError`, `LockTimeoutError`, `SpecError`, `MemoryHelperError`, `HostError`, `PlanValidationError`, `PlanUsageError`, `PlanParseError`, `PlanNotWiredError`, `IssueError`, `IssueUsageError`, `IssueNotWiredError`, `WorktreeError`, `WorktreeUsageError`, `WorktreeSpecError`, `WorktreeNotWiredError`, `WatchlistError`, `WatchlistUsageError` |
 | Consumers | All feature modules |
 
 ### DT-SDC-003: Taxonomy VOs

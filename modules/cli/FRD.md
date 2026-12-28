@@ -3,18 +3,18 @@
 ## Feature Overview
 
 The CLI surface is the user-facing entry point for `sdc`. It parses argv,
-dispatches to the host, memory, planner, issue, worktree, watchlist, and
-orch capabilities via their contract aggregates, and renders JSON output to
+dispatches to the host, memory, planner, issue, worktree, and
+watchlist capabilities via their contract aggregates, and renders JSON output to
 stdout.
 
 ## Functional Requirements
 
 ### FR-CLI-001: Subcommand Dispatch
 
-**Description:** Parse argv and route `sdc <host|memory|validate-plan|issue|worktree|watchlist|orch>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
+**Description:** Parse argv and route `sdc <host|memory|validate-plan|issue|worktree|watchlist>` to the correct capability aggregate, rendering JSON output to stdout with a stable exit code.
 
 #### Business Logic
-- Validate the subcommand is one of `host`, `memory`, `validate-plan`, `issue`, `worktree`, `watchlist`, or `orch`.
+- Validate the subcommand is one of `host`, `memory`, `validate-plan`, `issue`, `worktree`, or `watchlist`.
 - Validate required flags and positional arguments for each subcommand.
 - Route the request to the injected capability aggregate and return its result.
 
@@ -26,9 +26,9 @@ stdout.
 #### Technical Specification
 | Aspect | Detail |
 |--------|--------|
-| **Input** | `sdc <host|memory|validate-plan|issue|worktree|watchlist|orch> [flags]` |
+| **Input** | `sdc <host|memory|validate-plan|issue|worktree|watchlist> [flags]` |
 | **Output** | JSON on stdout, exit code on stderr |
-| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate`, `IIssueAggregate`, `IWorktreeAggregate`, `IWatchlistAggregate`, `IOrchAggregate` |
+| **Protocol** | `IHostAggregate`, `IMemoryAggregate`, `IPlanAggregate`, `IIssueAggregate`, `IWorktreeAggregate`, `IWatchlistAggregate` |
 | **Method** | `cmd_sdc(argv)` → `int` |
 | **Event** | none |
 | **Error** | `SdcError` subclasses → formatted to stderr with exit code |
@@ -175,8 +175,6 @@ stdout.
 - `IIssueAggregate.execute(IssueRequest) → IssueResult`
 - `IWorktreeAggregate.execute(WorktreeRequest) → WorktreeResult`
 - `IWatchlistAggregate.dispatch(WatchlistRequest) → WatchlistResult`
-- `IOrchAggregate.execute(OrchRequest) → OrchResult`
-
 ### Aggregate API
 
 - `HostAgent` implements `IHostAggregate`
@@ -185,8 +183,6 @@ stdout.
 - `IssueAgent` implements `IIssueAggregate`
 - `WorktreeAgent` implements `IWorktreeAggregate`
 - `AgentWatchlist` implements `IWatchlistAggregate`
-- `AgentOrch` implements `IOrchAggregate`
-
 ## Reference
 
 - [PRD.md](../../../PRD.md)

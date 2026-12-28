@@ -2,8 +2,8 @@
 
 ## Progress Overview
 
-All seven tracked features of `sdc` — CLI surface, watchlist helper, host
-helper, issue worker, memory helper, planner helper, and worktree manager —
+All six tracked features of `sdc` — CLI surface, watchlist helper, host
+helper, issue worker, memory helper, and planner helper —
 are implemented on the AES 7-layer architecture, shipped through the XDG
 installer, and passing the documented quality gates. The roadmap below tracks
 their priority and state; backlog evidence lives in each feature's `BACKLOG.md`.
@@ -65,14 +65,6 @@ their priority and state; backlog evidence lives in each feature's `BACKLOG.md`.
 | Priority     | P1                                        |
 | State        | Done                                      |
 | Backlog      | [BACKLOG.md](modules/worktree/BACKLOG.md) |
-
-### PR-orch-008: orch
-
-| Aspect       | Detail                                    |
-|--------------|-------------------------------------------|
-| Priority     | P1                                        |
-| State        | Done                                      |
-| Backlog      | [BACKLOG.md](modules/orch/BACKLOG.md)     |
 
 ## Reference
 

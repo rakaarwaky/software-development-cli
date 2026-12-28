@@ -10,7 +10,7 @@ description: "AGENTS.md operational guide for software-development-cli (sdc)."
 `sdc` is the single binary that consolidates the helper scripts used by the
 `software-development` skills (`implement`, `planner`, `execute-plan`) into one
 stdlib-only Python CLI. It provides `sdc <subcommand>` dispatch to the host,
-memory, planner, watchlist, issue, worktree, and orch capabilities so skill step files stay thin. Agents generating
+memory, planner, watchlist, issue, and worktree capabilities so skill step files stay thin. Agents generating
 code, docs, or suggestions must only edit files under `modules/` and must
 keep every flag and subcommand term in lockstep across `README.md`,
 `AGENTS.md`, and the FRD.md files in each feature folder.
@@ -62,12 +62,6 @@ keep every flag and subcommand term in lockstep across `README.md`,
     │   └── BACKLOG.md
     ├── issue/                  # Issue worker pipeline
     │   ├── src/                # capabilities_issue_*
-    │   ├── FRD.md
-    │   └── BACKLOG.md
-    ├── orch/                   # Orchestration lane (worker lifecycle, mailbox, gates, task DAG)
-    │   ├── src/                # agent/capabilities/contract/taxonomy/utility modules
-    │   ├── benches/            # benchmarks
-    │   ├── tests/              # tests
     │   ├── FRD.md
     │   └── BACKLOG.md
     ├── shared/                 # Shared kernel

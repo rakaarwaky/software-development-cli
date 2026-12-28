@@ -153,29 +153,3 @@ class WatchlistUsageError(SdcError):
 
     exit_code = 2
 
-
-class OrchError(SdcError):
-    """Raised when the orch capability hits a classified runtime failure.
-
-    Covers a missing/unreadable Run directory, a worker that cannot be
-    launched, a stuck worker that will not settle, and a mailbox or gate
-    file that is malformed.
-    """
-
-    exit_code = 1
-
-
-class OrchUsageError(SdcError):
-    """Raised when ``sdc orch`` receives an unknown action or a bad argument."""
-
-    exit_code = 2
-
-
-class OrchNotWiredError(SdcError):
-    """Raised when the orch capability has not been wired into the surface.
-
-    This is a runtime failure (exit code 1), not a usage error, so it
-    uses its own exit code rather than mutating an ``OrchUsageError``.
-    """
-
-    exit_code = 1
